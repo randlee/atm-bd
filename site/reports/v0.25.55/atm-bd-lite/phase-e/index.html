@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase e report — atm-bd</title>
+<link rel="stylesheet" href="../../../assets/phase-report.css">
+<style>body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.t-other{--c:var(--t-other)}body.h-other .bar.t-other,body.h-other .seg-i.t-other{visibility:hidden}</style>
+</head>
+<body class="v-summary z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · atm-bd</div>
+    <h1>Phase e</h1>
+    <div class="meta"><span>Root <b class="mono">abd-phase-e</b></span><span>Generated <b>Sat Dec 19 16:18</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="#summary" data-v="summary">Summary</a><a href="#all" data-v="all">Sprint Gantts</a></nav>
+</header>
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">7</div><div class="l">sprints</div></div><div class="kpi "><div class="n">1</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">42</div><div class="l">tasks</div></div><div class="kpi "><div class="n">11</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">4h 19m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">2</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">24</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
+  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--ink);font-size:14px">4h 19m · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw" style="background:var(--t-other)"></i>other</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row flag" href="#s/abd-phase-e" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:6;--o-elapsed:2;--o-disc:1;--o-tasks:2">
+        <div class="lc"><span class="k">abd-phase-e <span class="pill open">open</span><span class="pill bad">⚠ 14</span></span><span class="t">Phase e: P1 #540 plan folder comes from the phase file&#x27;s plan</span><span class="m">0 rounds · 8 tasks · 1h 35m</span></div>
+        <div class="tc"><div class="sbar open flag" style="left:62.83%;width:35.998%" data-card data-id="abd-phase-e" data-st="open" data-ti="Phase e: P1 #540 plan folder comes from the phase file&#x27;s plan" data-de="**P1 (Rand 2026-12-19): the plan folder is hard-coded.** The plan location is repository configuration (the phase file&#x27;s `plan`), but atm-bd forces a top-level `plans/` folder.
+
+## Where it is hard-coded (develop f3c9a337)
+- Code: `crates/atm-bd-types/python/atm_bd/plan_graph.py:106` refuses any plan not at `plans/phase-&lt;x&gt;/phase-&lt;x&gt;.jsonl`.
+- CI: `.github/workflows/ci.yml:182` builds `plans/phase-${phase}/phase-${phase}.beads.jsonl`; `.github/scripts/tests/test_plan_verify_ci.py` asserts that path.
+- Shipped kit docs (and their .claude/.codex/.cursor copies): `atm-beads/resources/planning.md:52`, `atm-bd-lite/resources/pour.md:3`, `atm-bd-lite/SKILL.md:21`.
+- This repo: `plans/phase-{c,d,r2,r35,rp}/` (15 files), `plan = &quot;plans/...&quot;` in `.atm-bd/phase-*.toml`, `.claude/project/quality-policy.md` lines 12 and 40, `docs/atm-bd/phase-template.toml`.
+
+## Required
+- atm-bd takes the plan location only from the phase file&#x27;s `plan`; no folder is enforced or named in code, CI or kit docs.
+- The committed export (`.beads.jsonl`) and DAG page sit beside the configured `plan`.
+- This repository keeps plans in `docs/plans/phase-&lt;x&gt;/`; there is no top-level `plans/` folder.
+
+## Reproduction
+Set `plan = &quot;docs/plans/phase-x/phase-x.jsonl&quot;` in a phase file; `atm-bd` refuses with `plan must be plans/phase-x/phase-x.jsonl`.
+
+-- ab-lead@atm-bd" data-m="First assign	Sat Dec 19 14:43
+Closed	open (drawn to generated_at)
+Elapsed	1h 35m
+Active	1.6 h
+Rounds	0
+Tasks	8
+Mix	fix 1 · review 1 · land 4 · other 2
+Discrepancies	14" data-fl="14 discrepancies">
+          <span class="cap">0 rounds · 1h 35m · open</span><span class="segs"><i class="seg-i t-land" style="left:0.0%;width:91.69%"></i><i class="seg-i t-land" style="left:92.085%;width:0.388%"></i><i class="seg-i t-other" style="left:93.422%;width:1.251%"></i><i class="seg-i t-review" style="left:93.427%;width:4.862%"></i><i class="seg-i t-other" style="left:98.306%;width:1.236%"></i></span></div></div>
+        <div class="st"><b>0</b><span>8</span><span>1h 35m</span><span class="bad">⚠ 14</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-phase-e_1" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:3;--o-elapsed:5;--o-disc:6;--o-tasks:4">
+        <div class="lc"><span class="k">abd-phase-e.1 <span class="pill closed">closed</span></span><span class="t">phase-e.1: plan location only from the phase file&#x27;s plan (#540)</span><span class="m">1 round · 3 tasks · 23m</span></div>
+        <div class="tc"><div class="sbar" style="left:1.172%;width:8.587%" data-card data-id="abd-phase-e.1" data-st="closed" data-ti="phase-e.1: plan location only from the phase file&#x27;s plan (#540)" data-de="One sprint (Rand: e.1 + e.2 in one PR). Scope is issue #540 verbatim; removal-first.
+
+Acceptance:
+1. Reproduction first: a test with plan = &quot;docs/plans/phase-x/phase-x.jsonl&quot; that fails on develop (refused with &quot;plan must be plans/phase-x/phase-x.jsonl&quot;) and passes after.
+2. plan_graph.export_graph: delete the fixed-folder check; keep only &quot;plan stays inside the repository&quot;. The export (.beads.jsonl) and the DAG page are written beside the configured plan.
+3. .github/workflows/ci.yml plan step (in scope, Rand ordered it): read plan from each .atm-bd/phase-*.toml instead of building plans/phase-&lt;x&gt;/...; update .github/scripts/tests/test_plan_verify_ci.py.
+4. Kit docs name no folder: atm-beads resources/planning.md, atm-bd-lite resources/pour.md, atm-bd-lite SKILL.md (source files; harness copies are regenerated by install, never hand-edited).
+5. This repository: git mv plans/phase-* docs/plans/phase-*; update plan = in .atm-bd/phase-*.toml, .claude/project/quality-policy.md (lines 12, 40), docs/atm-bd/phase-template.toml. No top-level plans/ folder remains.
+6. No dead or obsolete code, comments or docs left behind; net source lines negative.
+" data-m="First assign	Sat Dec 19 12:00
+Closed	Sat Dec 19 12:22
+Elapsed	23m
+Active	0.4 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	0" data-fl="">
+          <span class="cap">1 round · 23m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:72.777%"></i><i class="seg-i t-qa" style="left:72.847%;width:24.885%"></i><i class="seg-i t-other" style="left:97.839%;width:2.07%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>23m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-phase-e_2" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:4;--o-elapsed:3;--o-disc:7;--o-tasks:5">
+        <div class="lc"><span class="k">abd-phase-e.2 <span class="pill closed">closed</span></span><span class="t">phase-e.2: dev gate runs atm from the primary checkout; verify --plan works from anywhere (#542)</span><span class="m">1 round · 3 tasks · 58m</span></div>
+        <div class="tc"><div class="sbar" style="left:7.988%;width:22.088%" data-card data-id="abd-phase-e.2" data-st="closed" data-ti="phase-e.2: dev gate runs atm from the primary checkout; verify --plan works from anywhere (#542)" data-de="Issue #542 (Rand 2026-12-19). Minimal fix, which Rand approved. Records: ADR-ABD-0001 line 53 (atm-bd uses its primary checkout) and REQ-ABD-0068 (template paths are relative to the repository root). Layer 2 on stack #545, cut from e.1&#x27;s pushed head (a1c70ff8).
+
+Root cause: the dev gate computes PRIMARY correctly from the primary checkout (dev.xml.j2:21) and then runs cd &quot;$WORKTREE&quot;. The later atm task start (around line 101) and the close block (around lines 145 and 165) run inside the worktree with repository-root-relative template and phase-file paths, which fails with &quot;template could not be resolved&quot;. Separately, cli verify --plan &lt;absolute path&gt; takes the repo from the cwd, so run from outside the repo it fails with PHASE_CONFIG_INVALID.
+
+Acceptance:
+1. Reproduction first: tally&#x27;s two tests (test_dev_worktree.py and test_plan_checks.py) fail on a1c70ff8 and pass after.
+2. dev.xml.j2: atm task start and atm task close run as (cd &quot;$PRIMARY&quot; &amp;&amp; ...), the form refuse() already uses, and the close block reads the phase file through $PRIMARY. Reference: ab-lead&#x27;s diff in /Users/randlee/github/atm-bd-worktrees/fix/dev-gate-start-from-develop.
+3. cli verify --plan &lt;path&gt; takes the repo from the given path, not the cwd, so validation works from a worktree or any directory.
+4. No new command, no profile-python.py change, no hook-script change. Removal-first, within the line cap.
+
+Out of scope: the single root/env owner and `atm-bd root` (scratch/single-root 00ab3365 stays as a reference for the env phase); #548.
+" data-m="First assign	Sat Dec 19 12:18
+Closed	Sat Dec 19 13:16
+Elapsed	58m
+Active	1.0 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	0" data-fl="">
+          <span class="cap">1 round · 58m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:91.123%"></i><i class="seg-i t-qa" style="left:91.15%;width:7.006%"></i><i class="seg-i t-other" style="left:98.183%;width:1.78%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>58m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-phase-e_3" style="color:inherit;text-decoration:none;--o-order:4;--o-rounds:1;--o-elapsed:1;--o-disc:2;--o-tasks:1">
+        <div class="lc"><span class="k">abd-phase-e.3 <span class="pill closed">closed</span><span class="pill bad">⚠ 3</span></span><span class="t">phase-e.3: restore lite dev path to its spec; drop unrecorded abd-646 additions (#544)</span><span class="m">6 rounds · 18 tasks · 2h 19m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:30.256%;width:52.485%" data-card data-id="abd-phase-e.3" data-st="closed" data-ti="phase-e.3: restore lite dev path to its spec; drop unrecorded abd-646 additions (#544)" data-de="Issue #544 (Rand 2026-12-19). Layer 3 on stack #545, cut from e.2&#x27;s pushed head (e.2&#x27;s $PRIMARY fix stays).
+
+abd-646 (PR #247, 2444025a, merged via #244 on 12-12) replaced lite&#x27;s dev path with orchestration&#x27;s &#x27;Dev&#x27; section from lite-gap-list.md, with no record behind it. Restore lite&#x27;s dev path to its original spec and records.
+
+Acceptance:
+1. Reproduction first: a test where atm task start fails and the bead is left open and unassigned, so cron never re-sends it. It fails on develop and passes after.
+2. Copy-first: start from 2444025a^ for plugins/atm-bd-lite/templates/dev.xml.j2, refuse.md.j2, and the SKILL.md and roles/lead.md text #247 changed. Match the locked close design (close refused while claimed, BEAD_STILL_CLAIMED; REQ-ABL-0014 and related records).
+3. Each abd-646 addition stays only if a record backs it, and the PR body cites that record per piece. This covers the claim + NOT_READY gate, give-back/unassign on refuse/cancel, reassign guidance and the shell-block rewrite. Anything without a record is deleted.
+4. Behaviour on start failure is whatever the records or the original spec say. Nothing new is invented.
+5. Tests come from the records: plugins/atm-bd-lite/tests/test_refusal_order.py and test_dev_worktree.py are updated to match.
+6. Removal-first; net source lines negative.
+" data-m="First assign	Sat Dec 19 13:17
+Closed	Sat Dec 19 15:36
+Elapsed	2h 19m
+Active	1.8 h
+Rounds	6
+Tasks	18
+Mix	dev 1 · fix 5 · qa 6 · other 6
+Discrepancies	3" data-fl="3 discrepancies">
+          <span class="cap">6 rounds · 2h 19m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:13.488%"></i><i class="seg-i t-qa" style="left:13.499%;width:4.784%"></i><i class="seg-i t-other" style="left:18.297%;width:0.692%"></i><i class="seg-i t-fix" style="left:26.852%;width:23.407%"></i><i class="seg-i t-qa" style="left:50.27%;width:3.843%"></i><i class="seg-i t-other" style="left:54.125%;width:0.432%"></i><i class="seg-i t-fix" style="left:54.57%;width:3.061%"></i><i class="seg-i t-qa" style="left:57.642%;width:4.185%"></i><i class="seg-i t-other" style="left:61.839%;width:0.203%"></i><i class="seg-i t-fix" style="left:74.856%;width:2.625%"></i><i class="seg-i t-qa" style="left:77.499%;width:4.477%"></i><i class="seg-i t-fix" style="left:81.331%;width:7.256%"></i><i class="seg-i t-other" style="left:81.989%;width:0.225%"></i><i class="seg-i t-qa" style="left:88.598%;width:5.316%"></i><i class="seg-i t-other" style="left:93.929%;width:0.664%"></i><i class="seg-i t-fix" style="left:94.605%;width:1.292%"></i><i class="seg-i t-qa" style="left:95.908%;width:3.777%"></i><i class="seg-i t-other" style="left:99.697%;width:0.303%"></i></span></div></div>
+        <div class="st"><b>6</b><span>18</span><span>2h 19m</span><span class="bad">⚠ 3</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-phase-e_4" style="color:inherit;text-decoration:none;--o-order:5;--o-rounds:7;--o-elapsed:7;--o-disc:4;--o-tasks:7">
+        <div class="lc"><span class="k">abd-phase-e.4 <span class="pill closed">closed</span><span class="pill bad">⚠ 2</span></span><span class="t">phase-e.4: atm-bd queues shows phase e&#x27;s work as the approved table</span><span class="m">0 rounds · 1 tasks · 1m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:21.96%;width:0.333%" data-card data-id="abd-phase-e.4" data-st="closed" data-ti="phase-e.4: atm-bd queues shows phase e&#x27;s work as the approved table" data-de="Rand 2026-12-19 (via ab-lead). Ships in 0.25.55. Independent of e.2/e.3 files; cut from integrate/phase-e after develop was merged forward (35a8f955). No wait on e.2.
+
+Problem: on develop 4b9ce7a2, `atm-bd queues --phase e` reports {&quot;ready&quot;:[],&quot;assigned&quot;:[],&quot;in_flight&quot;:[],&quot;blocked&quot;:[],...}. At that time abd-phase-e.2.e-2-dev was in_progress (tally), e.3 and every end-* bead were blocked, and bd ready listed abd-phase-e, .stack and .2. The output is also raw JSON in a terminal, not the table Rand approved.
+
+Acceptance:
+1. Reproduction first: a fixture of phase e&#x27;s live beads (captured with a scoped bd list -l phase-e, not all beads) drives `atm-bd queues --phase e`. It fails on develop, showing the empty queues, and passes after.
+2. The output matches the orchestration baseline Rand approved (#487 records ADR-ABD-0011, REQ-ABD-0090, REQ-ABD-0091): the same queues and the same terminal table. JSON is only for the machine flag the baseline defines.
+3. Copy-first: the root cause is found in how atm-bd feeds the copied orchestration queues (cli.py:613 and its inputs). The verbatim orchestration copy stays byte-identical unless the baseline itself is wrong. No new behaviour. The PR body states the root cause.
+4. Removal-first; within the line cap, or the architect&#x27;s decision.
+" data-m="First assign	Sat Dec 19 12:55
+Closed	Sat Dec 19 12:56
+Elapsed	1m
+Active	0.0 h
+Rounds	0
+Tasks	1
+Mix	dev 1
+Discrepancies	2" data-fl="2 discrepancies">
+          <span class="cap">0 rounds · 1m</span><span class="segs"></span></div></div>
+        <div class="st"><b>0</b><span>1</span><span>1m</span><span class="bad">⚠ 2</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-phase-e_5" style="color:inherit;text-decoration:none;--o-order:6;--o-rounds:2;--o-elapsed:4;--o-disc:5;--o-tasks:3">
+        <div class="lc"><span class="k">abd-phase-e.5 <span class="pill closed">closed</span><span class="pill bad">⚠ 2</span></span><span class="t">phase-e.5: one owner for atm-bd&#x27;s repo root and env (Rand 12-19)</span><span class="m">2 rounds · 6 tasks · 50m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:40.087%;width:18.891%" data-card data-id="abd-phase-e.5" data-st="closed" data-ti="phase-e.5: one owner for atm-bd&#x27;s repo root and env (Rand 12-19)" data-de="Rand 12-19: &quot;there should be a single place that environment and path are set for atm-bd&quot;; &quot;I want .55 done correctly&quot;.
+
+One owner for atm-bd&#x27;s repo root and env: atm_bd/skills/atm-beads/scripts/profile-python.py.
+- Add primary_root(path): the primary checkout from `git -C &lt;path&gt; rev-parse --path-format=absolute --git-common-dir`; a typed REPO_NOT_FOUND error with its remedy when it is not a git checkout.
+- Its __main__ keys the env from primary_root(cwd)&#x27;s install record, never the cwd&#x27;s copy.
+- The package loads it once by __file__ (one venvs.PROFILE_PYTHON constant, replacing the two copies in cli.py and venvs.py). cli._repo is its only caller: _config, verify and stop default to primary_root(cwd); an explicit --repo or --plan path is used as given (e.2&#x27;s verify behaviour is kept).
+- Templates get the root as a rendered variable from the Python owner, never from their own git call: dev.xml.j2, phase-report.xml.j2 and resolve-role drop `git rev-parse --show-toplevel`.
+- No new subcommand (no atm-bd root).
+
+Reference design, reviewed by hexide-bd-reviewer to 0 blocking: scratch/single-root 00ab3365, /Users/randlee/github/atm-bd-worktrees/sprint/e2-single-root-design.md. Copy from it, minus the subcommand.
+Out of scope: env-pair, #548, session_start, hook launcher code.
+Records: ADR-ABD-0001 (atm-bd uses its primary checkout), REQ-ABD-0068.
+" data-m="First assign	Sat Dec 19 13:43
+Closed	Sat Dec 19 14:33
+Elapsed	50m
+Active	0.7 h
+Rounds	2
+Tasks	6
+Mix	dev 1 · fix 1 · qa 2 · other 2
+Discrepancies	2" data-fl="2 discrepancies">
+          <span class="cap">2 rounds · 50m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:22.528%"></i><i class="seg-i t-qa" style="left:22.57%;width:9.039%"></i><i class="seg-i t-other" style="left:31.643%;width:47.174%"></i><i class="seg-i t-fix" style="left:32.977%;width:4.055%"></i><i class="seg-i t-qa" style="left:37.065%;width:9.407%"></i><i class="seg-i t-other" style="left:51.976%;width:0.514%"></i></span></div></div>
+        <div class="st"><b>2</b><span>6</span><span>50m</span><span class="bad">⚠ 2</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-phase-e_6" style="color:inherit;text-decoration:none;--o-order:7;--o-rounds:5;--o-elapsed:6;--o-disc:3;--o-tasks:6">
+        <div class="lc"><span class="k">abd-phase-e.6 <span class="pill closed">closed</span><span class="pill bad">⚠ 2</span></span><span class="t">phase-e.6: planning written for parallel work with the fewest edges</span><span class="m">1 round · 3 tasks · 9m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:46.508%;width:3.526%" data-card data-id="abd-phase-e.6" data-st="closed" data-ti="phase-e.6: planning written for parallel work with the fewest edges" data-de="Planning written for parallel work with the fewest edges. Doc wording only; no code.
+Source: the parallelism audit (arch-ab, 12-19), rows a1-a8, a11-a13, H-a1..H-a4, b2, b8, b9, H-b1..H-b9. Full tables are in the e.6 notes.
+
+Rules the text states, in the atm-beads plan guidelines&#x27; existing terms:
+- The plan is optimized for the shortest critical path, the most width and the fewest must_follow edges. Every edge names the artifact consumed, and reviews challenge it.
+- parallel_safe is the default. must_follow applies only when a sprint consumes a named artifact (type, schema, field, method) another produces.
+- A shared file is a planning judgement: one owner is preferred; sprints changing separate parts of one file stay parallel_safe and the second to land resolves the merge. A shared file is never a must_follow reason.
+- A must_follow edge is a blocks dependency from dev bead to dev bead (the pushed head), never on a sprint container, QA or triage. QA and CI gate the stack top.
+
+Scope:
+- atm-beads: resources/planning.md (Stack section and line 46), atm-beads-plan-guidelines.md, importing-md-plan.md.
+- lite: plugins/atm-bd-lite/resources/pour.md and roles/quality-mgr.atm-bd.md (plan-gate checklist).
+- plan-scope-reviewer, critical-plan-reviewer and ceremony-qa agents (crates/atm-bd-types/python/atm_bd/agents).
+- plan-hardening (all of crates/atm-bd-types/python/atm_bd/skills/plan-hardening). It is pattern-agnostic: no atm-bd, lite or profile names, including step-7&#x27;s &quot;atm-bd verify&quot;. It says &quot;the pattern&#x27;s plan validator&quot;.
+- the atm-bd-hotfix skill, one line.
+Not in scope: the code check in atm-bd verify (b1); that goes to the next phase.
+" data-m="First assign	Sat Dec 19 14:00
+Closed	Sat Dec 19 14:09
+Elapsed	9m
+Active	0.1 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	2" data-fl="2 discrepancies">
+          <span class="cap">1 round · 9m</span><span class="segs"><i class="seg-i t-qa" style="left:0.0%;width:36.01%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>9m</span><span class="bad">⚠ 2</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d" style="left:12.459%"><span>12:30</span></div><div class="tk s-fit-d s-fit-p" style="left:23.788%"><span>13:00</span></div><div class="tk s-fit-d" style="left:35.117%"><span>13:30</span></div><div class="tk s-fit-d s-fit-p" style="left:46.447%"><span>14:00</span></div><div class="tk s-fit-d" style="left:57.776%"><span>14:30</span></div><div class="tk s-fit-d s-fit-p" style="left:69.105%"><span>15:00</span></div><div class="tk s-fit-d" style="left:80.435%"><span>15:30</span></div><div class="tk s-fit-d s-fit-p" style="left:91.764%"><span>16:00</span></div>        <div class="now" style="left:98.828%"></div>
+</div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (24)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev"><td><b>task-never-started</b></td><td class="mono">abd-phase-e.6.e-6-dev</td><td class="mono ph">abd-phase-e.6.e-6-dev</td><td class="mono ph">abd-phase-e.6</td><td>task has no start event</td><td class="ph"><a href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev"><td><b>claim-agent-mismatch</b></td><td class="mono">abd-phase-e.6.e-6-dev</td><td class="mono ph">abd-phase-e.6.e-6-dev</td><td class="mono ph">abd-phase-e.6</td><td>claimed by arch-ab; task agent ab-lead</td><td class="ph"><a href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/t-abd-phase-e_end-complete_pr"><td><b>task-never-started</b></td><td class="mono">abd-phase-e.end-complete_pr</td><td class="mono ph">abd-phase-e.end-complete_pr</td><td class="mono ph">abd-phase-e</td><td>task has no start event</td><td class="ph"><a href="#s/abd-phase-e/t-abd-phase-e_end-complete_pr">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_4/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.4.e-4-triage</td><td class="mono ph">abd-phase-e.4.e-4-triage</td><td class="mono ph">abd-phase-e.4</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e_4/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.3.e-q1-qa</td><td class="mono ph">abd-phase-e.3.e-q1-qa</td><td class="mono ph">abd-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_4/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.4.e-4-qa</td><td class="mono ph">abd-phase-e.4.e-4-qa</td><td class="mono ph">abd-phase-e.4</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e_4/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.3.e-q1-triage</td><td class="mono ph">abd-phase-e.3.e-q1-triage</td><td class="mono ph">abd-phase-e</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_3/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-queues-resurrected</td><td class="mono ph"></td><td class="mono ph">abd-phase-e.3</td><td>no triage_reason; fix abd-phase-e.3.e3-r1-fix</td><td class="ph"><a href="#s/abd-phase-e_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r1-cap</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r2-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r1-cite</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r2-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r1-primary</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r2-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r4-format</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r5-fix (scope: hook_adapters/upgrade/hook_stage fallback restored per REQ-ABD-0036:23; __all__ and validate refactor kept, as approved by the architect&#x27;s removal review, with no record breached)</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_3/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r4-scope</td><td class="mono ph"></td><td class="mono ph">abd-phase-e.3</td><td>no triage_reason; fix abd-phase-e.3.e3-r5-fix (scope: hook_adapters/upgrade/hook_stage fallback restored per REQ-ABD-0036:23; __all__ and validate refactor kept, as approved by the architect&#x27;s removal review, with no record breached)</td><td class="ph"><a href="#s/abd-phase-e_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-restore</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r1-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_3/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-start-failure</td><td class="mono ph"></td><td class="mono ph">abd-phase-e.3</td><td>no triage_reason; fix abd-phase-e.3.e3-r1-fix</td><td class="ph"><a href="#s/abd-phase-e_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_5/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.5-main-untested</td><td class="mono ph"></td><td class="mono ph">abd-phase-e.5</td><td>no triage_reason; fix abd-phase-e.5.e5-r1-fix</td><td class="ph"><a href="#s/abd-phase-e_5/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_5/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.5-scope</td><td class="mono ph"></td><td class="mono ph">abd-phase-e.5</td><td>no triage_reason; declined: in scope. Rand&#x27;s hotfix request targets the hook path (&#x27;the hook/cron ran from a worktree &lt;-- must never happen. must run from git root&#x27;, 12-19), and the scratch design was walked through with him. Checked: 506a6d05 (session_start, -18 net) and 4300ac9f (route_hook launcher) only route the root/env through the owner (ADR-ABD-0001, ADR-ABD-0010), with no added logic.</td><td class="ph"><a href="#s/abd-phase-e_5/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.5-site-build</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.5.e5-r1-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.7</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e-q1-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.8</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r3-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.9</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; fix abd-phase-e.3.e3-r4-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.review-544</td><td class="mono ph"></td><td class="mono ph">abd-phase-e</td><td>no triage_reason; Phase e does not deliver #544. Fix: ab-lead edits the PR #564 body to say #544 is not delivered and stays open (no code change in phase e). The #544 work is filed as abd-phase-f.3; arch-ab plans the record and sprint in phase f.</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class=""><td><b>sprint-one-fix-per-finding</b></td><td class="mono">abd-phase-e</td><td class="mono ph"></td><td class="mono ph"></td><td>1:1</td><td class="ph"></td></tr><tr class="lk derived" data-href="#s/abd-phase-e/t-abd-phase-e_end-phase_report"><td><b>bead-not-closed</b> (derived)</td><td class="mono">abd-phase-e.end-phase_report</td><td class="mono ph">abd-phase-e.end-phase_report</td><td class="mono ph">abd-phase-e</td><td>bead status open</td><td class="ph"><a href="#s/abd-phase-e/t-abd-phase-e_end-phase_report">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (2)</h3>
+<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e/t-abd-phase-e_end-complete_pr"><td class="mono"><b>abd-phase-e.end-complete_pr</b></td><td>Complete phase PR</td><td><span class="pill bad">open</span></td><td class="ph">ab-lead</td><td class="mono ph">abd-phase-e</td><td class="mono ph">abd-phase-e.end-complete_pr · assigned</td><td class="ph"><a href="#s/abd-phase-e/t-abd-phase-e_end-complete_pr">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/t-abd-phase-e_end-phase_report"><td class="mono"><b>abd-phase-e.end-phase_report</b></td><td>Collect and publish phase report</td><td><span class="pill bad">open</span></td><td class="ph">ab-lead</td><td class="mono ph">abd-phase-e</td><td class="mono ph">abd-phase-e.end-phase_report · active</td><td class="ph"><a href="#s/abd-phase-e/t-abd-phase-e_end-phase_report">show bar →</a></td></tr>  </tbody></table></section>
+  <section class="panel"><h3>Findings triage</h3>
+<h4>abd-phase-e</h4><p>0/3 triaged · 0 fix calls · 3 fix beads · 1.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-phase-e.7</td><td>not recorded</td><td class="mono">abd-phase-e.3.e-q1-fix</td><td>fix abd-phase-e.3.e-q1-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.8</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r3-fix</td><td>fix abd-phase-e.3.e3-r3-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.9</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r4-fix</td><td>fix abd-phase-e.3.e3-r4-fix</td><td>not recorded</td></tr></tbody></table><h4>abd-phase-e.3</h4><p>0/9 triaged · 0 fix calls · 3 fix beads · 3.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-phase-e.3-queues-resurrected</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r1-fix</td><td>fix abd-phase-e.3.e3-r1-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-r1-cap</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r2-fix</td><td>fix abd-phase-e.3.e3-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-r1-cite</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r2-fix</td><td>fix abd-phase-e.3.e3-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-r1-primary</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r2-fix</td><td>fix abd-phase-e.3.e3-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-r4-format</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r5-fix</td><td>fix abd-phase-e.3.e3-r5-fix (scope: hook_adapters/upgrade/hook_stage fallback restored per REQ-ABD-0036:23; __all__ and validate refactor kept, as approved by the architect&#x27;s removal review, with no record breached)</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-r4-scope</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r5-fix</td><td>fix abd-phase-e.3.e3-r5-fix (scope: hook_adapters/upgrade/hook_stage fallback restored per REQ-ABD-0036:23; __all__ and validate refactor kept, as approved by the architect&#x27;s removal review, with no record breached)</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-restore</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r1-fix</td><td>fix abd-phase-e.3.e3-r1-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.3-start-failure</td><td>not recorded</td><td class="mono">abd-phase-e.3.e3-r1-fix</td><td>fix abd-phase-e.3.e3-r1-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.review-544</td><td>not recorded</td><td class="mono"></td><td>Phase e does not deliver #544. Fix: ab-lead edits the PR #564 body to say #544 is not delivered and stays open (no code change in phase e). The #544 work is filed as abd-phase-f.3; arch-ab plans the record and sprint in phase f.</td><td>not recorded</td></tr></tbody></table><h4>abd-phase-e.5</h4><p>0/3 triaged · 0 fix calls · 1 fix beads · 3.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-phase-e.5-main-untested</td><td>not recorded</td><td class="mono">abd-phase-e.5.e5-r1-fix</td><td>fix abd-phase-e.5.e5-r1-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.5-scope</td><td>not recorded</td><td class="mono"></td><td>declined: in scope. Rand&#x27;s hotfix request targets the hook path (&#x27;the hook/cron ran from a worktree &lt;-- must never happen. must run from git root&#x27;, 12-19), and the scratch design was walked through with him. Checked: 506a6d05 (session_start, -18 net) and 4300ac9f (route_hook launcher) only route the root/env through the owner (ADR-ABD-0001, ADR-ABD-0010), with no added logic.</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-e.5-site-build</td><td>not recorded</td><td class="mono">abd-phase-e.5.e5-r1-fix</td><td>fix abd-phase-e.5.e5-r1-fix</td><td>not recorded</td></tr></tbody></table>  <p>Overall: 0/15 triaged · 0 fix calls · 7 fix beads · 2.14</p></section>
+  <section class="panel"><h3>Deferred</h3><div class="none">No deferred items.</div></section>
+</section>
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="#summary" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">6</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">7</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">1</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">11</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">4</span></button><button type="button" class="chip t-other" data-ft="other" aria-pressed="true"><i></i>other <span class="c">13</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="#all/abd-phase-e" data-key="abd-phase-e" class="flag">abd-phase-e <span class="r">0r</span> ⚠</a><a href="#all/abd-phase-e_1" data-key="abd-phase-e_1" class="">abd-phase-e.1 <span class="r">1r</span></a><a href="#all/abd-phase-e_2" data-key="abd-phase-e_2" class="">abd-phase-e.2 <span class="r">1r</span></a><a href="#all/abd-phase-e_3" data-key="abd-phase-e_3" class="flag">abd-phase-e.3 <span class="r">6r</span> ⚠</a><a href="#all/abd-phase-e_4" data-key="abd-phase-e_4" class="flag">abd-phase-e.4 <span class="r">0r</span> ⚠</a><a href="#all/abd-phase-e_5" data-key="abd-phase-e_5" class="flag">abd-phase-e.5 <span class="r">2r</span> ⚠</a><a href="#all/abd-phase-e_6" data-key="abd-phase-e_6" class="flag">abd-phase-e.6 <span class="r">1r</span> ⚠</a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk flag" id="b-abd-phase-e" data-key="abd-phase-e">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><span></span><a href="#all/abd-phase-e">all sprint Gantts</a><a href="#s/abd-phase-e_1">abd-phase-e.1 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-e</span><span class="ttl">Phase e: P1 #540 plan folder comes from the phase file&#x27;s plan</span>
+      <span class="pill open">open</span><span class="pill bad">⚠ 14 discrepancies</span>      <span class="facts"><span><b>0 rounds</b></span><span><b>8</b> tasks</span><span><b>1h 35m</b> elapsed</span><span><b>1.6 h</b> active</span><span>Sat Dec 19 14:43 → open (drawn to generated_at)</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e">Open ↗</a>
+    </div>
+<p class="desc onlys">**P1 (Rand 2026-12-19): the plan folder is hard-coded.** The plan location is repository configuration (the phase file&#x27;s `plan`), but atm-bd forces a top-level `plans/` folder.
+
+## Where it is hard-coded (develop f3c9a337)
+- Code: `crates/atm-bd-types/python/atm_bd/plan_graph.py:106` refuses any plan not at `plans/phase-&lt;x&gt;/phase-&lt;x&gt;.jsonl`.
+- CI: `.github/workflows/ci.yml:182` builds `plans/phase-${phase}/phase-${phase}.beads.jsonl`; `.github/scripts/tests/test_plan_verify_ci.py` asserts that path.
+- Shipped kit docs (and their .claude/.codex/.cursor copies): `atm-beads/resources/planning.md:52`, `atm-bd-lite/resources/pour.md:3`, `atm-bd-lite/SKILL.md:21`.
+- This repo: `plans/phase-{c,d,r2,r35,rp}/` (15 files), `plan = &quot;plans/...&quot;` in `.atm-bd/phase-*.toml`, `.claude/project/quality-policy.md` lines 12 and 40, `docs/atm-bd/phase-template.toml`.
+
+## Required
+- atm-bd takes the plan location only from the phase file&#x27;s `plan`; no folder is enforced or named in code, CI or kit docs.
+- The committed export (`.beads.jsonl`) and DAG page sit beside the configured `plan`.
+- This repository keeps plans in `docs/plans/phase-&lt;x&gt;/`; there is no top-level `plans/` folder.
+
+## Reproduction
+Set `plan = &quot;docs/plans/phase-x/phase-x.jsonl&quot;` in a phase file; `atm-bd` refuses with `plan must be plans/phase-x/phase-x.jsonl`.
+
+-- ab-lead@atm-bd</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-land" style="--xl:2.961%;--wl:86.26%;--xc:2.961%;--wc:86.26%"></i><i class="seg-i t-land" style="--xl:89.593%;--wl:0.365%;--xc:89.593%;--wc:0.365%"></i><i class="seg-i t-other" style="--xl:90.851%;--wl:1.177%;--xc:90.851%;--wc:1.177%"></i><i class="seg-i t-review" style="--xl:90.856%;--wl:4.574%;--xc:90.856%;--wc:4.574%"></i><i class="seg-i t-other" style="--xl:95.445%;--wl:1.163%;--xc:95.445%;--wc:1.163%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.689;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.689">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 4 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:54px"><span class="nm" title="ab-lead">ab-lead</span><span class="n">4</span></div>
+        <div class="tc ag g-phase-lead" style="height:54px"><div class="bar t-land o-completed" id="t-abd-phase-e_end-land_stack" tabindex="0" data-r="0" data-b="abd-phase-e.end-land_stack" style="--xl:2.961%;--wl:86.26%;--xc:2.961%;--wc:86.26%;top:4px" data-card data-id="abd-phase-e.end-land_stack" data-st="closed" data-ti="Land stack" data-de="" data-lb="phase-e · stage:land" data-m="Task	abd-phase-e.end-land_stack
+Type	land · bead task
+Agent	ab-lead (phase-lead)
+Outcome	completed
+Assigned	Sat Dec 19 14:43 by ab-lead
+Started	Sat Dec 19 14:43
+Closed	Sat Dec 19 16:10
+Duration	1h 27m
+Round	before QA rounds
+Prev → next	— → abd-phase-e.end-create_pr" data-fl=""><span class="w" style="width:0.613%"></span><span class="s" style="left:0.613%"></span><span class="l">end-land_stack</span></div><div class="bar t-land o-completed" id="t-abd-phase-e_end-create_pr" tabindex="0" data-r="0" data-b="abd-phase-e.end-create_pr" style="--xl:89.593%;--wl:0.365%;--xc:89.593%;--wc:0.365%;top:4px" data-card data-id="abd-phase-e.end-create_pr" data-st="closed" data-ti="Open phase PR" data-de="" data-lb="phase-e · stage:land" data-m="Task	abd-phase-e.end-create_pr
+Type	land · bead task
+Agent	ab-lead (phase-lead)
+Outcome	completed
+Assigned	Sat Dec 19 16:11 by ab-lead
+Started	Sat Dec 19 16:11
+Closed	Sat Dec 19 16:11
+Duration	0m
+Round	before QA rounds
+Prev → next	abd-phase-e.end-land_stack → abd-phase-e.end-findings_audit" data-fl=""><span class="w" style="width:31.069%"></span><span class="s" style="left:31.069%"></span><span class="l">end-create_pr</span></div><div class="bar t-land o-open flag" id="t-abd-phase-e_end-complete_pr" tabindex="0" data-r="0" data-b="abd-phase-e.end-complete_pr" style="--xl:96.511%;--wl:0.528%;--xc:96.511%;--wc:0.528%;top:4px" data-card data-id="abd-phase-e.end-complete_pr" data-st="open" data-ti="Complete phase PR" data-de="" data-lb="phase-e · stage:land" data-m="Task	abd-phase-e.end-complete_pr
+Type	land · bead task
+Agent	ab-lead (phase-lead)
+Outcome	assigned
+Assigned	Sat Dec 19 16:18 by ab-lead
+Started	never started
+Closed	not closed
+Duration	1m (to generated_at)
+Round	before QA rounds" data-fl="bead not closed (status open)
+task never started
+task-never-started: task has no start event"><span class="w" style="width:100.0%"></span><span class="l">end-complete_pr</span></div><div class="bar t-land o-open flag" id="t-abd-phase-e_end-phase_report" tabindex="0" data-r="0" data-b="abd-phase-e.end-phase_report" style="--xl:96.511%;--wl:0.528%;--xc:96.511%;--wc:0.528%;top:30px" data-card data-id="abd-phase-e.end-phase_report" data-st="open" data-ti="Collect and publish phase report" data-de="" data-lb="phase-e · stage:land" data-m="Task	abd-phase-e.end-phase_report
+Type	land · bead task
+Agent	ab-lead (phase-lead)
+Outcome	active
+Assigned	Sat Dec 19 16:18 by ab-lead
+Started	Sat Dec 19 16:18
+Closed	not closed
+Duration	1m (to generated_at)
+Round	before QA rounds" data-fl="bead not closed (status open)
+bead-not-closed: bead status open"><span class="w" style="width:19.738%"></span><span class="s" style="left:19.738%"></span><span class="l">end-phase_report</span></div></div>
+        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-e_end-fixes" tabindex="0" data-r="0" data-b="abd-phase-e.end-fixes" style="--xl:95.445%;--wl:1.163%;--xc:95.445%;--wc:1.163%;top:4px" data-card data-id="abd-phase-e.end-fixes" data-st="closed" data-ti="Triage and fix phase findings" data-de="" data-lb="phase-e · stage:triage" data-m="Task	abd-phase-e.end-fixes
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 16:17 by ab-lead
+Started	Sat Dec 19 16:17
+Closed	Sat Dec 19 16:18
+Duration	1m
+Round	before QA rounds
+Prev → next	abd-phase-e.end-phase_review → —" data-fl=""><span class="w" style="width:11.073%"></span><span class="s" style="left:11.073%"></span><span class="l">end-fixes</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-cancelled" id="t-abd-phase-e_3_e-q1-fix" tabindex="0" data-r="0" data-b="abd-phase-e.3.e-q1-fix" style="--xl:5.702%;--wl:1.32%;--xc:5.702%;--wc:1.32%;top:4px" data-card data-id="abd-phase-e.3.e-q1-fix" data-st="closed" data-ti="phase-e.3: fix abd-phase-e.7: atm-bd queues dispatches through the profile" data-de="Fix finding group abd-phase-e.7 (round 1), filed by ab-quality. Findings: abd-phase-e.7.
+
+Remedy: Cut from 76eb9db6 (#557 head). Complete spec, no additions:
+1) Add CoreProfile.queues(self, ctx, argv) -&gt; int as the core default. Move today&#x27;s queues argparse and baseline.main call from cli.py into it unchanged, with repo_root taken from the primary checkout via the owner (repo_root), not Path.cwd().
+2) cli.py dispatches queues the way console is dispatched: loaded.profile.queues(loaded.context, argv).
+3) git mv atm_bd/orchestration to atm_bd/queues and update imports and tests. Nothing in atm_bd names orchestration as a location.
+4) ADR-ABD-0011: reword to &quot;atm-bd queues has a core default implementation, copied from atm-bd-orchestration; a profile overrides it through its queues method (REQ-ABD-0036, REQ-ABD-0039)&quot;. No other record changes.
+5) Tests: a profile subclass that overrides queues is the one called, and the default gives today&#x27;s output (existing queues tests pass, with only import paths changed). Every new test carries @pytest.mark.records.
+6) Net lines about zero. Set ci.yml --budget to the measured count.
+
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut from 76eb9db6 (#557 head). Complete spec, no additions:
+1) Add CoreProfile.queues(self, ctx, argv) -&gt; int as the core default. Move today&#x27;s queues argparse and baseline.main call from cli.py into it unchanged, with repo_root taken from the primary checkout via the owner (repo_root), not Path.cwd().
+2) cli.py dispatches queues the way console is dispatched: loaded.profile.queues(loaded.context, argv).
+3) git mv atm_bd/orchestration to atm_bd/queues and update imports and tests. Nothing in atm_bd names orchestration as a location.
+4) ADR-ABD-0011: reword to &quot;atm-bd queues has a core default implementation, copied from atm-bd-orchestration; a profile overrides it through its queues method (REQ-ABD-0036, REQ-ABD-0039)&quot;. No other record changes.
+5) Tests: a profile subclass that overrides queues is the one called, and the default gives today&#x27;s output (existing queues tests pass, with only import paths changed). Every new test carries @pytest.mark.records.
+6) Net lines about zero. Set ci.yml --budget to the measured count.
+" data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.3.e-q1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	cancelled
+Assigned	Sat Dec 19 14:46 by ab-lead
+Started	Sat Dec 19 14:46
+Closed	Sat Dec 19 14:47
+Duration	1m
+Round	before QA rounds" data-fl=""><span class="w" style="width:20.512%"></span><span class="s" style="left:20.512%"></span><span class="l">e-q1-fix ✕</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:54px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:54px"><div class="bar t-other o-completed" id="t-abd-phase-e_end-findings_audit" tabindex="0" data-r="0" data-b="abd-phase-e.end-findings_audit" style="--xl:90.851%;--wl:1.177%;--xc:90.851%;--wc:1.177%;top:4px" data-card data-id="abd-phase-e.end-findings_audit" data-st="closed" data-ti="Findings audit" data-de="" data-lb="phase-e · stage:audit" data-m="Task	abd-phase-e.end-findings_audit
+Type	other · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 16:12 by ab-lead
+Started	Sat Dec 19 16:12
+Closed	Sat Dec 19 16:13
+Duration	1m
+Round	before QA rounds
+Prev → next	abd-phase-e.end-create_pr → abd-phase-e.end-phase_review" data-fl=""><span class="w" style="width:7.1%"></span><span class="s" style="left:7.1%"></span><span class="l">end-findings_audit</span></div><div class="bar t-review o-completed" id="t-abd-phase-e_end-phase_review" tabindex="0" data-r="0" data-b="abd-phase-e.end-phase_review" style="--xl:90.856%;--wl:4.574%;--xc:90.856%;--wc:4.574%;top:30px" data-card data-id="abd-phase-e.end-phase_review" data-st="closed" data-ti="Phase-end review" data-de="" data-lb="phase-e · stage:review" data-m="Task	abd-phase-e.end-phase_review
+Type	review · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 16:12 by ab-lead
+Started	Sat Dec 19 16:13
+Closed	Sat Dec 19 16:17
+Duration	5m
+Round	before QA rounds
+Prev → next	abd-phase-e.end-findings_audit → abd-phase-e.end-fixes" data-fl=""><span class="w" style="width:27.435%"></span><span class="s" style="left:27.435%"></span><span class="l">end-phase_review</span></div></div>
+        <div class="ov">
+<div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:4.556%"><span>14:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:19.36%"><span>15:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:34.165%"><span>15:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:48.969%"><span>15:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:63.773%"><span>15:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:78.577%"><span>16:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:93.382%"><span>16:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:2.961%">Sat Dec 19 14:43</div><div class="now m-l" style="left:97.039%"><span>generated</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:4.556%"><span>14:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:19.36%"><span>15:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:34.165%"><span>15:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:48.969%"><span>15:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:63.773%"><span>15:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:78.577%"><span>16:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:93.382%"><span>16:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:2.961%">Sat Dec 19 14:43</div><div class="now m-c" style="left:97.039%"><span>generated</span></div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> tally</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-e (14)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e/t-abd-phase-e_end-complete_pr"><td><b>task-never-started</b></td><td class="mono">abd-phase-e.end-complete_pr</td><td class="mono ph">abd-phase-e.end-complete_pr</td><td>task has no start event</td><td class="ph"><a href="#s/abd-phase-e/t-abd-phase-e_end-complete_pr">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.3.e-q1-qa</td><td class="mono ph">abd-phase-e.3.e-q1-qa</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.3.e-q1-triage</td><td class="mono ph">abd-phase-e.3.e-q1-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r1-cap</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r2-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r1-cite</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r2-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r1-primary</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r2-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r4-format</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r5-fix (scope: hook_adapters/upgrade/hook_stage fallback restored per REQ-ABD-0036:23; __all__ and validate refactor kept, as approved by the architect&#x27;s removal review, with no record breached)</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-restore</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r1-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.5-site-build</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.5.e5-r1-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.7</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e-q1-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.8</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r3-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.9</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r4-fix</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.review-544</td><td class="mono ph"></td><td>no triage_reason; Phase e does not deliver #544. Fix: ab-lead edits the PR #564 body to say #544 is not delivered and stays open (no code change in phase e). The #544 work is filed as abd-phase-f.3; arch-ab plans the record and sprint in phase f.</td><td class="ph"><a href="#s/abd-phase-e/">show bar →</a></td></tr><tr class="lk derived" data-href="#s/abd-phase-e/t-abd-phase-e_end-phase_report"><td><b>bead-not-closed</b> (derived)</td><td class="mono">abd-phase-e.end-phase_report</td><td class="mono ph">abd-phase-e.end-phase_report</td><td>bead status open</td><td class="ph"><a href="#s/abd-phase-e/t-abd-phase-e_end-phase_report">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk" id="b-abd-phase-e_1" data-key="abd-phase-e_1">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-e">← abd-phase-e</a><a href="#all/abd-phase-e_1">all sprint Gantts</a><a href="#s/abd-phase-e_2">abd-phase-e.2 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-e.1</span><span class="ttl">phase-e.1: plan location only from the phase file&#x27;s plan (#540)</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>23m</b> elapsed</span><span><b>0.4 h</b> active</span><span>Sat Dec 19 12:00 → Sat Dec 19 12:22</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e_1">Open ↗</a>
+    </div>
+<p class="desc onlys">One sprint (Rand: e.1 + e.2 in one PR). Scope is issue #540 verbatim; removal-first.
+
+Acceptance:
+1. Reproduction first: a test with plan = &quot;docs/plans/phase-x/phase-x.jsonl&quot; that fails on develop (refused with &quot;plan must be plans/phase-x/phase-x.jsonl&quot;) and passes after.
+2. plan_graph.export_graph: delete the fixed-folder check; keep only &quot;plan stays inside the repository&quot;. The export (.beads.jsonl) and the DAG page are written beside the configured plan.
+3. .github/workflows/ci.yml plan step (in scope, Rand ordered it): read plan from each .atm-bd/phase-*.toml instead of building plans/phase-&lt;x&gt;/...; update .github/scripts/tests/test_plan_verify_ci.py.
+4. Kit docs name no folder: atm-beads resources/planning.md, atm-bd-lite resources/pour.md, atm-bd-lite SKILL.md (source files; harness copies are regenerated by install, never hand-edited).
+5. This repository: git mv plans/phase-* docs/plans/phase-*; update plan = in .atm-bd/phase-*.toml, .claude/project/quality-policy.md (lines 12, 40), docs/atm-bd/phase-template.toml. No top-level plans/ folder remains.
+6. No dead or obsolete code, comments or docs left behind; net source lines negative.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:10.439%;--wl:57.583%;--xc:10.439%;--wc:57.583%"></i><i class="seg-i t-qa" style="--xl:68.077%;--wl:19.689%;--xc:68.077%;--wc:19.689%"></i><i class="seg-i t-other" style="--xl:87.851%;--wl:1.638%;--xc:87.851%;--wc:1.638%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:68.077%;--wl:19.689%;--xc:68.077%;--wc:19.689%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-e_1_e-1-triage" tabindex="0" data-r="1" data-b="abd-phase-e.1.e-1-triage" style="--xl:87.851%;--wl:1.638%;--xc:87.851%;--wc:1.638%;top:4px" data-card data-id="abd-phase-e.1.e-1-triage" data-st="closed" data-ti="e-1: triage" data-de="Triage every finding filed by abd-phase-e.1.e-1-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.1.e-1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 12:22 by ab-lead
+Started	Sat Dec 19 12:22
+Closed	Sat Dec 19 12:22
+Duration	0m
+Round	1 of 1
+Chain	abd-phase-e.1.e-1-qa
+Prev → next	abd-phase-e.1.e-1-qa → —" data-fl=""><span class="w" style="width:40.095%"></span><span class="s" style="left:40.095%"></span><span class="l">e-1-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-e_1_e-1-dev" tabindex="0" data-r="0" data-b="abd-phase-e.1.e-1-dev" style="--xl:10.439%;--wl:57.583%;--xc:10.439%;--wc:57.583%;top:4px" data-card data-id="abd-phase-e.1.e-1-dev" data-st="closed" data-ti="e-1: dev" data-de="Dev work for sprint e-1. The deliverables and acceptance criteria are on the sprint container abd-phase-e.1." data-lb="phase-e · stack:phase-e · stage:dev" data-m="Task	abd-phase-e.1.e-1-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 12:00 by ab-lead
+Started	Sat Dec 19 12:00
+Closed	Sat Dec 19 12:16
+Duration	17m
+Round	before QA rounds
+Prev → next	— → abd-phase-e.1.e-1-qa" data-fl=""><span class="w" style="width:1.523%"></span><span class="s" style="left:1.523%"></span><span class="l">e-1-dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-e_1_e-1-qa" tabindex="0" data-r="1" data-b="abd-phase-e.1.e-1-qa" style="--xl:68.077%;--wl:19.689%;--xc:68.077%;--wc:19.689%;top:4px" data-card data-id="abd-phase-e.1.e-1-qa" data-st="closed" data-ti="e-1: QA round 1" data-de="QA round 1 of abd-phase-e.1.e-1-dev (sprint e-1), after its checked task closes." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.1.e-1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 12:16 by ab-lead
+Started	Sat Dec 19 12:16
+Closed	Sat Dec 19 12:22
+Duration	6m
+Round	1 of 1
+Chain	abd-phase-e.1.e-1-qa
+Prev → next	abd-phase-e.1.e-1-dev → abd-phase-e.1.e-1-triage" data-fl=""><span class="w" style="width:1.893%"></span><span class="s" style="left:1.893%"></span><span class="l">e-1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:68.077%;--wl:19.689%;--xc:68.077%;--wc:19.689%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:62.244%"><span>12:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:10.439%">Sat Dec 19 12:00</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:62.244%"><span>12:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:10.439%">Sat Dec 19 12:00</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, tally</div>    <section class="disc ok"><h3>Discrepancies — abd-phase-e.1 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+  <section class="panel blk" id="b-abd-phase-e_2" data-key="abd-phase-e_2">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-e_1">← abd-phase-e.1</a><a href="#all/abd-phase-e_2">all sprint Gantts</a><a href="#s/abd-phase-e_3">abd-phase-e.3 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-e.2</span><span class="ttl">phase-e.2: dev gate runs atm from the primary checkout; verify --plan works from anywhere (#542)</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>58m</b> elapsed</span><span><b>1.0 h</b> active</span><span>Sat Dec 19 12:18 → Sat Dec 19 13:16</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e_2">Open ↗</a>
+    </div>
+<p class="desc onlys">Issue #542 (Rand 2026-12-19). Minimal fix, which Rand approved. Records: ADR-ABD-0001 line 53 (atm-bd uses its primary checkout) and REQ-ABD-0068 (template paths are relative to the repository root). Layer 2 on stack #545, cut from e.1&#x27;s pushed head (a1c70ff8).
+
+Root cause: the dev gate computes PRIMARY correctly from the primary checkout (dev.xml.j2:21) and then runs cd &quot;$WORKTREE&quot;. The later atm task start (around line 101) and the close block (around lines 145 and 165) run inside the worktree with repository-root-relative template and phase-file paths, which fails with &quot;template could not be resolved&quot;. Separately, cli verify --plan &lt;absolute path&gt; takes the repo from the cwd, so run from outside the repo it fails with PHASE_CONFIG_INVALID.
+
+Acceptance:
+1. Reproduction first: tally&#x27;s two tests (test_dev_worktree.py and test_plan_checks.py) fail on a1c70ff8 and pass after.
+2. dev.xml.j2: atm task start and atm task close run as (cd &quot;$PRIMARY&quot; &amp;&amp; ...), the form refuse() already uses, and the close block reads the phase file through $PRIMARY. Reference: ab-lead&#x27;s diff in /Users/randlee/github/atm-bd-worktrees/fix/dev-gate-start-from-develop.
+3. cli verify --plan &lt;path&gt; takes the repo from the given path, not the cwd, so validation works from a worktree or any directory.
+4. No new command, no profile-python.py change, no hook-script change. Removal-first, within the line cap.
+
+Out of scope: the single root/env owner and `atm-bd root` (scratch/single-root 00ab3365 stays as a reference for the env phase); #548.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:4.652%;--wl:82.645%;--xc:4.652%;--wc:82.645%"></i><i class="seg-i t-qa" style="--xl:87.321%;--wl:6.354%;--xc:87.321%;--wc:6.354%"></i><i class="seg-i t-other" style="--xl:93.7%;--wl:1.614%;--xc:93.7%;--wc:1.614%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.075;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.075">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:87.321%;--wl:6.354%;--xc:87.321%;--wc:6.354%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-e_2_e-2-triage" tabindex="0" data-r="1" data-b="abd-phase-e.2.e-2-triage" style="--xl:93.7%;--wl:1.614%;--xc:93.7%;--wc:1.614%;top:4px" data-card data-id="abd-phase-e.2.e-2-triage" data-st="closed" data-ti="e-2: triage" data-de="Triage every finding filed by abd-phase-e.2.e-2-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.2.e-2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 13:15 by ab-lead
+Started	Sat Dec 19 13:16
+Closed	Sat Dec 19 13:16
+Duration	1m
+Round	1 of 1
+Chain	abd-phase-e.2.e-2-qa
+Prev → next	abd-phase-e.2.e-2-qa → —" data-fl=""><span class="w" style="width:60.312%"></span><span class="s" style="left:60.312%"></span><span class="l">e-2-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-e_2_e-2-dev" tabindex="0" data-r="0" data-b="abd-phase-e.2.e-2-dev" style="--xl:4.652%;--wl:82.645%;--xc:4.652%;--wc:82.645%;top:4px" data-card data-id="abd-phase-e.2.e-2-dev" data-st="closed" data-ti="e-2: dev" data-de="Dev work for sprint e-2. The deliverables and acceptance criteria are on the sprint container abd-phase-e.2." data-lb="phase-e · stack:phase-e · stage:dev" data-m="Task	abd-phase-e.2.e-2-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 12:18 by ab-lead
+Started	Sat Dec 19 12:19
+Closed	Sat Dec 19 13:11
+Duration	53m
+Round	before QA rounds
+Prev → next	— → abd-phase-e.2.e-2-qa" data-fl=""><span class="w" style="width:2.26%"></span><span class="s" style="left:2.26%"></span><span class="l">e-2-dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-e_2_e-2-qa" tabindex="0" data-r="1" data-b="abd-phase-e.2.e-2-qa" style="--xl:87.321%;--wl:6.354%;--xc:87.321%;--wc:6.354%;top:4px" data-card data-id="abd-phase-e.2.e-2-qa" data-st="closed" data-ti="e-2: QA round 1" data-de="QA round 1 of abd-phase-e.2.e-2-dev (sprint e-2), after its checked task closes." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.2.e-2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 13:11 by ab-lead
+Started	Sat Dec 19 13:11
+Closed	Sat Dec 19 13:15
+Duration	4m
+Round	1 of 1
+Chain	abd-phase-e.2.e-2-qa
+Prev → next	abd-phase-e.2.e-2-dev → abd-phase-e.2.e-2-triage" data-fl=""><span class="w" style="width:1.735%"></span><span class="s" style="left:1.735%"></span><span class="l">e-2-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:87.321%;--wl:6.354%;--xc:87.321%;--wc:6.354%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:23.01%"><span>12:30</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:46.27%"><span>12:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:69.53%"><span>13:00</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:92.789%"><span>13:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:4.652%">Sat Dec 19 12:18</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:23.01%"><span>12:30</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:46.27%"><span>12:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:69.53%"><span>13:00</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:92.789%"><span>13:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:4.652%">Sat Dec 19 12:18</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc ok"><h3>Discrepancies — abd-phase-e.2 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-phase-e_3" data-key="abd-phase-e_3">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-e_2">← abd-phase-e.2</a><a href="#all/abd-phase-e_3">all sprint Gantts</a><a href="#s/abd-phase-e_4">abd-phase-e.4 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-e.3</span><span class="ttl">phase-e.3: restore lite dev path to its spec; drop unrecorded abd-646 additions (#544)</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 3 discrepancies</span>      <span class="facts"><span><b>6 rounds</b></span><span><b>18</b> tasks</span><span><b>2h 19m</b> elapsed</span><span><b>1.8 h</b> active</span><span>Sat Dec 19 13:17 → Sat Dec 19 15:36</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e_3">Open ↗</a>
+    </div>
+<p class="desc onlys">Issue #544 (Rand 2026-12-19). Layer 3 on stack #545, cut from e.2&#x27;s pushed head (e.2&#x27;s $PRIMARY fix stays).
+
+abd-646 (PR #247, 2444025a, merged via #244 on 12-12) replaced lite&#x27;s dev path with orchestration&#x27;s &#x27;Dev&#x27; section from lite-gap-list.md, with no record behind it. Restore lite&#x27;s dev path to its original spec and records.
+
+Acceptance:
+1. Reproduction first: a test where atm task start fails and the bead is left open and unassigned, so cron never re-sends it. It fails on develop and passes after.
+2. Copy-first: start from 2444025a^ for plugins/atm-bd-lite/templates/dev.xml.j2, refuse.md.j2, and the SKILL.md and roles/lead.md text #247 changed. Match the locked close design (close refused while claimed, BEAD_STILL_CLAIMED; REQ-ABL-0014 and related records).
+3. Each abd-646 addition stays only if a record backs it, and the PR body cites that record per piece. This covers the claim + NOT_READY gate, give-back/unassign on refuse/cancel, reassign guidance and the shell-block rewrite. Anything without a record is deleted.
+4. Behaviour on start failure is whatever the records or the original spec say. Nothing new is invented.
+5. Tests come from the records: plugins/atm-bd-lite/tests/test_refusal_order.py and test_dev_worktree.py are updated to match.
+6. Removal-first; net source lines negative.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:2.069%;--wl:12.93%;--xc:2.069%;--wc:12.93%"></i><i class="seg-i t-qa" style="--xl:15.01%;--wl:4.586%;--xc:15.01%;--wc:4.586%"></i><i class="seg-i t-other" style="--xl:19.609%;--wl:0.663%;--xc:19.609%;--wc:0.663%"></i><i class="seg-i t-fix" style="--xl:27.81%;--wl:22.438%;--xc:27.81%;--wc:22.438%"></i><i class="seg-i t-qa" style="--xl:50.259%;--wl:3.685%;--xc:50.259%;--wc:3.685%"></i><i class="seg-i t-other" style="--xl:53.955%;--wl:0.414%;--xc:53.955%;--wc:0.414%"></i><i class="seg-i t-fix" style="--xl:54.381%;--wl:2.934%;--xc:54.381%;--wc:2.934%"></i><i class="seg-i t-qa" style="--xl:57.326%;--wl:4.012%;--xc:57.326%;--wc:4.012%"></i><i class="seg-i t-other" style="--xl:61.349%;--wl:0.195%;--xc:61.349%;--wc:0.195%"></i><i class="seg-i t-fix" style="--xl:73.827%;--wl:2.516%;--xc:73.827%;--wc:2.516%"></i><i class="seg-i t-qa" style="--xl:76.361%;--wl:4.292%;--xc:76.361%;--wc:4.292%"></i><i class="seg-i t-fix" style="--xl:80.034%;--wl:6.956%;--xc:80.034%;--wc:6.956%"></i><i class="seg-i t-other" style="--xl:80.665%;--wl:0.216%;--xc:80.665%;--wc:0.216%"></i><i class="seg-i t-qa" style="--xl:87.001%;--wl:5.095%;--xc:87.001%;--wc:5.095%"></i><i class="seg-i t-other" style="--xl:92.111%;--wl:0.637%;--xc:92.111%;--wc:0.637%"></i><i class="seg-i t-fix" style="--xl:92.759%;--wl:1.238%;--xc:92.759%;--wc:1.238%"></i><i class="seg-i t-qa" style="--xl:94.008%;--wl:3.621%;--xc:94.008%;--wc:3.621%"></i><i class="seg-i t-other" style="--xl:97.64%;--wl:0.291%;--xc:97.64%;--wc:0.291%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:2.416;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:2.416">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:15.01%;--wl:35.238%;--xc:15.01%;--wc:35.238%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:50.259%;--wl:7.056%;--xc:50.259%;--wc:7.056%"><span>R2</span></span><span class="rc" data-r="3" style="--xl:57.326%;--wl:19.017%;--xc:57.326%;--wc:19.017%"><span>R3</span></span><span class="rc alt" data-r="4" style="--xl:76.361%;--wl:10.629%;--xc:76.361%;--wc:10.629%"><span>R4</span></span><span class="rc" data-r="5" style="--xl:87.001%;--wl:6.996%;--xc:87.001%;--wc:6.996%"><span>R5</span></span><span class="rc alt" data-r="6" style="--xl:94.008%;--wl:3.621%;--xc:94.008%;--wc:3.621%"><span>R6</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 6 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">6</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-e_3_e-3-triage" tabindex="0" data-r="1" data-b="abd-phase-e.3.e-3-triage" style="--xl:19.609%;--wl:0.663%;--xc:19.609%;--wc:0.663%;top:4px" data-card data-id="abd-phase-e.3.e-3-triage" data-st="closed" data-ti="e-3: triage" data-de="Triage every finding filed by abd-phase-e.3.e-3-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.3.e-3-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 13:42 by ab-lead
+Started	Sat Dec 19 13:43
+Closed	Sat Dec 19 13:43
+Duration	1m
+Round	1 of 6
+Chain	abd-phase-e.3.e-3-qa → abd-phase-e.3.e3-r1-fix
+Prev → next	abd-phase-e.3.e-3-qa → abd-phase-e.3.e3-r1-fix" data-fl=""><span class="w" style="width:61.621%"></span><span class="s" style="left:61.621%"></span><span class="l">e-3-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-e_3_e3-r1-triage" tabindex="0" data-r="2" data-b="abd-phase-e.3.e3-r1-triage" style="--xl:53.955%;--wl:0.414%;--xc:53.955%;--wc:0.414%;top:4px" data-card data-id="abd-phase-e.3.e3-r1-triage" data-st="closed" data-ti="phase-e.3: triage" data-de="Triage every finding filed by abd-phase-e.3.e3-r1-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.3.e3-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 14:32 by ab-lead
+Started	Sat Dec 19 14:32
+Closed	Sat Dec 19 14:32
+Duration	1m
+Round	2 of 6
+Chain	abd-phase-e.3.e3-r1-qa → abd-phase-e.3.e3-r2-fix
+Prev → next	abd-phase-e.3.e3-r1-qa → abd-phase-e.3.e3-r2-fix" data-fl=""><span class="w" style="width:16.582%"></span><span class="s" style="left:16.582%"></span><span class="l">e3-r1-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-e_3_e3-r2-triage" tabindex="0" data-r="3" data-b="abd-phase-e.3.e3-r2-triage" style="--xl:61.349%;--wl:0.195%;--xc:61.349%;--wc:0.195%;top:4px" data-card data-id="abd-phase-e.3.e3-r2-triage" data-st="closed" data-ti="phase-e.3: triage" data-de="Triage every finding filed by abd-phase-e.3.e3-r2-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.3.e3-r2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 14:43 by ab-lead
+Started	Sat Dec 19 14:43
+Closed	Sat Dec 19 14:43
+Duration	0m
+Round	3 of 6
+Chain	abd-phase-e.3.e3-r2-qa → abd-phase-e.3.e3-r3-fix
+Prev → next	abd-phase-e.3.e3-r2-qa → abd-phase-e.3.e3-r3-fix" data-fl=""><span class="w" style="width:31.838%"></span><span class="s" style="left:31.838%"></span><span class="l">e3-r2-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-e_3_e3-r3-triage" tabindex="0" data-r="4" data-b="abd-phase-e.3.e3-r3-triage" style="--xl:80.665%;--wl:0.216%;--xc:80.665%;--wc:0.216%;top:4px" data-card data-id="abd-phase-e.3.e3-r3-triage" data-st="closed" data-ti="phase-e.3: triage" data-de="Triage every finding filed by abd-phase-e.3.e3-r3-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.3.e3-r3-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 15:11 by ab-lead
+Started	Sat Dec 19 15:11
+Closed	Sat Dec 19 15:11
+Duration	0m
+Round	4 of 6
+Chain	abd-phase-e.3.e3-r3-qa → abd-phase-e.3.e3-r4-fix
+Prev → next	abd-phase-e.3.e3-r4-fix → abd-phase-e.3.e3-r4-qa" data-fl=""><span class="w" style="width:34.881%"></span><span class="s" style="left:34.881%"></span><span class="l">e3-r3-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-e_3_e3-r4-triage" tabindex="0" data-r="5" data-b="abd-phase-e.3.e3-r4-triage" style="--xl:92.111%;--wl:0.637%;--xc:92.111%;--wc:0.637%;top:4px" data-card data-id="abd-phase-e.3.e3-r4-triage" data-st="closed" data-ti="phase-e.3: triage" data-de="Triage every finding filed by abd-phase-e.3.e3-r4-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.3.e3-r4-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 15:27 by ab-lead
+Started	Sat Dec 19 15:27
+Closed	Sat Dec 19 15:28
+Duration	1m
+Round	5 of 6
+Chain	abd-phase-e.3.e3-r4-qa → abd-phase-e.3.e3-r5-fix
+Prev → next	abd-phase-e.3.e3-r4-qa → abd-phase-e.3.e3-r5-fix" data-fl=""><span class="w" style="width:9.143%"></span><span class="s" style="left:9.143%"></span><span class="l">e3-r4-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-e_3_e3-r5-triage" tabindex="0" data-r="6" data-b="abd-phase-e.3.e3-r5-triage" style="--xl:97.64%;--wl:0.291%;--xc:97.64%;--wc:0.291%;top:4px" data-card data-id="abd-phase-e.3.e3-r5-triage" data-st="closed" data-ti="phase-e.3: triage" data-de="Triage every finding filed by abd-phase-e.3.e3-r5-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.3.e3-r5-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 15:35 by ab-lead
+Started	Sat Dec 19 15:35
+Closed	Sat Dec 19 15:36
+Duration	0m
+Round	6 of 6
+Chain	abd-phase-e.3.e3-r5-qa
+Prev → next	abd-phase-e.3.e3-r5-qa → —" data-fl=""><span class="w" style="width:18.3%"></span><span class="s" style="left:18.3%"></span><span class="l">e3-r5-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 2</span></div><div class="tc gh g-dev"><span class="hid">2 agents · 6 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">4</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-e_3_e-3-dev" tabindex="0" data-r="0" data-b="abd-phase-e.3.e-3-dev" style="--xl:2.069%;--wl:12.93%;--xc:2.069%;--wc:12.93%;top:4px" data-card data-id="abd-phase-e.3.e-3-dev" data-st="closed" data-ti="e-3: dev" data-de="Dev work for sprint e-3. The deliverables and acceptance criteria are on the sprint container abd-phase-e.3." data-lb="phase-e · stack:phase-e · stage:dev" data-m="Task	abd-phase-e.3.e-3-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 13:17 by ab-lead
+Started	Sat Dec 19 13:17
+Closed	Sat Dec 19 13:35
+Duration	19m
+Round	before QA rounds
+Prev → next	— → abd-phase-e.3.e-3-qa" data-fl=""><span class="w" style="width:1.625%"></span><span class="s" style="left:1.625%"></span><span class="l">e-3-dev</span></div><div class="bar t-fix o-completed" id="t-abd-phase-e_3_e3-r1-fix" tabindex="0" data-r="1" data-b="abd-phase-e.3.e3-r1-fix" style="--xl:27.81%;--wl:22.438%;--xc:27.81%;--wc:22.438%;top:4px" data-card data-id="abd-phase-e.3.e3-r1-fix" data-st="closed" data-ti="phase-e.3: fix abd-phase-e.3-restore: e-3 keeps every abd-646 addition; nothing restored or removed" data-de="Fix finding group abd-phase-e.3-restore (round 1), filed by ab-quality. Findings: abd-phase-e.3-restore.
+
+Remedy: Do e.3 acceptance as written: restore dev.xml.j2, refuse.md.j2, SKILL.md and roles/lead.md from 2444025a^; keep each abd-646 piece only with a record cited per piece in the PR body; net source lines negative. Cut from e.5 pushed head (layer above e.5).
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Do e.3 acceptance as written: restore dev.xml.j2, refuse.md.j2, SKILL.md and roles/lead.md from 2444025a^; keep each abd-646 piece only with a record cited per piece in the PR body; net source lines negative. Cut from e.5 pushed head (layer above e.5)." data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.3.e3-r1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 13:54 by ab-lead
+Started	Sat Dec 19 13:55
+Closed	Sat Dec 19 14:26
+Duration	33m
+Round	1 of 6
+Chain	abd-phase-e.3.e-3-qa → abd-phase-e.3.e3-r1-fix
+Prev → next	abd-phase-e.3.e-3-triage → abd-phase-e.3.e3-r1-qa" data-fl=""><span class="w" style="width:3.097%"></span><span class="s" style="left:3.097%"></span><span class="l">e3-r1-fix</span></div><div class="bar t-fix o-completed" id="t-abd-phase-e_3_e3-r2-fix" tabindex="0" data-r="2" data-b="abd-phase-e.3.e3-r2-fix" style="--xl:54.381%;--wl:2.934%;--xc:54.381%;--wc:2.934%;top:4px" data-card data-id="abd-phase-e.3.e3-r2-fix" data-st="closed" data-ti="phase-e.3: fix abd-phase-e.3-r1-primary: e3-r1: keep e.5 rendered primary; cap = measured; correct citation" data-de="Fix finding group abd-phase-e.3-r1-primary (round 2), filed by ab-quality. Findings: abd-phase-e.3-r1-primary, abd-phase-e.3-r1-cap, abd-phase-e.3-r1-cite.
+
+Remedy: Cut fix/e3-r2 from 4b951bf9 (e3-r1 head). 1) dev.xml.j2: put back e.5 rendered {{ primary }} at all 4 places and primary in required_variables (no git rev-parse --show-toplevel), keeping the rest of the restore. 2) ci.yml --budget = the measured count after this change (8354 today), with the comment matching. 3) The manual bd ready overview paragraph cites REQ-ABL-0044, which does not cover it: delete the paragraph if no record covers it, otherwise cite the right record; check that REQ-ABL-0039/0040 actually cover the dispatch text they are cited for.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut fix/e3-r2 from 4b951bf9 (e3-r1 head). 1) dev.xml.j2: put back e.5 rendered {{ primary }} at all 4 places and primary in required_variables (no git rev-parse --show-toplevel), keeping the rest of the restore. 2) ci.yml --budget = the measured count after this change (8354 today), with the comment matching. 3) The manual bd ready overview paragraph cites REQ-ABL-0044, which does not cover it: delete the paragraph if no record covers it, otherwise cite the right record; check that REQ-ABL-0039/0040 actually cover the dispatch text they are cited for." data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.3.e3-r2-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 14:32 by ab-lead
+Started	Sat Dec 19 14:33
+Closed	Sat Dec 19 14:37
+Duration	4m
+Round	2 of 6
+Chain	abd-phase-e.3.e3-r1-qa → abd-phase-e.3.e3-r2-fix
+Prev → next	abd-phase-e.3.e3-r1-triage → abd-phase-e.3.e3-r2-qa" data-fl=""><span class="w" style="width:4.271%"></span><span class="s" style="left:4.271%"></span><span class="l">e3-r2-fix</span></div><div class="bar t-fix o-completed" id="t-abd-phase-e_3_e3-r3-fix" tabindex="0" data-r="3" data-b="abd-phase-e.3.e3-r3-fix" style="--xl:73.827%;--wl:2.516%;--xc:73.827%;--wc:2.516%;top:4px" data-card data-id="abd-phase-e.3.e3-r3-fix" data-st="closed" data-ti="phase-e.3: fix abd-phase-e.8: session_start restored to develop" data-de="Fix finding group abd-phase-e.8 (round 3), filed by ab-quality. Findings: abd-phase-e.8.
+
+Remedy: Cut from 76eb9db6 (#557 head). Complete spec, nothing else:
+1) git checkout origin/develop -- crates/atm-bd-types/python/atm_bd/session_start/claude.py crates/atm-bd-types/python/atm_bd/session_start/runner.py crates/atm-bd-types/python/atm_bd/session_start/session_start_shared.py crates/atm-bd-types/tests/python/test_session_hooks.py crates/atm-bd-types/tests/python/test_session_records.py
+2) Check: git diff origin/develop -- crates/atm-bd-types/python/atm_bd/session_start is empty.
+3) If a caller or test outside session_start used what 506a6d05 added, fix only that. Do not touch route_hook (4300ac9f) or cron/templates (074e4500); they are held for Rand.
+4) Set ci.yml --budget to the measured count, with a comment that matches it.
+5) Full pytest, pyright and line_budget, then push and open the PR with base fix/e3-r2.
+
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut from 76eb9db6 (#557 head). Complete spec, nothing else:
+1) git checkout origin/develop -- crates/atm-bd-types/python/atm_bd/session_start/claude.py crates/atm-bd-types/python/atm_bd/session_start/runner.py crates/atm-bd-types/python/atm_bd/session_start/session_start_shared.py crates/atm-bd-types/tests/python/test_session_hooks.py crates/atm-bd-types/tests/python/test_session_records.py
+2) Check: git diff origin/develop -- crates/atm-bd-types/python/atm_bd/session_start is empty.
+3) If a caller or test outside session_start used what 506a6d05 added, fix only that. Do not touch route_hook (4300ac9f) or cron/templates (074e4500); they are held for Rand.
+4) Set ci.yml --budget to the measured count, with a comment that matches it.
+5) Full pytest, pyright and line_budget, then push and open the PR with base fix/e3-r2.
+" data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.3.e3-r3-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 15:01 by ab-lead
+Started	Sat Dec 19 15:01
+Closed	Sat Dec 19 15:04
+Duration	4m
+Round	3 of 6
+Chain	abd-phase-e.3.e3-r2-qa → abd-phase-e.3.e3-r3-fix
+Prev → next	abd-phase-e.3.e3-r2-triage → abd-phase-e.3.e3-r3-qa" data-fl=""><span class="w" style="width:4.96%"></span><span class="s" style="left:4.96%"></span><span class="l">e3-r3-fix</span></div></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-abd-phase-e_3_e3-r4-fix" tabindex="0" data-r="4" data-b="abd-phase-e.3.e3-r4-fix" style="--xl:80.034%;--wl:6.956%;--xc:80.034%;--wc:6.956%;top:4px" data-card data-id="abd-phase-e.3.e3-r4-fix" data-st="closed" data-ti="phase-e.3: fix abd-phase-e.9: repo_root returns the directory on failure" data-de="SPEC v2 (replaces v1; Rand&#x27;s additions via ab-lead, folded in before you push). Cut from 37638c4f. Rule: no root or file lookup in repo_root or the route_hook launcher ever raises. Any error (git missing, git failure, file missing, permission, parse) falls back to the directory itself (cwd), exactly like ~/.scripts/session_start_shared.py resolve_project_dir.
+
+1) profile-python.py repo_root(path, primary=True):
+   - wrap the git call in try/except Exception (git missing raises FileNotFoundError);
+   - on any exception, nonzero exit or output that is not two lines, return Path(path).resolve();
+   - if the common dir does not end in /.git, return lines[0];
+   - otherwise primary = Path(lines[1]).parent, and primary=False = Path(lines[0]).
+   Delete the REPO_NOT_FOUND raise. Keep the ADR-ABD-0001 comment, adding &quot;failure returns the directory itself (global hook resolve_project_dir)&quot;.
+2) route_hook.py launcher (main, the non --worker branch), minimal edits:
+   a) load the helper from the package, not the cwd: Path(__file__).parent / &quot;skills/atm-beads/scripts/profile-python.py&quot;. This is the same file and removes the cwd-dependent residual.
+   b) cwd = Path.cwd(); primary = owner[&quot;repo_root&quot;](cwd).
+   c) base = primary if (primary / &quot;.atm-bd&quot; / f&quot;phase-{phase}.toml&quot;).is_file() else cwd. Use base for the phase file, for selected(base, profile) and for subprocess cwd=base, so the helper, the venv and the templates all resolve under the same directory.
+   d) keep the existing except BaseException protocol reply. It is the hook&#x27;s last resort (the hook never throws), and no new raise is added in this path.
+3) Tests, each marked @pytest.mark.records(&quot;ADR-ABD-0001&quot;):
+   - repo_root on a non-git tmp dir returns it, both modes;
+   - repo_root with git missing (PATH without git, or run_path with a subprocess.run stub raising FileNotFoundError) returns the directory, with no exception;
+   - the launcher, with primary holding phase-&lt;x&gt;.toml, uses primary (subprocess cwd == primary); with primary lacking it, it uses cwd;
+   - the launcher with a forced git error and a missing file prints one protocol JSON reply and raises nothing.
+   Delete the REPO_NOT_FOUND test.
+4) Remove every other REPO_NOT_FOUND mention (git grep). session_start/ is untouched. Change nothing else.
+5) Set ci.yml --budget to the measured count. Run full pytest, pyright and line_budget, then push and open the PR against fix/e3-r3-session-start.
+" data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.3.e3-r4-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 15:10 by ab-lead
+Started	Sat Dec 19 15:10
+Closed	Sat Dec 19 15:20
+Duration	10m
+Round	4 of 6
+Chain	abd-phase-e.3.e3-r3-qa → abd-phase-e.3.e3-r4-fix
+Prev → next	abd-phase-e.3.e3-r3-qa → abd-phase-e.3.e3-r3-triage" data-fl=""><span class="w" style="width:1.446%"></span><span class="s" style="left:1.446%"></span><span class="l">e3-r4-fix</span></div><div class="bar t-fix o-completed" id="t-abd-phase-e_3_e3-r5-fix" tabindex="0" data-r="5" data-b="abd-phase-e.3.e3-r5-fix" style="--xl:92.759%;--wl:1.238%;--xc:92.759%;--wc:1.238%;top:4px" data-card data-id="abd-phase-e.3.e3-r5-fix" data-st="closed" data-ti="phase-e.3: fix abd-phase-e.3-r4-scope: restore hook_adapters/upgrade defaults; ruff format" data-de="Fix finding group abd-phase-e.3-r4-scope (round 5), filed by ab-quality. Findings: abd-phase-e.3-r4-scope, abd-phase-e.3-r4-format.
+
+Remedy: Cut from 99ca8bfd (#560 head). Complete spec, nothing else:
+1) ruff format plugins/atm-bd-lite/tests/test_lite_hook_smoke.py (CI python red).
+2) Restore exactly, from 37638c4f: CoreProfile.hook_adapters (returns {}) and CoreProfile.upgrade (returns self.install(ctx)) in profile.py, and the CoreProfile().hook_adapters fallback in transaction_compiler.hook_stage, with its import. The PhaseProfile protocol declares both, and REQ-ABD-0036:23 requires a core default for every profile method. My removal review was wrong to approve deleting them.
+3) Keep the other approved deletions: __all__, the single Bd in validate, checks.settings, the repo_root simplification and route_hook inlining. They break no record.
+4) Set ci.yml --budget to the measured count. Full pytest, pyright, ruff check and format, line_budget. Push, and open the PR against fix/e3-r4-repo-root.
+
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut from 99ca8bfd (#560 head). Complete spec, nothing else:
+1) ruff format plugins/atm-bd-lite/tests/test_lite_hook_smoke.py (CI python red).
+2) Restore exactly, from 37638c4f: CoreProfile.hook_adapters (returns {}) and CoreProfile.upgrade (returns self.install(ctx)) in profile.py, and the CoreProfile().hook_adapters fallback in transaction_compiler.hook_stage, with its import. The PhaseProfile protocol declares both, and REQ-ABD-0036:23 requires a core default for every profile method. My removal review was wrong to approve deleting them.
+3) Keep the other approved deletions: __all__, the single Bd in validate, checks.settings, the repo_root simplification and route_hook inlining. They break no record.
+4) Set ci.yml --budget to the measured count. Full pytest, pyright, ruff check and format, line_budget. Push, and open the PR against fix/e3-r4-repo-root.
+" data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.3.e3-r5-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 15:28 by ab-lead
+Started	Sat Dec 19 15:28
+Closed	Sat Dec 19 15:30
+Duration	2m
+Round	5 of 6
+Chain	abd-phase-e.3.e3-r4-qa → abd-phase-e.3.e3-r5-fix
+Prev → next	abd-phase-e.3.e3-r4-triage → abd-phase-e.3.e3-r5-qa" data-fl=""><span class="w" style="width:10.98%"></span><span class="s" style="left:10.98%"></span><span class="l">e3-r5-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 6 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">6</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-e_3_e-3-qa" tabindex="0" data-r="1" data-b="abd-phase-e.3.e-3-qa" style="--xl:15.01%;--wl:4.586%;--xc:15.01%;--wc:4.586%;top:4px" data-card data-id="abd-phase-e.3.e-3-qa" data-st="closed" data-ti="e-3: QA round 1" data-de="QA round 1 of abd-phase-e.3.e-3-dev (sprint e-3), after its checked task closes." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.3.e-3-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 13:35 by ab-lead
+Started	Sat Dec 19 13:35
+Closed	Sat Dec 19 13:42
+Duration	7m
+Round	1 of 6
+Chain	abd-phase-e.3.e-3-qa → abd-phase-e.3.e3-r1-fix
+Prev → next	abd-phase-e.3.e-3-dev → abd-phase-e.3.e-3-triage" data-fl=""><span class="w" style="width:1.012%"></span><span class="s" style="left:1.012%"></span><span class="l">e-3-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-e_3_e3-r1-qa" tabindex="0" data-r="2" data-b="abd-phase-e.3.e3-r1-qa" style="--xl:50.259%;--wl:3.685%;--xc:50.259%;--wc:3.685%;top:4px" data-card data-id="abd-phase-e.3.e3-r1-qa" data-st="closed" data-ti="phase-e.3: verify the fix of abd-phase-e.3-restore" data-de="Fix verification of abd-phase-e.3.e3-r1-fix for finding group abd-phase-e.3-restore, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.3.e3-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 14:26 by ab-lead
+Started	Sat Dec 19 14:27
+Closed	Sat Dec 19 14:32
+Duration	5m
+Round	2 of 6
+Chain	abd-phase-e.3.e3-r1-qa → abd-phase-e.3.e3-r2-fix
+Prev → next	abd-phase-e.3.e3-r1-fix → abd-phase-e.3.e3-r1-triage" data-fl=""><span class="w" style="width:1.353%"></span><span class="s" style="left:1.353%"></span><span class="l">e3-r1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-e_3_e3-r2-qa" tabindex="0" data-r="3" data-b="abd-phase-e.3.e3-r2-qa" style="--xl:57.326%;--wl:4.012%;--xc:57.326%;--wc:4.012%;top:4px" data-card data-id="abd-phase-e.3.e3-r2-qa" data-st="closed" data-ti="phase-e.3: verify the fix of abd-phase-e.3-r1-primary" data-de="Fix verification of abd-phase-e.3.e3-r2-fix for finding group abd-phase-e.3-r1-primary, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.3.e3-r2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 14:37 by ab-lead
+Started	Sat Dec 19 14:37
+Closed	Sat Dec 19 14:43
+Duration	6m
+Round	3 of 6
+Chain	abd-phase-e.3.e3-r2-qa → abd-phase-e.3.e3-r3-fix
+Prev → next	abd-phase-e.3.e3-r2-fix → abd-phase-e.3.e3-r2-triage" data-fl=""><span class="w" style="width:1.197%"></span><span class="s" style="left:1.197%"></span><span class="l">e3-r2-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-e_3_e3-r3-qa" tabindex="0" data-r="4" data-b="abd-phase-e.3.e3-r3-qa" style="--xl:76.361%;--wl:4.292%;--xc:76.361%;--wc:4.292%;top:4px" data-card data-id="abd-phase-e.3.e3-r3-qa" data-st="closed" data-ti="phase-e.3: verify the fix of abd-phase-e.8" data-de="Fix verification of abd-phase-e.3.e3-r3-fix for finding group abd-phase-e.8, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.3.e3-r3-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 15:04 by ab-lead
+Started	Sat Dec 19 15:04
+Closed	Sat Dec 19 15:11
+Duration	6m
+Round	4 of 6
+Chain	abd-phase-e.3.e3-r3-qa → abd-phase-e.3.e3-r4-fix
+Prev → next	abd-phase-e.3.e3-r3-fix → abd-phase-e.3.e3-r4-fix" data-fl=""><span class="w" style="width:1.293%"></span><span class="s" style="left:1.293%"></span><span class="l">e3-r3-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-e_3_e3-r4-qa" tabindex="0" data-r="5" data-b="abd-phase-e.3.e3-r4-qa" style="--xl:87.001%;--wl:5.095%;--xc:87.001%;--wc:5.095%;top:4px" data-card data-id="abd-phase-e.3.e3-r4-qa" data-st="closed" data-ti="phase-e.3: verify the fix of abd-phase-e.9" data-de="Fix verification of abd-phase-e.3.e3-r4-fix for finding group abd-phase-e.9, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.3.e3-r4-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 15:20 by ab-lead
+Started	Sat Dec 19 15:20
+Closed	Sat Dec 19 15:27
+Duration	7m
+Round	5 of 6
+Chain	abd-phase-e.3.e3-r4-qa → abd-phase-e.3.e3-r5-fix
+Prev → next	abd-phase-e.3.e3-r3-triage → abd-phase-e.3.e3-r4-triage" data-fl=""><span class="w" style="width:0.971%"></span><span class="s" style="left:0.971%"></span><span class="l">e3-r4-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-e_3_e3-r5-qa" tabindex="0" data-r="6" data-b="abd-phase-e.3.e3-r5-qa" style="--xl:94.008%;--wl:3.621%;--xc:94.008%;--wc:3.621%;top:4px" data-card data-id="abd-phase-e.3.e3-r5-qa" data-st="closed" data-ti="phase-e.3: verify the fix of abd-phase-e.3-r4-scope" data-de="Fix verification of abd-phase-e.3.e3-r5-fix for finding group abd-phase-e.3-r4-scope, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.3.e3-r5-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 15:30 by ab-lead
+Started	Sat Dec 19 15:30
+Closed	Sat Dec 19 15:35
+Duration	5m
+Round	6 of 6
+Chain	abd-phase-e.3.e3-r5-qa
+Prev → next	abd-phase-e.3.e3-r5-fix → abd-phase-e.3.e3-r5-triage" data-fl=""><span class="w" style="width:1.187%"></span><span class="s" style="left:1.187%"></span><span class="l">e3-r5-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:15.01%;--wl:35.238%;--xc:15.01%;--wc:35.238%"></div><div class="rb alt" data-r="2" style="--xl:50.259%;--wl:7.056%;--xc:50.259%;--wc:7.056%"></div><div class="rb" data-r="3" style="--xl:57.326%;--wl:19.017%;--xc:57.326%;--wc:19.017%"></div><div class="rb alt" data-r="4" style="--xl:76.361%;--wl:10.629%;--xc:76.361%;--wc:10.629%"></div><div class="rb" data-r="5" style="--xl:87.001%;--wl:6.996%;--xc:87.001%;--wc:6.996%"></div><div class="rb alt" data-r="6" style="--xl:94.008%;--wl:3.621%;--xc:94.008%;--wc:3.621%"></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:10.949%"><span>13:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:21.295%"><span>13:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:31.641%"><span>14:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:41.988%"><span>14:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:52.334%"><span>14:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:62.68%"><span>14:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:73.026%"><span>15:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:83.373%"><span>15:15</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:93.719%"><span>15:30</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:2.069%">Sat Dec 19 13:17</div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:10.949%"><span>13:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:21.295%"><span>13:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:31.641%"><span>14:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:41.988%"><span>14:15</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:52.334%"><span>14:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:62.68%"><span>14:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:73.026%"><span>15:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:83.373%"><span>15:15</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:93.719%"><span>15:30</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:2.069%">Sat Dec 19 13:17</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-e.3 (3)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e_3/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-queues-resurrected</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r1-fix</td><td class="ph"><a href="#s/abd-phase-e_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_3/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-r4-scope</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r5-fix (scope: hook_adapters/upgrade/hook_stage fallback restored per REQ-ABD-0036:23; __all__ and validate refactor kept, as approved by the architect&#x27;s removal review, with no record breached)</td><td class="ph"><a href="#s/abd-phase-e_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_3/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.3-start-failure</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.3.e3-r1-fix</td><td class="ph"><a href="#s/abd-phase-e_3/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-phase-e_4" data-key="abd-phase-e_4">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-e_3">← abd-phase-e.3</a><a href="#all/abd-phase-e_4">all sprint Gantts</a><a href="#s/abd-phase-e_5">abd-phase-e.5 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-e.4</span><span class="ttl">phase-e.4: atm-bd queues shows phase e&#x27;s work as the approved table</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 2 discrepancies</span>      <span class="facts"><span><b>0 rounds</b></span><span><b>1</b> tasks</span><span><b>1m</b> elapsed</span><span><b>0.0 h</b> active</span><span>Sat Dec 19 12:55 → Sat Dec 19 12:56</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e_4">Open ↗</a>
+    </div>
+<p class="desc onlys">Rand 2026-12-19 (via ab-lead). Ships in 0.25.55. Independent of e.2/e.3 files; cut from integrate/phase-e after develop was merged forward (35a8f955). No wait on e.2.
+
+Problem: on develop 4b9ce7a2, `atm-bd queues --phase e` reports {&quot;ready&quot;:[],&quot;assigned&quot;:[],&quot;in_flight&quot;:[],&quot;blocked&quot;:[],...}. At that time abd-phase-e.2.e-2-dev was in_progress (tally), e.3 and every end-* bead were blocked, and bd ready listed abd-phase-e, .stack and .2. The output is also raw JSON in a terminal, not the table Rand approved.
+
+Acceptance:
+1. Reproduction first: a fixture of phase e&#x27;s live beads (captured with a scoped bd list -l phase-e, not all beads) drives `atm-bd queues --phase e`. It fails on develop, showing the empty queues, and passes after.
+2. The output matches the orchestration baseline Rand approved (#487 records ADR-ABD-0011, REQ-ABD-0090, REQ-ABD-0091): the same queues and the same terminal table. JSON is only for the machine flag the baseline defines.
+3. Copy-first: the root cause is found in how atm-bd feeds the copied orchestration queues (cli.py:613 and its inputs). The verbatim orchestration copy stays byte-identical unless the baseline itself is wrong. No new behaviour. The PR body states the root cause.
+4. Removal-first; within the line cap, or the architect&#x27;s decision.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-cancelled" id="t-abd-phase-e_4_e-4-dev" tabindex="0" data-r="0" data-b="abd-phase-e.4.e-4-dev" style="--xl:43.609%;--wl:12.782%;--xc:43.609%;--wc:12.782%;top:4px" data-card data-id="abd-phase-e.4.e-4-dev" data-st="closed" data-ti="e-4: dev" data-de="Dev work for sprint e-4. The deliverables and acceptance criteria are on the sprint container abd-phase-e.4." data-lb="phase-e · stack:phase-e · stage:dev" data-m="Task	abd-phase-e.4.e-4-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	cancelled
+Assigned	Sat Dec 19 12:55 by ab-lead
+Started	Sat Dec 19 12:33
+Closed	Sat Dec 19 12:56
+Duration	1m
+Round	before QA rounds" data-fl=""><span class="s" style="left:-2465.638%"></span><span class="l">e-4-dev ✕</span></div></div>
+        <div class="ov">
+<div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:43.609%">Sat Dec 19 12:55</div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:43.609%">Sat Dec 19 12:55</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, arch-ab, tally, ab-quality</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-e.4 (2)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e_4/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.4.e-4-triage</td><td class="mono ph">abd-phase-e.4.e-4-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e_4/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_4/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-e.4.e-4-qa</td><td class="mono ph">abd-phase-e.4.e-4-qa</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-e_4/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-phase-e_5" data-key="abd-phase-e_5">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-e_4">← abd-phase-e.4</a><a href="#all/abd-phase-e_5">all sprint Gantts</a><a href="#s/abd-phase-e_6">abd-phase-e.6 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-e.5</span><span class="ttl">phase-e.5: one owner for atm-bd&#x27;s repo root and env (Rand 12-19)</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 2 discrepancies</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>6</b> tasks</span><span><b>50m</b> elapsed</span><span><b>0.7 h</b> active</span><span>Sat Dec 19 13:43 → Sat Dec 19 14:33</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e_5">Open ↗</a>
+    </div>
+<p class="desc onlys">Rand 12-19: &quot;there should be a single place that environment and path are set for atm-bd&quot;; &quot;I want .55 done correctly&quot;.
+
+One owner for atm-bd&#x27;s repo root and env: atm_bd/skills/atm-beads/scripts/profile-python.py.
+- Add primary_root(path): the primary checkout from `git -C &lt;path&gt; rev-parse --path-format=absolute --git-common-dir`; a typed REPO_NOT_FOUND error with its remedy when it is not a git checkout.
+- Its __main__ keys the env from primary_root(cwd)&#x27;s install record, never the cwd&#x27;s copy.
+- The package loads it once by __file__ (one venvs.PROFILE_PYTHON constant, replacing the two copies in cli.py and venvs.py). cli._repo is its only caller: _config, verify and stop default to primary_root(cwd); an explicit --repo or --plan path is used as given (e.2&#x27;s verify behaviour is kept).
+- Templates get the root as a rendered variable from the Python owner, never from their own git call: dev.xml.j2, phase-report.xml.j2 and resolve-role drop `git rev-parse --show-toplevel`.
+- No new subcommand (no atm-bd root).
+
+Reference design, reviewed by hexide-bd-reviewer to 0 blocking: scratch/single-root 00ab3365, /Users/randlee/github/atm-bd-worktrees/sprint/e2-single-root-design.md. Copy from it, minus the subcommand.
+Out of scope: env-pair, #548, session_start, hook launcher code.
+Records: ADR-ABD-0001 (atm-bd uses its primary checkout), REQ-ABD-0068.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:5.355%;--wl:20.116%;--xc:5.355%;--wc:20.116%"></i><i class="seg-i t-qa" style="--xl:25.508%;--wl:8.071%;--xc:25.508%;--wc:8.071%"></i><i class="seg-i t-other" style="--xl:33.609%;--wl:42.122%;--xc:33.609%;--wc:42.122%"></i><i class="seg-i t-fix" style="--xl:34.8%;--wl:3.621%;--xc:34.8%;--wc:3.621%"></i><i class="seg-i t-qa" style="--xl:38.45%;--wl:8.4%;--xc:38.45%;--wc:8.4%"></i><i class="seg-i t-other" style="--xl:51.764%;--wl:0.459%;--xc:51.764%;--wc:0.459%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:25.508%;--wl:12.913%;--xc:25.508%;--wc:12.913%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:38.45%;--wl:8.4%;--xc:38.45%;--wc:8.4%"><span>R2</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:54px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">2</span></div>
+        <div class="tc ag g-architect" style="height:54px"><div class="bar t-other o-completed" id="t-abd-phase-e_5_e-5-triage" tabindex="0" data-r="1" data-b="abd-phase-e.5.e-5-triage" style="--xl:33.609%;--wl:42.122%;--xc:33.609%;--wc:42.122%;top:4px" data-card data-id="abd-phase-e.5.e-5-triage" data-st="closed" data-ti="e-5: triage" data-de="Triage every finding filed by abd-phase-e.5.e-5-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.5.e-5-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 13:58 by ab-lead
+Started	Sat Dec 19 13:59
+Closed	Sat Dec 19 14:22
+Duration	24m
+Round	1 of 2
+Chain	abd-phase-e.5.e-5-qa → abd-phase-e.5.e5-r1-fix
+Prev → next	abd-phase-e.5.e-5-qa → abd-phase-e.5.e5-r1-fix" data-fl=""><span class="w" style="width:0.298%"></span><span class="s" style="left:0.298%"></span><span class="l">e-5-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-e_5_e5-r1-triage" tabindex="0" data-r="2" data-b="abd-phase-e.5.e5-r1-triage" style="--xl:51.764%;--wl:0.459%;--xc:51.764%;--wc:0.459%;top:30px" data-card data-id="abd-phase-e.5.e5-r1-triage" data-st="closed" data-ti="phase-e.5: triage" data-de="Triage every finding filed by abd-phase-e.5.e5-r1-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.5.e5-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 14:09 by ab-lead
+Started	Sat Dec 19 14:09
+Closed	Sat Dec 19 14:09
+Duration	0m
+Round	2 of 2
+Chain	abd-phase-e.5.e5-r1-qa
+Prev → next	abd-phase-e.5.e5-r1-qa → —" data-fl=""><span class="w" style="width:39.041%"></span><span class="s" style="left:39.041%"></span><span class="l">e5-r1-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-e_5_e-5-dev" tabindex="0" data-r="0" data-b="abd-phase-e.5.e-5-dev" style="--xl:5.355%;--wl:20.116%;--xc:5.355%;--wc:20.116%;top:4px" data-card data-id="abd-phase-e.5.e-5-dev" data-st="closed" data-ti="e-5: dev" data-de="Dev work for sprint e-5. The deliverables and acceptance criteria are on the sprint container abd-phase-e.5." data-lb="phase-e · stack:phase-e · stage:dev" data-m="Task	abd-phase-e.5.e-5-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 13:43 by ab-lead
+Started	Sat Dec 19 13:43
+Closed	Sat Dec 19 13:54
+Duration	11m
+Round	before QA rounds
+Prev → next	— → abd-phase-e.5.e-5-qa" data-fl=""><span class="w" style="width:2.918%"></span><span class="s" style="left:2.918%"></span><span class="l">e-5-dev</span></div><div class="bar t-fix o-completed" id="t-abd-phase-e_5_e5-r1-fix" tabindex="0" data-r="1" data-b="abd-phase-e.5.e5-r1-fix" style="--xl:34.8%;--wl:3.621%;--xc:34.8%;--wc:3.621%;top:4px" data-card data-id="abd-phase-e.5.e5-r1-fix" data-st="closed" data-ti="phase-e.5: fix abd-phase-e.5-site-build: site_build ROOT/SITE removed; diagram-pages red; __main__ untested" data-de="Fix finding group abd-phase-e.5-site-build (round 1), filed by ab-quality. Findings: abd-phase-e.5-site-build, abd-phase-e.5-main-untested.
+
+Remedy: 1) Revert the site_build.py change (ROOT/SITE module attributes back) so scripts/tests/test_build_site.py and diagram-pages pass. 2) Add a test that runs profile-python.py as a script from a linked worktree and asserts the primary checkout install record selects the env. Keep ValueError(REPO_NOT_FOUND ...): the helper is a stdlib script with no access to typed errors. Cut fix/e5-r1 from c3e01108 (e.5 head), in parallel with e3-r1; the second to land merges.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. 1) Revert the site_build.py change (ROOT/SITE module attributes back) so scripts/tests/test_build_site.py and diagram-pages pass. 2) Add a test that runs profile-python.py as a script from a linked worktree and asserts the primary checkout install record selects the env. Keep ValueError(REPO_NOT_FOUND ...): the helper is a stdlib script with no access to typed errors. Cut fix/e5-r1 from c3e01108 (e.5 head), in parallel with e3-r1; the second to land merges." data-lb="phase-e · stack:phase-e · stage:fix" data-m="Task	abd-phase-e.5.e5-r1-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 13:59 by ab-lead
+Started	Sat Dec 19 13:59
+Closed	Sat Dec 19 14:01
+Duration	2m
+Round	1 of 2
+Chain	abd-phase-e.5.e-5-qa → abd-phase-e.5.e5-r1-fix
+Prev → next	abd-phase-e.5.e-5-triage → abd-phase-e.5.e5-r1-qa" data-fl=""><span class="w" style="width:14.667%"></span><span class="s" style="left:14.667%"></span><span class="l">e5-r1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-e_5_e-5-qa" tabindex="0" data-r="1" data-b="abd-phase-e.5.e-5-qa" style="--xl:25.508%;--wl:8.071%;--xc:25.508%;--wc:8.071%;top:4px" data-card data-id="abd-phase-e.5.e-5-qa" data-st="closed" data-ti="e-5: QA round 1" data-de="QA round 1 of abd-phase-e.5.e-5-dev (sprint e-5), after its checked task closes." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.5.e-5-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 13:54 by ab-lead
+Started	Sat Dec 19 13:54
+Closed	Sat Dec 19 13:58
+Duration	5m
+Round	1 of 2
+Chain	abd-phase-e.5.e-5-qa → abd-phase-e.5.e5-r1-fix
+Prev → next	abd-phase-e.5.e-5-dev → abd-phase-e.5.e-5-triage" data-fl=""><span class="w" style="width:1.411%"></span><span class="s" style="left:1.411%"></span><span class="l">e-5-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-e_5_e5-r1-qa" tabindex="0" data-r="2" data-b="abd-phase-e.5.e5-r1-qa" style="--xl:38.45%;--wl:8.4%;--xc:38.45%;--wc:8.4%;top:4px" data-card data-id="abd-phase-e.5.e5-r1-qa" data-st="closed" data-ti="phase-e.5: verify the fix of abd-phase-e.5-site-build" data-de="Fix verification of abd-phase-e.5.e5-r1-fix for finding group abd-phase-e.5-site-build, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.5.e5-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 14:01 by ab-lead
+Started	Sat Dec 19 14:03
+Closed	Sat Dec 19 14:06
+Duration	5m
+Round	2 of 2
+Chain	abd-phase-e.5.e5-r1-qa
+Prev → next	abd-phase-e.5.e5-r1-fix → abd-phase-e.5.e5-r1-triage" data-fl=""><span class="w" style="width:42.162%"></span><span class="s" style="left:42.162%"></span><span class="l">e5-r1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:25.508%;--wl:12.913%;--xc:25.508%;--wc:12.913%"></div><div class="rb alt" data-r="2" style="--xl:38.45%;--wl:8.4%;--xc:38.45%;--wc:8.4%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:8.638%"><span>13:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:35.413%"><span>14:00</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:62.188%"><span>14:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:88.963%"><span>14:30</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:5.355%">Sat Dec 19 13:43</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:8.638%"><span>13:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:35.413%"><span>14:00</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:62.188%"><span>14:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:88.963%"><span>14:30</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:5.355%">Sat Dec 19 13:43</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-e.5 (2)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e_5/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.5-main-untested</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-e.5.e5-r1-fix</td><td class="ph"><a href="#s/abd-phase-e_5/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_5/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-e.5-scope</td><td class="mono ph"></td><td>no triage_reason; declined: in scope. Rand&#x27;s hotfix request targets the hook path (&#x27;the hook/cron ran from a worktree &lt;-- must never happen. must run from git root&#x27;, 12-19), and the scratch design was walked through with him. Checked: 506a6d05 (session_start, -18 net) and 4300ac9f (route_hook launcher) only route the root/env through the owner (ADR-ABD-0001, ADR-ABD-0010), with no added logic.</td><td class="ph"><a href="#s/abd-phase-e_5/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-phase-e_6" data-key="abd-phase-e_6">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-e_5">← abd-phase-e.5</a><a href="#all/abd-phase-e_6">all sprint Gantts</a><span></span></div>
+    <div class="bh">
+      <span class="id">abd-phase-e.6</span><span class="ttl">phase-e.6: planning written for parallel work with the fewest edges</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 2 discrepancies</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>9m</b> elapsed</span><span><b>0.1 h</b> active</span><span>Sat Dec 19 14:00 → Sat Dec 19 14:09</span></span>
+      <a class="go onlyall" href="#s/abd-phase-e_6">Open ↗</a>
+    </div>
+<p class="desc onlys">Planning written for parallel work with the fewest edges. Doc wording only; no code.
+Source: the parallelism audit (arch-ab, 12-19), rows a1-a8, a11-a13, H-a1..H-a4, b2, b8, b9, H-b1..H-b9. Full tables are in the e.6 notes.
+
+Rules the text states, in the atm-beads plan guidelines&#x27; existing terms:
+- The plan is optimized for the shortest critical path, the most width and the fewest must_follow edges. Every edge names the artifact consumed, and reviews challenge it.
+- parallel_safe is the default. must_follow applies only when a sprint consumes a named artifact (type, schema, field, method) another produces.
+- A shared file is a planning judgement: one owner is preferred; sprints changing separate parts of one file stay parallel_safe and the second to land resolves the merge. A shared file is never a must_follow reason.
+- A must_follow edge is a blocks dependency from dev bead to dev bead (the pushed head), never on a sprint container, QA or triage. QA and CI gate the stack top.
+
+Scope:
+- atm-beads: resources/planning.md (Stack section and line 46), atm-beads-plan-guidelines.md, importing-md-plan.md.
+- lite: plugins/atm-bd-lite/resources/pour.md and roles/quality-mgr.atm-bd.md (plan-gate checklist).
+- plan-scope-reviewer, critical-plan-reviewer and ceremony-qa agents (crates/atm-bd-types/python/atm_bd/agents).
+- plan-hardening (all of crates/atm-bd-types/python/atm_bd/skills/plan-hardening). It is pattern-agnostic: no atm-bd, lite or profile names, including step-7&#x27;s &quot;atm-bd verify&quot;. It says &quot;the pattern&#x27;s plan validator&quot;.
+- the atm-bd-hotfix skill, one line.
+Not in scope: the code check in atm-bd verify (b1); that goes to the next phase.
+</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-qa" style="--xl:19.558%;--wl:21.924%;--xc:19.558%;--wc:21.924%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:19.558%;--wl:21.924%;--xc:19.558%;--wc:21.924%"><span>R1</span></span></div>        <div class="lc gh g-phase-lead" data-role="phase-lead" role="button" tabindex="0">Phase lead <span class="cnt">· 1</span></div><div class="tc gh g-phase-lead"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-phase-lead" style="height:28px"><span class="nm" title="ab-lead">ab-lead</span><span class="n">1</span></div>
+        <div class="tc ag g-phase-lead" style="height:28px"><div class="bar t-dev o-cancelled flag" id="t-abd-phase-e_6_e-6-dev" tabindex="0" data-r="1" data-b="abd-phase-e.6.e-6-dev" style="--xl:80.053%;--wl:0.389%;--xc:80.053%;--wc:0.389%;top:4px" data-card data-id="abd-phase-e.6.e-6-dev" data-st="closed" data-ti="e-6: dev" data-de="Dev work for sprint e-6. The deliverables and acceptance criteria are on the sprint container abd-phase-e.6." data-lb="phase-e · stack:phase-e · stage:dev" data-m="Task	abd-phase-e.6.e-6-dev
+Type	dev · bead task
+Agent	ab-lead (phase-lead)
+Outcome	cancelled
+Assigned	Sat Dec 19 14:09 by ab-lead
+Started	never started
+Closed	Sat Dec 19 14:09
+Duration	0m
+Round	1 of 1
+Chain	abd-phase-e.6.e-6-qa" data-fl="task never started
+task-never-started: task has no start event
+claim-agent-mismatch: claimed by arch-ab; task agent ab-lead"><span class="w" style="width:100.0%"></span><span class="l">e-6-dev ✕</span></div></div>
+        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-cancelled" id="t-abd-phase-e_6_e-6-triage" tabindex="0" data-r="1" data-b="abd-phase-e.6.e-6-triage" style="--xl:41.588%;--wl:32.143%;--xc:41.588%;--wc:32.143%;top:4px" data-card data-id="abd-phase-e.6.e-6-triage" data-st="closed" data-ti="e-6: triage" data-de="Triage every finding filed by abd-phase-e.6.e-6-qa into as few fixes as possible." data-lb="phase-e · stack:phase-e · stage:triage" data-m="Task	abd-phase-e.6.e-6-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	cancelled
+Assigned	Sat Dec 19 14:03 by ab-lead
+Started	Sat Dec 19 14:03
+Closed	Sat Dec 19 14:08
+Duration	5m
+Round	1 of 1
+Chain	abd-phase-e.6.e-6-qa" data-fl=""><span class="w" style="width:1.545%"></span><span class="s" style="left:1.545%"></span><span class="l">e-6-triage ✕</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-e_6_e-6-qa" tabindex="0" data-r="1" data-b="abd-phase-e.6.e-6-qa" style="--xl:19.558%;--wl:21.924%;--xc:19.558%;--wc:21.924%;top:4px" data-card data-id="abd-phase-e.6.e-6-qa" data-st="closed" data-ti="e-6: QA round 1" data-de="QA round 1 of abd-phase-e.6.e-6-dev (sprint e-6), after its checked task closes." data-lb="phase-e · stack:phase-e · stage:qa" data-m="Task	abd-phase-e.6.e-6-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 14:00 by ab-lead
+Started	Sat Dec 19 14:00
+Closed	Sat Dec 19 14:03
+Duration	3m
+Round	1 of 1
+Chain	abd-phase-e.6.e-6-qa" data-fl=""><span class="w" style="width:1.991%"></span><span class="s" style="left:1.991%"></span><span class="l">e-6-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:19.558%;--wl:21.924%;--xc:19.558%;--wc:21.924%"></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:19.558%">Sat Dec 19 14:00</div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:19.558%">Sat Dec 19 14:00</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ledger, tally</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-e.6 (2)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev"><td><b>task-never-started</b></td><td class="mono">abd-phase-e.6.e-6-dev</td><td class="mono ph">abd-phase-e.6.e-6-dev</td><td>task has no start event</td><td class="ph"><a href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev"><td><b>claim-agent-mismatch</b></td><td class="mono">abd-phase-e.6.e-6-dev</td><td class="mono ph">abd-phase-e.6.e-6-dev</td><td>claimed by arch-ab; task agent ab-lead</td><td class="ph"><a href="#s/abd-phase-e_6/t-abd-phase-e_6_e-6-dev">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+</section>
+<div class="foot">Built by <code>python -m atm_bd.phase_report_layout phase.json index.html --tz America/Los_Angeles</code>. Source generated_at 2026-12-20T00:18:42.353613Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script src="../../../assets/phase-report.js"></script>
+</body>
+</html>
