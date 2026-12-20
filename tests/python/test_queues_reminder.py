@@ -62,25 +62,7 @@ def test_reminder_sends_one_exact_message_to_the_phase_lead(tmp_path):
     assert kwargs["env"]["ATM_TEAM"] == "test-team"
 
 
-def test_missing_phase_lead_raises_typed_error_with_remedy(tmp_path):
-    config = tmp_path / ".atm-bd/phase-sample.toml"
-    config.parent.mkdir()
-    config.write_text('team = "test-team"\n', encoding="utf-8")
-    result = queues_reminder.reply({"hook": "cron.tick", "phase": "sample"}, tmp_path)
-    assert result == {
-        "stop": False,
-        "cron-output": [{"kind": "error", "body": "PHASE_CONFIG_INVALID: set phase-lead in .atm-bd/phase-sample.toml"}],
-    }
-
-
-def test_cron_stop_does_not_send(tmp_path):
-    def runner(*args, **kwargs):
-        pytest.fail("sent on stop")
-
-    assert queues_reminder.reply({"hook": "cron.stop", "phase": "sample"}, tmp_path, runner) == {"stop": False}
-
-
-def test_cron_tick_reports_missing_lead(tmp_path):
+def test_missing_phase_lead_returns_phase_config_invalid_cron_output(tmp_path):
     config = tmp_path / ".atm-bd/phase-sample.toml"
     config.parent.mkdir()
     config.write_text('team = "test-team"\n', encoding="utf-8")
@@ -88,17 +70,15 @@ def test_cron_tick_reports_missing_lead(tmp_path):
     result = queues_reminder.reply(
         {"hook": "cron.tick", "phase": "sample"}, tmp_path, lambda *args, **kw: calls.append(args)
     )
-    assert result["cron-output"][0]["kind"] == "error"
+    assert result == {
+        "stop": False,
+        "cron-output": [{"kind": "error", "body": "PHASE_CONFIG_INVALID: set phase-lead in .atm-bd/phase-sample.toml"}],
+    }
     assert calls == []
 
 
-def test_cron_tick_sends_once(tmp_path):
-    config = tmp_path / ".atm-bd/phase-sample.toml"
-    config.parent.mkdir()
-    config.write_text('team = "test-team"\nphase-lead = "lead"\n', encoding="utf-8")
-    calls = []
-    result = queues_reminder.reply(
-        {"hook": "cron.tick", "phase": "sample"}, tmp_path, lambda args, **kw: calls.append(args)
-    )
-    assert calls == [["atm", "send", "lead", "run atm-bd queues --phase sample"]]
-    assert result == {"result": "pass-through"}
+def test_cron_stop_does_not_send(tmp_path):
+    def runner(*args, **kwargs):
+        pytest.fail("sent on stop")
+
+    assert queues_reminder.reply({"hook": "cron.stop", "phase": "sample"}, tmp_path, runner) == {"stop": False}
