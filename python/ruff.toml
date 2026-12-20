@@ -1,0 +1,3 @@
+line-length = 120
+extend-exclude = ["python/atm_bd/orchestration", "python/atm_bd_lite/assets"]
+src = ["."]

@@ -3,8 +3,8 @@
 atm-bd-lite is the reference profile bundled with the
 [atm-bd framework](https://github.com/randlee/atm-bd/blob/develop/README.md). It defines a lightweight dev/QA process
 with roles, formulas, task hooks and a cron dispatcher. The
-[profile skill](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/SKILL.md) and
-[workflow graph](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/GRAPH.md) describe its process.
+[profile skill](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md) and
+[workflow graph](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/GRAPH.md) describe its process.
 
 ## Quick start
 
@@ -27,7 +27,7 @@ Create `.atm-bd/phase-<phase>.toml` for your team and phase, using the
 `team`, `phase-lead`, `lead`, `root`, `plan`, `integration_branch`, and `[plugin] profile` to
 `"atm-bd-lite"`; provide the profile settings needed by your workflow. Configure
 the lite policy and team identities as described in the
-[profile skill](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/SKILL.md). Use `/atm-beads` to write the plan directly in Beads. Attach the profile graph as described in the skill. Export the plan index and DAG, commit them with the phase file to the integration branch, then verify and start the phase:
+[profile skill](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md). Use `/atm-beads` to write the plan directly in Beads. Attach the profile graph as described in the skill. Export the plan index and DAG, commit them with the phase file to the integration branch, then verify and start the phase:
 
 ```sh
 atm-bd plan-export --phase <phase>
@@ -45,24 +45,24 @@ atm-bd stop --phase <phase>
 
 ## Cron loop
 
-Each lite tick calls the shared `close_parents` helper, reads phase-scoped
-`bd ready` work, calls `assign_actions`, and returns the resulting ATM actions
+Each lite tick calls the shared `close_parents` helper, reads the phase's
+beads once with `bd list` and derives ready from that list, calls `assign_actions`, and returns the resulting ATM actions
 and any skips. Eligible unassigned parents close after their children and
 blockers are closed; assignments use the named agent, template, roster and
 capacity. A bad individual bead is reported without stopping other work. A
 failed shared command or deadline is reported as a refused tick. The
-[implementation](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py) and
-[shared helpers](https://github.com/randlee/atm-bd/blob/develop/crates/atm-bd-types/python/atm_bd/cron_collect.py) are
+[implementation](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py) and
+[shared helpers](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd/cron_collect.py) are
 the source for the current behavior.
 
 ## Roles and lifecycle
 
-Lite declares [lead, dev and QA roles](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/roles.toml).
+Lite declares [lead, dev and QA roles](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/roles.toml).
 The lead plans and coordinates the work; dev implements it; QA checks it.
-The [sprint and finding formulas](https://github.com/randlee/atm-bd/tree/develop/plugins/atm-bd-lite/formulas) define
+The [sprint and finding formulas](https://github.com/randlee/atm-bd/tree/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/formulas) define
 work and dependencies, and the phase-end formula describes landing and review.
 The profile's task hooks and templates govern task start and close. See the
-[workflow graph](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/GRAPH.md) for the full sequence.
+[workflow graph](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/GRAPH.md) for the full sequence.
 
 `atm-bd start` registers the profile's hooks and cron for the phase;
 `atm-bd stop` ends them. The compiler report is a static profile check, so a

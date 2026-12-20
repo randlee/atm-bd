@@ -113,9 +113,6 @@ jobs:
 
   python:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: crates/atm-bd-types
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -130,7 +127,7 @@ jobs:
           toolchain: ${{ steps.rust.outputs.version }}
       - uses: astral-sh/setup-uv@v6
       - name: Build wheel
-        run: uvx maturin==1.16.0 build --locked --features python --out dist
+        run: uvx maturin==1.16.0 build --locked --manifest-path crates/atm-bd-types/Cargo.toml --features python --out dist
       - name: Install frozen dependencies and package
         run: uv sync --frozen --no-editable
       - name: Set up Go for embedded beads
@@ -171,7 +168,7 @@ jobs:
         run: |
           test -x "$ATM_TEST_BD"
           test -x "$ATM_TEST_ATM"
-          uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python ../../plugins/atm-bd-lite/tests
+          uv run --frozen --no-sync pytest -q --ignore=tests/python/test_pyright.py tests/python plugins/atm-bd-lite/tests
       - name: Verify committed phase exports
         working-directory: .
         shell: bash
@@ -185,16 +182,16 @@ jobs:
               echo "PLAN_EXPORT_MISSING: $plan; run atm-bd plan-export --phase $phase, then commit $plan" >&2
               exit 1
             fi
-            uv run --project crates/atm-bd-types --frozen --no-sync atm-bd verify --phase "$phase" --plan "$plan"
+            uv run --frozen --no-sync atm-bd verify --phase "$phase" --plan "$plan"
           done < <(git ls-files '.atm-bd/phase-*.toml')
       - name: Ruff
-        run: uv run --frozen --no-sync ruff check .
+        run: uv run --frozen --no-sync ruff check --config python/ruff.toml python && uv run --frozen --no-sync ruff check --config tests/ruff.toml tests
       - name: Pyright atm_bd package
         run: uv run --frozen --no-sync pyright python/atm_bd
       - name: Ruff format
         working-directory: .
-        # Excluded generated/copied stubs: crates/atm-bd-types/stubs/atm_bd_types.pyi and
-        # crates/atm-bd-types/tests/fixtures/contract/atm_bd_types.pyi.
+        # Excluded generated/copied stubs: stubs/atm_bd_types.pyi and
+        # tests/fixtures/contract/atm_bd_types.pyi.
         # Excluded installer-managed copies are hash-locked in these manifests:
         # .sc/judge-jev/install-lock.json and .sc/plan-anchor/install-lock.json.
         # Excluded sc-publish kit files stay byte-identical to the revision in
@@ -207,11 +204,11 @@ jobs:
               ':!.codex/skills/judge-jev/**' ':!.codex/skills/plan-anchoring/**' \
               ':!.cursor/skills/judge-jev/**' ':!.cursor/skills/plan-anchoring/**' \
               ':!install.py' ':!.github/scripts/**' ':!.claude/skills/prerelease/**' \
-              ':!crates/atm-bd-types/python/atm_bd/orchestration/**'
+              ':!python/atm_bd/orchestration/**'
             # Check atm-bd-owned scripts alongside the pinned sc-publish kit.
             git ls-files -z -- .github/scripts/line_budget.py .github/scripts/tests/test_line_budget.py \
               .github/scripts/phase_start.py .github/scripts/tests/test_phase_start.py
-          } | xargs -0 uv run --project crates/atm-bd-types --frozen --no-sync ruff format --check
+          } | xargs -0 uv run --frozen --no-sync ruff format --check
 
   release-tooling:
     runs-on: ubuntu-latest
@@ -271,7 +268,8 @@ jobs:
         # e3-r3 restores session-start files to develop; measured stack count is 8,382.
         # e3-r4: -3 after hook fallback and approved redundant-code removals.
         # e3-r5: +8 to restore the required core profile defaults.
-        run: python3 .github/scripts/line_budget.py --budget 8387 crates/atm-bd-types/python plugins/atm-bd-lite/scripts
+        # phase-f.1 merged forward: +7 (queues profile method), measured 8,394.
+        run: python3 .github/scripts/line_budget.py --budget 8394 python
       - name: Line budget test
         run: pipx run pytest -q .github/scripts/tests/test_line_budget.py
 

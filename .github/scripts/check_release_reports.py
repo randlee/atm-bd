@@ -8,7 +8,7 @@ import json
 import subprocess
 from pathlib import Path
 
-GENERATE = "python3 -m atm_bd.release_reports"
+GENERATE = "python3 -m atm_bd.reports.release_reports"
 
 
 def profiles(root: Path) -> list[str]:

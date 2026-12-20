@@ -1,0 +1,2488 @@
+{
+  "phase": "g",
+  "team": "atm-bd",
+  "root": "abd-phase-g",
+  "generated_at": "2026-12-20T03:24:33.058346Z",
+  "sprints": [
+    {
+      "id": "abd-phase-g.1",
+      "title": "phase-g.1: root move: python/, tests/, stubs/, pyproject at root",
+      "description": "Move the Python package, tests, stubs and pyproject from crates/atm-bd-types to the repo root, with path-only edits. No behaviour change.\n\nFull spec: docs/plans/phase-g/design.md, section g-1 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "created_at": "2026-12-19T23:58:29Z",
+      "closed_at": "2026-12-20T00:53:04Z",
+      "children": [
+        "abd-phase-g.1-scope",
+        "abd-phase-g.1.g-1-dev",
+        "abd-phase-g.1.g-1-qa",
+        "abd-phase-g.1.g-1-triage",
+        "abd-phase-g.1.g1-r1-fix",
+        "abd-phase-g.1.g1-r1-qa",
+        "abd-phase-g.1.g1-r1-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-phase-g.2",
+      "title": "phase-g.2: lite wheel content into python/atm_bd_lite/assets; build.rs removed",
+      "description": "Move the lite profile's wheel content into python/atm_bd_lite/assets in exactly the wheel layout. Track assets/profile.toml, delete build.rs and lite-source, and have prerelease_tag bump assets/profile.toml. The lite tests and .d2 stay in plugins/atm-bd-lite.\n\nFull spec: docs/plans/phase-g/design.md, section g-2 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "created_at": "2026-12-19T23:58:32Z",
+      "closed_at": "2026-12-20T01:19:04Z",
+      "children": [
+        "abd-phase-g.2.g-2-dev",
+        "abd-phase-g.2.g-2-qa",
+        "abd-phase-g.2.g-2-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-phase-g.3",
+      "title": "phase-g.3: regroup unpinned core modules: compiler/, plan/, reports/",
+      "description": "Move transaction_compiler, hook_check, hook_contract and compiler_templates into atm_bd/compiler/; plan_checks and plan_graph into atm_bd/plan/; site_build and release_reports into atm_bd/reports/. Pinned names stay (design: Pinned names).\n\nFull spec: docs/plans/phase-g/design.md, section g-3 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "created_at": "2026-12-19T23:58:35Z",
+      "closed_at": "2026-12-20T01:27:39Z",
+      "children": [
+        "abd-phase-g.3.g-3-dev",
+        "abd-phase-g.3.g-3-qa",
+        "abd-phase-g.3.g-3-triage",
+        "abd-phase-g.3.g3-r1-fix",
+        "abd-phase-g.3.g3-r1-qa",
+        "abd-phase-g.3.g3-r1-triage",
+        "abd-phase-g.3.g3-r2-fix",
+        "abd-phase-g.3.g3-r2-qa",
+        "abd-phase-g.3.g3-r2-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-phase-g.4",
+      "title": "phase-g.4: record and doc path text",
+      "description": "Path text only, in the docs and records that cite the moved paths. Historical plans, .sc/ and site/ are untouched.\n\nFull spec: docs/plans/phase-g/design.md, section g-4 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "created_at": "2026-12-19T23:58:38Z",
+      "closed_at": "2026-12-20T01:41:22Z",
+      "children": [
+        "abd-phase-g.4-records",
+        "abd-phase-g.4.g-4-dev",
+        "abd-phase-g.4.g-4-qa",
+        "abd-phase-g.4.g-4-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-phase-g.end-fixes",
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "created_at": "2026-12-19T23:58:51Z",
+      "closed_at": "2026-12-20T03:08:46Z",
+      "children": [
+        "abd-phase-g.end-fixes.g-end-r1-fix",
+        "abd-phase-g.end-fixes.g-end-r1-qa",
+        "abd-phase-g.end-fixes.g-end-r1-triage",
+        "abd-phase-g.end-fixes.g-end-r2-fix",
+        "abd-phase-g.end-fixes.g-end-r2-qa",
+        "abd-phase-g.end-fixes.g-end-r2-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-phase-g.1.g-1-dev",
+      "bead_id": "abd-phase-g.1.g-1-dev",
+      "sprint_id": "abd-phase-g.1",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:04:11.592062+00:00",
+      "started_at": "2026-12-20T00:04:45.666093+00:00",
+      "closed_at": "2026-12-20T00:32:30.152199+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.1.g-1-qa",
+      "bead_id": "abd-phase-g.1.g-1-qa",
+      "sprint_id": "abd-phase-g.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:32:31.065810+00:00",
+      "started_at": "2026-12-20T00:32:35.907056+00:00",
+      "closed_at": "2026-12-20T00:40:46.555108+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.1.g-1-triage",
+      "bead_id": "abd-phase-g.1.g-1-triage",
+      "sprint_id": "abd-phase-g.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:40:47.477054+00:00",
+      "started_at": "2026-12-20T00:40:53.868453+00:00",
+      "closed_at": "2026-12-20T00:41:31.482189+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.1.g1-r1-fix",
+      "bead_id": "abd-phase-g.1.g1-r1-fix",
+      "sprint_id": "abd-phase-g.1",
+      "type": "fix",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:41:32.497139+00:00",
+      "started_at": "2026-12-20T00:41:37.557617+00:00",
+      "closed_at": "2026-12-20T00:49:33.253539+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.1.g1-r1-qa",
+      "bead_id": "abd-phase-g.1.g1-r1-qa",
+      "sprint_id": "abd-phase-g.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:49:34.168837+00:00",
+      "started_at": "2026-12-20T00:50:43.656840+00:00",
+      "closed_at": "2026-12-20T00:51:03.554477+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.1.g1-r1-triage",
+      "bead_id": "abd-phase-g.1.g1-r1-triage",
+      "sprint_id": "abd-phase-g.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:51:04.516067+00:00",
+      "started_at": "2026-12-20T00:51:29.940273+00:00",
+      "closed_at": "2026-12-20T00:51:37.286933+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.2.g-2-dev",
+      "bead_id": "abd-phase-g.2.g-2-dev",
+      "sprint_id": "abd-phase-g.2",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:53:10.622255+00:00",
+      "started_at": "2026-12-20T00:54:01.198527+00:00",
+      "closed_at": "2026-12-20T01:15:26.500932+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.2.g-2-qa",
+      "bead_id": "abd-phase-g.2.g-2-qa",
+      "sprint_id": "abd-phase-g.2",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:15:27.444174+00:00",
+      "started_at": "2026-12-20T01:15:31.095324+00:00",
+      "closed_at": "2026-12-20T01:18:33.160198+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.3.g-3-dev",
+      "bead_id": "abd-phase-g.3.g-3-dev",
+      "sprint_id": "abd-phase-g.3",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:16:05.198945+00:00",
+      "started_at": "2026-12-20T01:16:26.991741+00:00",
+      "closed_at": "2026-12-20T01:22:28.569193+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.2.g-2-triage",
+      "bead_id": "abd-phase-g.2.g-2-triage",
+      "sprint_id": "abd-phase-g.2",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:18:34.107262+00:00",
+      "started_at": "2026-12-20T01:18:41.356276+00:00",
+      "closed_at": "2026-12-20T01:18:47.657294+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.3.g-3-qa",
+      "bead_id": "abd-phase-g.3.g-3-qa",
+      "sprint_id": "abd-phase-g.3",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:22:29.515188+00:00",
+      "started_at": "2026-12-20T01:22:33.185787+00:00",
+      "closed_at": "2026-12-20T01:27:10.953004+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.4.g-4-dev",
+      "bead_id": "abd-phase-g.4.g-4-dev",
+      "sprint_id": "abd-phase-g.4",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:23:02.475886+00:00",
+      "started_at": "2026-12-20T01:23:15.718281+00:00",
+      "closed_at": "2026-12-20T01:33:39.802482+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.3.g-3-triage",
+      "bead_id": "abd-phase-g.3.g-3-triage",
+      "sprint_id": "abd-phase-g.3",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:27:11.129017+00:00",
+      "started_at": "2026-12-20T01:27:18.008305+00:00",
+      "closed_at": "2026-12-20T01:27:24.320602+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.4.g-4-qa",
+      "bead_id": "abd-phase-g.4.g-4-qa",
+      "sprint_id": "abd-phase-g.4",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:33:40.697750+00:00",
+      "started_at": "2026-12-20T01:33:44.341949+00:00",
+      "closed_at": "2026-12-20T01:40:20.723890+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.4.g-4-triage",
+      "bead_id": "abd-phase-g.4.g-4-triage",
+      "sprint_id": "abd-phase-g.4",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:40:21.713819+00:00",
+      "started_at": "2026-12-20T01:40:27.788018+00:00",
+      "closed_at": "2026-12-20T01:40:47.646434+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-land_stack",
+      "bead_id": "abd-phase-g.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:41:32.525661+00:00",
+      "started_at": "2026-12-20T01:41:42.717031+00:00",
+      "closed_at": "2026-12-20T02:38:08.150230+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.3.g3-r2-fix",
+      "bead_id": "abd-phase-g.3.g3-r2-fix",
+      "sprint_id": "abd-phase-g.3",
+      "type": "fix",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:20:10.723409+00:00",
+      "started_at": "2026-12-20T02:20:23.547145+00:00",
+      "closed_at": "2026-12-20T02:25:49.810037+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.3.g3-r2-qa",
+      "bead_id": "abd-phase-g.3.g3-r2-qa",
+      "sprint_id": "abd-phase-g.3",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:25:50.820523+00:00",
+      "started_at": "2026-12-20T02:25:54.829988+00:00",
+      "closed_at": "2026-12-20T02:27:28.486188+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.3.g3-r2-triage",
+      "bead_id": "abd-phase-g.3.g3-r2-triage",
+      "sprint_id": "abd-phase-g.3",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:27:29.614304+00:00",
+      "started_at": "2026-12-20T02:27:35.476351+00:00",
+      "closed_at": "2026-12-20T02:27:43.187984+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-create_pr",
+      "bead_id": "abd-phase-g.end-create_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:38:12.401816+00:00",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:38:19.300482+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-findings_audit",
+      "bead_id": "abd-phase-g.end-findings_audit",
+      "sprint_id": null,
+      "type": "audit",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:38:31.713652+00:00",
+      "started_at": "2026-12-20T02:38:36.927745+00:00",
+      "closed_at": "2026-12-20T02:38:53.841723+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-phase_review",
+      "bead_id": "abd-phase-g.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:38:32.028470+00:00",
+      "started_at": "2026-12-20T02:39:00.842792+00:00",
+      "closed_at": "2026-12-20T02:44:30.669591+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes",
+      "bead_id": "abd-phase-g.end-fixes",
+      "sprint_id": null,
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:44:32.323472+00:00",
+      "started_at": "2026-12-20T02:44:38.209406+00:00",
+      "closed_at": "2026-12-20T02:45:08.191166+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes.g-end-r1-fix",
+      "bead_id": "abd-phase-g.end-fixes.g-end-r1-fix",
+      "sprint_id": "abd-phase-g.end-fixes",
+      "type": "fix",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:45:09.217464+00:00",
+      "started_at": "2026-12-20T02:45:31.387016+00:00",
+      "closed_at": "2026-12-20T02:49:51.678929+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes.g-end-r1-qa",
+      "bead_id": "abd-phase-g.end-fixes.g-end-r1-qa",
+      "sprint_id": "abd-phase-g.end-fixes",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:49:53.357555+00:00",
+      "started_at": "2026-12-20T02:49:57.778405+00:00",
+      "closed_at": "2026-12-20T02:53:56.374646+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes.g-end-r2-fix",
+      "bead_id": "abd-phase-g.end-fixes.g-end-r2-fix",
+      "sprint_id": "abd-phase-g.end-fixes",
+      "type": "fix",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:51:11.522730+00:00",
+      "started_at": "2026-12-20T02:51:20.743705+00:00",
+      "closed_at": "2026-12-20T03:07:05.148804+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes.g-end-r1-triage",
+      "bead_id": "abd-phase-g.end-fixes.g-end-r1-triage",
+      "sprint_id": "abd-phase-g.end-fixes",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T02:53:57.372191+00:00",
+      "started_at": "2026-12-20T02:54:02.254037+00:00",
+      "closed_at": "2026-12-20T02:54:15.605613+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes.g-end-r2-qa",
+      "bead_id": "abd-phase-g.end-fixes.g-end-r2-qa",
+      "sprint_id": "abd-phase-g.end-fixes",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T03:07:06.321798+00:00",
+      "started_at": "2026-12-20T03:07:10.070966+00:00",
+      "closed_at": "2026-12-20T03:08:25.111456+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-fixes.g-end-r2-triage",
+      "bead_id": "abd-phase-g.end-fixes.g-end-r2-triage",
+      "sprint_id": "abd-phase-g.end-fixes",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T03:08:26.187152+00:00",
+      "started_at": "2026-12-20T03:08:31.510187+00:00",
+      "closed_at": "2026-12-20T03:08:44.907519+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-g.end-complete_pr",
+      "bead_id": "abd-phase-g.end-complete_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T03:08:46.505296+00:00",
+      "started_at": "2026-12-20T03:10:38.638394+00:00",
+      "closed_at": null,
+      "outcome": "active"
+    },
+    {
+      "task_id": "abd-phase-g.end-phase_report",
+      "bead_id": "abd-phase-g.end-phase_report",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T03:08:46.509009+00:00",
+      "started_at": "2026-12-20T03:24:28Z",
+      "closed_at": null,
+      "outcome": "assigned"
+    }
+  ],
+  "beads": {
+    "abd-phase-g": {
+      "title": "Phase g: behaviour-neutral repository layout",
+      "description": "Refactor the repository layout with no behaviour change, based on phase e and phase-f.1 (Rand 2026-12-19). Design: docs/plans/phase-g/design.md on integrate/phase-g.",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-g",
+        "scope:epic"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:58:03.885Z",
+          "id": "abd-phase-g",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1": {
+      "title": "phase-g.1: root move: python/, tests/, stubs/, pyproject at root",
+      "description": "Move the Python package, tests, stubs and pyproject from crates/atm-bd-types to the repo root, with path-only edits. No behaviour change.\n\nFull spec: docs/plans/phase-g/design.md, section g-1 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "close_reason": "g-1 done: #566 + fix #569 QA PASS @bd584da8, triage fixes []",
+      "type": "feature",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T00:53:04Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T00:53:03.742Z",
+          "id": "abd-phase-g.1",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:58:29.052Z",
+          "id": "abd-phase-g.1",
+          "l": "2026-12-20T00:52:47.255Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1-scope": {
+      "title": "g-1 important: g-1 edits records, CODEOWNERS and a historical plan that the design assigns to g-4 or leaves untouched",
+      "description": "Design g-1 lists the code, CI, scripts and release-manifest edits it owns; g-4 owns record and doc path text, and says historical plans are untouched. PR 566 also edits 11 record/doc files (REQ-ABL-0034/0039/0040/0042/0043, REQ-ABT-0016, ADR-ABD-0002, REQ-ABD-0031/0060/0085, docs/atm-bd/compile-ci.md), .github/CODEOWNERS (several rows, column alignment lost) and the historical plan docs/plans/phase-e/intent.md. All are path-text edits, but Rule 5 and the sprint ownership forbid riding along, ADR-ABD-0002 and CODEOWNERS are Rand-owned paths, and no test or CI step reads them (grep of tests, plugins tests and .github/scripts finds none).\n\n## Deliverables\n1. Restore those 13 files to the base (9c17589f) in g-1; leave the record and CODEOWNERS path text to g-4, and never touch docs/plans/phase-e/intent.md.\n\n## Evidence\ngit diff --name-status 9c17589f 2d99d3fa lists the 13 files as M; design.md g-4 section: 'Historical plans, .sc/ and site/ are untouched'; CODEOWNERS lines 14-37 diff.\n\nFixed on a new layer at the top of stack phase-g. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.1.g1-r1-fix: restore the 13 files to 9c17589f; g-4 owns the path text",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "severity:important",
+        "stack:phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T00:41:22Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T00:41:21.657Z",
+          "id": "abd-phase-g.1-scope",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T00:40:44.02Z",
+          "id": "abd-phase-g.1-scope",
+          "l": "2026-12-20T00:41:18.051Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1.g-1-dev": {
+      "title": "g-1: dev",
+      "description": "Dev work for sprint g-1. The deliverables and acceptance criteria are on the sprint container abd-phase-g.1.",
+      "status": "closed",
+      "close_reason": "PR #566 opened; local checks pass. Install acceptance remains a documented baseline mismatch: 33 tracked installed files change on base 7c364e54 (252 insertions, 148 deletions), so no installer-managed files were changed.",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:32:24Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T00:32:24.184Z",
+          "id": "abd-phase-g.1.g-1-dev",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-19T23:58:31.201Z",
+          "id": "abd-phase-g.1.g-1-dev",
+          "l": "2026-12-20T00:32:14.654Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1.g-1-qa": {
+      "title": "g-1: QA round 1",
+      "description": "QA round 1 of abd-phase-g.1.g-1-dev (sprint g-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:40:45Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:40:45.026Z",
+          "id": "abd-phase-g.1.g-1-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:58:31.201Z",
+          "id": "abd-phase-g.1.g-1-qa",
+          "l": "2026-12-20T00:40:44.02Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1.g-1-triage": {
+      "title": "g-1: triage",
+      "description": "Triage every finding filed by abd-phase-g.1.g-1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "One important finding (scope): 13 record/doc/CODEOWNERS/historical-plan edits ride along in g-1. Fix layer g1-r1 (ledger) restores them to 9c17589f. CI green on #566.",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T00:40:53Z",
+      "closed_at": "2026-12-20T00:41:23Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:41:23.13Z",
+          "id": "abd-phase-g.1.g-1-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:40:53.504Z",
+          "id": "abd-phase-g.1.g-1-triage",
+          "l": "2026-12-20T00:41:22.692Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:58:31.201Z",
+          "id": "abd-phase-g.1.g-1-triage",
+          "l": "2026-12-20T00:40:45.026Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1.g1-r1-fix": {
+      "title": "g-1: fix abd-phase-g.1-scope: g-1 edits files g-4 owns",
+      "description": "Fix finding group abd-phase-g.1-scope (round 1), filed by ab-quality. Findings: abd-phase-g.1-scope.\n\nRemedy: Cut from 2d99d3fa (PR #566 head). Restore exactly these 13 files to their content at 9c17589f: REQ-ABL-0034/0039/0040/0042/0043, REQ-ABT-0016, ADR-ABD-0002, REQ-ABD-0031/0060/0085, docs/atm-bd/compile-ci.md, .github/CODEOWNERS and docs/plans/phase-e/intent.md (git checkout 9c17589f -- <files>). Change nothing else. g-4 owns the record and CODEOWNERS path text. Rerun the Rule checks; CI green. Open the PR against sprint/g-1-root-move.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Cut from 2d99d3fa (PR #566 head). Restore exactly these 13 files to their content at 9c17589f: REQ-ABL-0034/0039/0040/0042/0043, REQ-ABT-0016, ADR-ABD-0002, REQ-ABD-0031/0060/0085, docs/atm-bd/compile-ci.md, .github/CODEOWNERS and docs/plans/phase-e/intent.md (git checkout 9c17589f -- <files>). Change nothing else. g-4 owns the record and CODEOWNERS path text. Rerun the Rule checks; CI green. Open the PR against sprint/g-1-root-move.",
+      "status": "closed",
+      "close_reason": "PR #569 is open against sprint/g-1-root-move and the QA bead records commit bd584da8de31c597cacf2272db2109f7ed670c38. All local Rule checks pass. The single GitHub check-runs read showed six checks queued, so QA should monitor their completion.",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:fix"
+      ],
+      "claimed_by": "ledger",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:49:33Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T00:49:32.903Z",
+          "id": "abd-phase-g.1.g1-r1-fix",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T00:41:18.051Z",
+          "id": "abd-phase-g.1.g1-r1-fix",
+          "l": "2026-12-20T00:44:48Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1.g1-r1-qa": {
+      "title": "g-1: verify the fix of abd-phase-g.1-scope",
+      "description": "Fix verification of abd-phase-g.1.g1-r1-fix for finding group abd-phase-g.1-scope, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:51:02Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:51:02.305Z",
+          "id": "abd-phase-g.1.g1-r1-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:41:18.051Z",
+          "id": "abd-phase-g.1.g1-r1-qa",
+          "l": "2026-12-20T00:50:46.766Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.1.g1-r1-triage": {
+      "title": "g-1: triage",
+      "description": "Triage every finding filed by abd-phase-g.1.g1-r1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS on #569 @bd584da8, no findings, fixes []. g-1 (#566 + #569) is done; g-2 cuts from bd584da8.",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T00:51:30Z",
+      "closed_at": "2026-12-20T00:51:37Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:51:36.958Z",
+          "id": "abd-phase-g.1.g1-r1-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:51:29.575Z",
+          "id": "abd-phase-g.1.g1-r1-triage",
+          "l": "2026-12-20T00:51:29.575Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:41:18.051Z",
+          "id": "abd-phase-g.1.g1-r1-triage",
+          "l": "2026-12-20T00:51:27.957Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.10": {
+      "title": "#579 F5 dead parents[4] plugins fallback in atm_bd_lite/__init__.py:37",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F5 dead parents[4] plugins fallback in atm_bd_lite/__init__.py:37. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:48:06Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:48:06.364Z",
+          "id": "abd-phase-g.10",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:34.85Z",
+          "id": "abd-phase-g.10",
+          "l": "2026-12-20T02:48:05.165Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.11": {
+      "title": "#579 F6 .sc/hexide/context.md budget roots stale",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F6 .sc/hexide/context.md budget roots stale. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:48:07Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:48:06.967Z",
+          "id": "abd-phase-g.11",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:35.803Z",
+          "id": "abd-phase-g.11",
+          "l": "2026-12-20T02:48:06.364Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.12": {
+      "title": "#579 F7 CODEOWNERS rows match no file",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F7 CODEOWNERS rows match no file. See the PR comment for path:line and fix.",
+      "status": "open",
+      "close_reason": "",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:36.708Z",
+          "id": "abd-phase-g.12",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.13": {
+      "title": "#579 F8 per-glob include list and unread assets/ruff.toml",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F8 per-glob include list and unread assets/ruff.toml. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "No change (minor, ab-lead screen 12-19): not a defect in phase g's behaviour-neutral scope.",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:47:57Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:57.322Z",
+          "id": "abd-phase-g.13",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:37.727Z",
+          "id": "abd-phase-g.13",
+          "l": "2026-12-20T02:47:39.026Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.14": {
+      "title": "#579 F10 profile layout undocumented; leftover plugins/atm-bd-lite dir",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F10 profile layout undocumented; leftover plugins/atm-bd-lite dir. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "No change (minor, ab-lead screen 12-19): not a defect in phase g's behaviour-neutral scope.",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:47:58Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:57.761Z",
+          "id": "abd-phase-g.14",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:38.604Z",
+          "id": "abd-phase-g.14",
+          "l": "2026-12-20T02:47:57.322Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.2": {
+      "title": "phase-g.2: lite wheel content into python/atm_bd_lite/assets; build.rs removed",
+      "description": "Move the lite profile's wheel content into python/atm_bd_lite/assets in exactly the wheel layout. Track assets/profile.toml, delete build.rs and lite-source, and have prerelease_tag bump assets/profile.toml. The lite tests and .d2 stay in plugins/atm-bd-lite.\n\nFull spec: docs/plans/phase-g/design.md, section g-2 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "close_reason": "g-2 done: #573 QA PASS @d7ca8f5f, triage fixes []",
+      "type": "feature",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T01:19:04Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:19:03.711Z",
+          "id": "abd-phase-g.2",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:58:31.718Z",
+          "id": "abd-phase-g.2",
+          "l": "2026-12-20T01:18:47.313Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.2.g-2-dev": {
+      "title": "g-2: dev",
+      "description": "Dev work for sprint g-2. The deliverables and acceptance criteria are on the sprint container abd-phase-g.2.",
+      "status": "closed",
+      "close_reason": "Implementation pushed in PR #573 against sprint/g-1-root-move; QA bead records branch, commit, and PR. CI Python job is still in_progress; all other jobs green.",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": "2026-12-20T00:54:01Z",
+      "closed_at": "2026-12-20T01:15:26Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T01:15:26.112Z",
+          "id": "abd-phase-g.2.g-2-dev",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T00:54:00.87Z",
+          "id": "abd-phase-g.2.g-2-dev",
+          "l": "2026-12-20T01:15:25.556Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T00:51:44.034Z",
+          "id": "abd-phase-g.2.g-2-dev",
+          "l": "2026-12-20T00:53:04.312Z",
+          "status": "open"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T00:04:49.387Z",
+          "id": "abd-phase-g.2.g-2-dev",
+          "l": "2026-12-20T00:53:03.742Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-19T23:58:34.208Z",
+          "id": "abd-phase-g.2.g-2-dev",
+          "l": "2026-12-20T00:32:46.963Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.2.g-2-qa": {
+      "title": "g-2: QA round 1",
+      "description": "QA round 1 of abd-phase-g.2.g-2-dev (sprint g-2), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:18:30Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T01:18:30.232Z",
+          "id": "abd-phase-g.2.g-2-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:58:34.208Z",
+          "id": "abd-phase-g.2.g-2-qa",
+          "l": "2026-12-20T01:17:35.231Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.2.g-2-triage": {
+      "title": "g-2: triage",
+      "description": "Triage every finding filed by abd-phase-g.2.g-2-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS on #573 @d7ca8f5f, CI 6/6 green, fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T01:18:41Z",
+      "closed_at": "2026-12-20T01:18:47Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:18:47.313Z",
+          "id": "abd-phase-g.2.g-2-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:18:40.935Z",
+          "id": "abd-phase-g.2.g-2-triage",
+          "l": "2026-12-20T01:18:40.935Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:58:34.208Z",
+          "id": "abd-phase-g.2.g-2-triage",
+          "l": "2026-12-20T01:18:30.232Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3": {
+      "title": "phase-g.3: regroup unpinned core modules: compiler/, plan/, reports/",
+      "description": "Move transaction_compiler, hook_check, hook_contract and compiler_templates into atm_bd/compiler/; plan_checks and plan_graph into atm_bd/plan/; site_build and release_reports into atm_bd/reports/. Pinned names stay (design: Pinned names).\n\nFull spec: docs/plans/phase-g/design.md, section g-3 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "close_reason": "g-3 done: #575 QA PASS @b2123783; +1 line offset in g-4",
+      "type": "feature",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T01:27:39Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:27:38.636Z",
+          "id": "abd-phase-g.3",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:58:34.977Z",
+          "id": "abd-phase-g.3",
+          "l": "2026-12-20T01:27:23.967Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g-3-dev": {
+      "title": "g-3: dev",
+      "description": "Dev work for sprint g-3. The deliverables and acceptance criteria are on the sprint container abd-phase-g.3.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:22:28Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T01:22:28.198Z",
+          "id": "abd-phase-g.3.g-3-dev",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T00:24:38.586Z",
+          "id": "abd-phase-g.3.g-3-dev",
+          "l": "2026-12-20T01:22:27.727Z",
+          "status": "open"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T00:25:02.92Z",
+          "id": "abd-phase-g.3.g-3-dev",
+          "l": "2026-12-20T01:15:26.112Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-19T23:58:37.223Z",
+          "id": "abd-phase-g.3.g-3-dev",
+          "l": "2026-12-20T00:18:56.365Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g-3-qa": {
+      "title": "g-3: QA round 1",
+      "description": "QA round 1 of abd-phase-g.3.g-3-dev (sprint g-3), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:27:10Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T01:27:09.712Z",
+          "id": "abd-phase-g.3.g-3-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:58:37.223Z",
+          "id": "abd-phase-g.3.g-3-qa",
+          "l": "2026-12-20T01:25:50.635Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g-3-triage": {
+      "title": "g-3: triage",
+      "description": "Triage every finding filed by abd-phase-g.3.g-3-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS on #575 @b2123783, CI 6/6 green, fixes []. Cap 8,395 (+1, class (a), ruled).",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T01:27:18Z",
+      "closed_at": "2026-12-20T01:27:24Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:27:23.967Z",
+          "id": "abd-phase-g.3.g-3-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:27:17.694Z",
+          "id": "abd-phase-g.3.g-3-triage",
+          "l": "2026-12-20T01:27:17.694Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:58:37.223Z",
+          "id": "abd-phase-g.3.g-3-triage",
+          "l": "2026-12-20T01:27:09.712Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g3-r1-fix": {
+      "title": "g-3: fix abd-phase-g.3: g-3 +1 line over the cap",
+      "description": "Fix finding group abd-phase-g.3 (round 1), filed by ab-quality. Findings: .\n\nRemedy: Cut from b2123783 (PR #575 head). Class (b) rewrite; no cap raise (Rand 12-19). Bring the line_budget total back to 8,394 by rewriting only the import lines the g-3 move added in cli.py and profile.py. For example, in profile.py drop 'from .plan.plan_checks import check_branch, ...' and call plan_checks.check_branch etc. at their call sites (they're already imported via 'from .plan import plan_checks, plan_graph'). No other change, and no logic change. Set ci.yml --budget back to 8394 and remove the 8,395 comment. Rule checks plus CI green. PR against sprint/g-3-core-groups.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Cut from b2123783 (PR #575 head). Class (b) rewrite; no cap raise (Rand 12-19). Bring the line_budget total back to 8,394 by rewriting only the import lines the g-3 move added in cli.py and profile.py. For example, in profile.py drop 'from .plan.plan_checks import check_branch, ...' and call plan_checks.check_branch etc. at their call sites (they're already imported via 'from .plan import plan_checks, plan_graph'). No other change, and no logic change. Set ci.yml --budget back to 8394 and remove the 8,395 comment. Rule checks plus CI green. PR against sprint/g-3-core-groups.",
+      "status": "closed",
+      "close_reason": "superseded: the +1 offset is done inside g-4 (same base b2123783; a second layer from that head would fork the stack)",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:fix"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:28:07Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T01:28:06.872Z",
+          "id": "abd-phase-g.3.g3-r1-fix",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T01:28:06.371Z",
+          "id": "abd-phase-g.3.g3-r1-fix",
+          "l": "2026-12-20T01:28:06.371Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T01:27:46.211Z",
+          "id": "abd-phase-g.3.g3-r1-fix",
+          "l": "2026-12-20T01:27:46.211Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g3-r1-qa": {
+      "title": "g-3: verify the fix of abd-phase-g.3",
+      "description": "Fix verification of abd-phase-g.3.g3-r1-fix for finding group abd-phase-g.3, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "superseded: the +1 offset is done inside g-4 (same base b2123783; a second layer from that head would fork the stack)",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:28:08Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T01:28:08.016Z",
+          "id": "abd-phase-g.3.g3-r1-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T01:28:07.452Z",
+          "id": "abd-phase-g.3.g3-r1-qa",
+          "l": "2026-12-20T01:28:07.452Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T01:27:46.211Z",
+          "id": "abd-phase-g.3.g3-r1-qa",
+          "l": "2026-12-20T01:28:06.872Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g3-r1-triage": {
+      "title": "g-3: triage",
+      "description": "Triage every finding filed by abd-phase-g.3.g3-r1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "superseded: the +1 offset is done inside g-4 (same base b2123783; a second layer from that head would fork the stack)",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:28:09Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T01:28:08.93Z",
+          "id": "abd-phase-g.3.g3-r1-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T01:28:08.465Z",
+          "id": "abd-phase-g.3.g3-r1-triage",
+          "l": "2026-12-20T01:28:08.465Z",
+          "status": "open"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:27:46.211Z",
+          "id": "abd-phase-g.3.g3-r1-triage",
+          "l": "2026-12-20T01:28:08.016Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g3-r2-fix": {
+      "title": "g-3: fix abd-phase-g.3: #577 hexide imports moved modules",
+      "description": "Fix finding group abd-phase-g.3 (round 2), filed by ab-quality. Findings: .\n\nRemedy: Cut from 040ce69a (top of stack, PR #576). #577: hexide-bd 0.1.23 imports atm_bd.site_build and atm_bd.plan_graph, so they are pinned names; no shims (Rand 12-19). git mv python/atm_bd/reports/site_build.py python/atm_bd/site_build.py and python/atm_bd/plan/plan_graph.py python/atm_bd/plan_graph.py. Update the in-repo imports (cli.py, profile.py, plan_checks, tests, pages.yml, scripts/tests/test_build_site.py, pyproject include and exclude, ci.yml paths) back to the old dotted names. Add both to 'Pinned names' in docs/plans/phase-g/design.md with 'hexide-bd imports it (#577)'. Nothing else. Rule checks: the wheel has those two at their develop paths. line_budget at or below 8394, offsetting within the touched import lines if needed, with no cap raise. CI green. PR against sprint/g-4-path-text.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Cut from 040ce69a (top of stack, PR #576). #577: hexide-bd 0.1.23 imports atm_bd.site_build and atm_bd.plan_graph, so they are pinned names; no shims (Rand 12-19). git mv python/atm_bd/reports/site_build.py python/atm_bd/site_build.py and python/atm_bd/plan/plan_graph.py python/atm_bd/plan_graph.py. Update the in-repo imports (cli.py, profile.py, plan_checks, tests, pages.yml, scripts/tests/test_build_site.py, pyproject include and exclude, ci.yml paths) back to the old dotted names. Add both to 'Pinned names' in docs/plans/phase-g/design.md with 'hexide-bd imports it (#577)'. Nothing else. Rule checks: the wheel has those two at their develop paths. line_budget at or below 8394, offsetting within the touched import lines if needed, with no cap raise. CI green. PR against sprint/g-4-path-text.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:fix"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:25:49Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T02:25:49.526Z",
+          "id": "abd-phase-g.3.g3-r2-fix",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T02:20:02.553Z",
+          "id": "abd-phase-g.3.g3-r2-fix",
+          "l": "2026-12-20T02:22:16.389Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g3-r2-qa": {
+      "title": "g-3: verify the fix of abd-phase-g.3",
+      "description": "Fix verification of abd-phase-g.3.g3-r2-fix for finding group abd-phase-g.3, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:27:27Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:27:27.276Z",
+          "id": "abd-phase-g.3.g3-r2-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:20:02.553Z",
+          "id": "abd-phase-g.3.g3-r2-qa",
+          "l": "2026-12-20T02:25:49.526Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.3.g3-r2-triage": {
+      "title": "g-3: triage",
+      "description": "Triage every finding filed by abd-phase-g.3.g3-r2-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS on #578 @c3723241, CI 6/6 green, fixes []. site_build and plan_graph are back at their pinned paths (#577).",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T02:27:35Z",
+      "closed_at": "2026-12-20T02:27:43Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:27:42.924Z",
+          "id": "abd-phase-g.3.g3-r2-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:27:35.208Z",
+          "id": "abd-phase-g.3.g3-r2-triage",
+          "l": "2026-12-20T02:27:38.543Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:20:02.553Z",
+          "id": "abd-phase-g.3.g3-r2-triage",
+          "l": "2026-12-20T02:27:27.276Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.4": {
+      "title": "phase-g.4: record and doc path text",
+      "description": "Path text only, in the docs and records that cite the moved paths. Historical plans, .sc/ and site/ are untouched.\n\nFull spec: docs/plans/phase-g/design.md, section g-4 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.",
+      "status": "closed",
+      "close_reason": "g-4 done: #576 @040ce69a, CI green, cap 8,394; records finding withdrawn (history lines); REQ-ABT-0016:36 to g.5",
+      "type": "feature",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T01:41:22Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:41:21.8Z",
+          "id": "abd-phase-g.4",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:58:37.967Z",
+          "id": "abd-phase-g.4",
+          "l": "2026-12-20T01:41:01.722Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.4-records": {
+      "title": "g-4 important: g-4 leaves old-path text in most of the records the design lists",
+      "description": "Design g-4 edits path text in README.md, docs/architecture.md, hook-authoring.md, CODEOWNERS and the listed records (ADR-ABD-0002:52/63, ADR-ABD-0003:305, ADR-ABD-0011:39, REQ-ABL-0004/0034-0045, REQ-ABD-0027/0031/0060/0085, REQ-ABT-0016/0023). PR 576 edits only ADR-ABD-0002 and REQ-ABD-0060 among them, and REQ-ABD-0060:47 still cites crates/atm-bd-types/python/atm_bd/cron_collect.py and plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py. At 040ce69a, 20 record files under docs/atm-bd, docs/atm-bd-lite and docs/atm-bd-types still cite crates/atm-bd-types/(python|tests|stubs) or plugins/atm-bd-lite/<moved file> paths that no longer exist, including REQ-ABL-0004, 0034-0045, REQ-ABT-0016, 0023, ADR-ABD-0003:305, REQ-ABD-0027, 0031, 0085. The g-4 acceptance is that the records cite the paths where the files now are.\n\n## Deliverables\n1. Update the path text in each listed record to the new location (python/atm_bd/..., python/atm_bd_lite/assets/skills/atm-bd-lite/..., tests/..., plugins/atm-bd-lite/tests for the lite tests). Path text only; historical plans, .sc and site stay untouched.\n\n## Evidence\ncd a checkout of 040ce69a; git grep -lE 'crates/atm-bd-types/(python|tests|stubs)|plugins/atm-bd-lite/(GRAPH|README|SKILL|policy|profile|formulas|resources|scripts|templates|roles)' -- docs/atm-bd docs/atm-bd-lite docs/atm-bd-types lists 20 files; git diff --stat b2123783 040ce69a -- docs shows 3 files.\n\nFixed on a new layer at the top of stack phase-g. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
+      "status": "closed",
+      "close_reason": "Mostly not a defect: 19 of the 20 hits are Source, Amended or Ruling history lines, exempt by the architect's g-4 ruling recorded on abd-phase-g.4 (history stays as written; only current-state text changes). The one current-state pointer, REQ-ABT-0016:36, goes to abd-phase-g.5 in phase g's end fixes.",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "severity:important",
+        "stack:phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T01:40:47Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:40:46.91Z",
+          "id": "abd-phase-g.4-records",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:40:18.578Z",
+          "id": "abd-phase-g.4-records",
+          "l": "2026-12-20T01:40:46.184Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.4.g-4-dev": {
+      "title": "g-4: dev",
+      "description": "Dev work for sprint g-4. The deliverables and acceptance criteria are on the sprint container abd-phase-g.4.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:33:39Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T01:33:39.556Z",
+          "id": "abd-phase-g.4.g-4-dev",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-19T23:58:40.286Z",
+          "id": "abd-phase-g.4.g-4-dev",
+          "l": "2026-12-20T01:33:39.103Z",
+          "status": "open"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T00:04:47.909Z",
+          "id": "abd-phase-g.4.g-4-dev",
+          "l": "2026-12-20T01:22:51.382Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.4.g-4-qa": {
+      "title": "g-4: QA round 1",
+      "description": "QA round 1 of abd-phase-g.4.g-4-dev (sprint g-4), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T01:40:19Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T01:40:19.574Z",
+          "id": "abd-phase-g.4.g-4-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:58:40.286Z",
+          "id": "abd-phase-g.4.g-4-qa",
+          "l": "2026-12-20T01:40:18.578Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.4.g-4-triage": {
+      "title": "g-4: triage",
+      "description": "Triage every finding filed by abd-phase-g.4.g-4-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA on #576 @040ce69a, CI green, cap 8,394. Finding g.4-records: 19 hits are history (exempt per ruling), and 1 (REQ-ABT-0016:36) is moved to abd-phase-g.5 for end fixes. No fix layer; fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T01:40:27Z",
+      "closed_at": "2026-12-20T01:40:47Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:40:47.372Z",
+          "id": "abd-phase-g.4.g-4-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:40:27.489Z",
+          "id": "abd-phase-g.4.g-4-triage",
+          "l": "2026-12-20T01:40:46.91Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:58:40.286Z",
+          "id": "abd-phase-g.4.g-4-triage",
+          "l": "2026-12-20T01:40:19.574Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.5": {
+      "title": "Record fixes: ADR-ABD-0004 supersession note; REQ-ABT-0016:36 contract fixture paths",
+      "description": "Found by tally in the g-4 cross-record review. ADR-ABD-0004 says each cron pass calls bd ready and close_parents reads bd, but REQ-ABL-0044 0.2.0 (Rand 12-18 cron ruling, PR #498) and REQ-ABD-0060 say ready is derived from one bd list per tick and the rows are passed to close_parents. A record/record discrepancy is a defect (Rand 12-19). Fix: add a 'Superseded in part' note to ADR-ABD-0004 citing REQ-ABL-0044 0.2.0 for those two statements. Record-only; judge-jev pass.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r1-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:45:07Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:45:07.518Z",
+          "id": "abd-phase-g.5",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:32:50.481Z",
+          "id": "abd-phase-g.5",
+          "l": "2026-12-20T02:44:56.092Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.6": {
+      "title": "#579 F1 half-grouped tree has no stated rule",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F1 half-grouped tree has no stated rule. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:48:03Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:48:03.007Z",
+          "id": "abd-phase-g.6",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:29.721Z",
+          "id": "abd-phase-g.6",
+          "l": "2026-12-20T02:47:59.457Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.7": {
+      "title": "#579 F2 no documented stable import surface",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F2 no documented stable import surface. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:48:04Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:48:03.942Z",
+          "id": "abd-phase-g.7",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:30.788Z",
+          "id": "abd-phase-g.7",
+          "l": "2026-12-20T02:48:03.007Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.8": {
+      "title": "#579 F3 installed lite README links old roots (404)",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F3 installed lite README links old roots (404). See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:48:04Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:48:04.538Z",
+          "id": "abd-phase-g.8",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:32.52Z",
+          "id": "abd-phase-g.8",
+          "l": "2026-12-20T02:48:03.942Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.9": {
+      "title": "#579 F4 architecture.md lists old flat paths",
+      "description": "arch-hex review on PR #579 at 2ed747dd: F4 architecture.md lists old flat paths. See the PR comment for path:line and fix.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+      "type": "bug",
+      "labels": [
+        "phase-g",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:48:05Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:48:05.165Z",
+          "id": "abd-phase-g.9",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:47:33.474Z",
+          "id": "abd-phase-g.9",
+          "l": "2026-12-20T02:48:04.538Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-complete_pr",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "phase PR #579",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:38:18Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T02:38:18.819Z",
+          "id": "abd-phase-g.end-create_pr",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-create_pr",
+          "l": "2026-12-20T02:38:17.925Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:38:53Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:38:53.196Z",
+          "id": "abd-phase-g.end-findings_audit",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-findings_audit",
+          "l": "2026-12-20T02:38:18.819Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "close_reason": "children closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T02:44:38Z",
+      "closed_at": "2026-12-20T03:08:46Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T03:08:46.053Z",
+          "id": "abd-phase-g.end-fixes",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T02:45:07.943Z",
+          "id": "abd-phase-g.end-fixes",
+          "l": "2026-12-20T03:08:44.639Z",
+          "status": "open"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:44:37.885Z",
+          "id": "abd-phase-g.end-fixes",
+          "l": "2026-12-20T02:45:07.518Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-fixes",
+          "l": "2026-12-20T02:44:30.265Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes.g-end-r1-fix": {
+      "title": "phase-end: fix abd-phase-g.5: record fixes and root plans/",
+      "description": "Fix finding group abd-phase-g.5 (round 1), filed by ab-quality. Findings: abd-phase-g.5.\n\nRemedy: Cut from c3723241 (top of stack, PR #578). Three record and plan-file fixes, nothing else:\n1) ADR-ABD-0004: add a 'Superseded in part' note under its status. Its statements that each cron pass calls bd ready, and that close_parents reads bd, are superseded by REQ-ABL-0044 0.2.0 (Rand 12-18 cron ruling, PR #498) and REQ-ABD-0060: ready is derived from one bd list per tick, and the rows are passed to close_parents. Keep the body as history. The record must pass judge-jev.\n2) REQ-ABT-0016:36: path text only, to the current tests/fixtures/contract/README.md and tests/python/test_stubs.py.\n3) No plans/ at the repo root (Rand 12-19): git mv plans/phase-f -> docs/plans/phase-f and plans/phase-g -> docs/plans/phase-g, and set plan = in .atm-bd/phase-f.toml and .atm-bd/phase-g.toml to the new paths.\nThen atm-bd verify --phase g passes from the main checkout. CI green; cap unchanged. PR against fix/g3-r2-pinned.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Cut from c3723241 (top of stack, PR #578). Three record and plan-file fixes, nothing else:\n1) ADR-ABD-0004: add a 'Superseded in part' note under its status. Its statements that each cron pass calls bd ready, and that close_parents reads bd, are superseded by REQ-ABL-0044 0.2.0 (Rand 12-18 cron ruling, PR #498) and REQ-ABD-0060: ready is derived from one bd list per tick, and the rows are passed to close_parents. Keep the body as history. The record must pass judge-jev.\n2) REQ-ABT-0016:36: path text only, to the current tests/fixtures/contract/README.md and tests/python/test_stubs.py.\n3) No plans/ at the repo root (Rand 12-19): git mv plans/phase-f -> docs/plans/phase-f and plans/phase-g -> docs/plans/phase-g, and set plan = in .atm-bd/phase-f.toml and .atm-bd/phase-g.toml to the new paths.\nThen atm-bd verify --phase g passes from the main checkout. CI green; cap unchanged. PR against fix/g3-r2-pinned.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:fix"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:49:51Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T02:49:51.231Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-fix",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T02:44:56.092Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-fix",
+          "l": "2026-12-20T02:49:50.666Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes.g-end-r1-qa": {
+      "title": "phase-end: verify the fix of abd-phase-g.5",
+      "description": "Fix verification of abd-phase-g.end-fixes.g-end-r1-fix for finding group abd-phase-g.5, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:53:55Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:53:55.189Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:44:56.092Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-qa",
+          "l": "2026-12-20T02:51:54.073Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes.g-end-r1-triage": {
+      "title": "phase-end: triage",
+      "description": "Triage every finding filed by abd-phase-g.end-fixes.g-end-r1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #580 @b7df90d8, CI 6/6. (1) The note under Consequences was arch-ab's instruction. (2) The judge-jev run is added to g-end-r2 before dispatch. (3) verify --phase g gets re-checked after landing. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T02:54:02Z",
+      "closed_at": "2026-12-20T02:54:15Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:54:15.336Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:54:01.985Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-triage",
+          "l": "2026-12-20T02:54:14.875Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:44:56.092Z",
+          "id": "abd-phase-g.end-fixes.g-end-r1-triage",
+          "l": "2026-12-20T02:53:55.189Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes.g-end-r2-fix": {
+      "title": "phase-end: fix abd-phase-g.6: #579 review F1-F6",
+      "description": "Fix finding group abd-phase-g.6 (round 2), filed by ab-quality. Findings: abd-phase-g.6, abd-phase-g.7, abd-phase-g.8, abd-phase-g.9, abd-phase-g.10, abd-phase-g.11.\n\nRemedy: Stack on fix/g-end-r1-records (merge its final pushed head forward before starting; not on c3723241). Address arch-hex's #579 review, items F1-F6 only:\nF1/F2) docs/architecture.md: one paragraph saying the flat atm_bd modules are the public import surface and compiler/, plan/ and reports/ are internal. Add the stable-module list: the 10 modules hexide imports plus the pinned names in docs/plans/phase-g/design.md. Add one test importing exactly those modules.\nF3) Fix the 6 old-root links in python/atm_bd_lite/assets/skills/atm-bd-lite/README.md, then reinstall the .claude, .codex and .cursor copies.\nF4) docs/architecture.md:15,16,19 point at the compiler/, plan/ and reports/ paths.\nF5) Delete the dead parents[4] plugins fallback in python/atm_bd_lite/__init__.py:37.\nF6) In .sc/hexide/context.md:12,18, update the roots, lite location and test paths to python/, matching ci.yml.\nNothing else. F7 waits for Rand; F8-F10 are ruled no-change. CI green, cap at or below 8394 (F5 is a deletion), PR against fix/g-end-r1-records.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Stack on fix/g-end-r1-records (merge its final pushed head forward before starting; not on c3723241). Address arch-hex's #579 review, items F1-F6 only:\nF1/F2) docs/architecture.md: one paragraph saying the flat atm_bd modules are the public import surface and compiler/, plan/ and reports/ are internal. Add the stable-module list: the 10 modules hexide imports plus the pinned names in docs/plans/phase-g/design.md. Add one test importing exactly those modules.\nF3) Fix the 6 old-root links in python/atm_bd_lite/assets/skills/atm-bd-lite/README.md, then reinstall the .claude, .codex and .cursor copies.\nF4) docs/architecture.md:15,16,19 point at the compiler/, plan/ and reports/ paths.\nF5) Delete the dead parents[4] plugins fallback in python/atm_bd_lite/__init__.py:37.\nF6) In .sc/hexide/context.md:12,18, update the roots, lite location and test paths to python/, matching ci.yml.\nNothing else. F7 waits for Rand; F8-F10 are ruled no-change. CI green, cap at or below 8394 (F5 is a deletion), PR against fix/g-end-r1-records.",
+      "status": "closed",
+      "close_reason": "PR #581 is open against fix/g-end-r1-records at 16f4d81b2f4e4f9bce498296366e1bb14a67dea6; all six GitHub CI jobs passed, and local pytest, Ruff, format, Pyright, Rust tests, and the 8,394 line budget passed. QA bead records PR, branch, base, and commit.",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:fix"
+      ],
+      "claimed_by": "ledger",
+      "started_at": null,
+      "closed_at": "2026-12-20T03:06:56Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T03:06:55.846Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-fix",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T02:47:59Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-fix",
+          "l": "2026-12-20T03:01:06.713Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes.g-end-r2-qa": {
+      "title": "phase-end: verify the fix of abd-phase-g.6",
+      "description": "Fix verification of abd-phase-g.end-fixes.g-end-r2-fix for finding group abd-phase-g.6, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T03:08:24Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T03:08:23.953Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-qa",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:47:59Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-qa",
+          "l": "2026-12-20T03:06:55.846Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-fixes.g-end-r2-triage": {
+      "title": "phase-end: triage",
+      "description": "Triage every finding filed by abd-phase-g.end-fixes.g-end-r2-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #581 @16f4d81b, CI 6/6, F1-F6 verified. QA gaps are not blocking: the extra stable names are allowed, and install equality gets checked at landing. Open item: the judge-jev result for ADR-ABD-0004 is not in the PR; ledger is asked to post it as a comment (no push). fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stack:phase-g",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T03:08:31Z",
+      "closed_at": "2026-12-20T03:08:45Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T03:08:44.639Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-triage",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T03:08:31.245Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-triage",
+          "l": "2026-12-20T03:08:31.245Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:47:59Z",
+          "id": "abd-phase-g.end-fixes.g-end-r2-triage",
+          "l": "2026-12-20T03:08:23.953Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "close_reason": "stack landed via #578 into integrate/phase-g ad13eb6c (APPROVED c3723241)",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:38:07Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T02:38:07.624Z",
+          "id": "abd-phase-g.end-land_stack",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-land_stack",
+          "l": "2026-12-20T02:27:42.924Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "in_progress",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-20T03:24:28Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T03:24:28.532Z",
+          "id": "abd-phase-g.end-phase_report",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-phase_report",
+          "l": "2026-12-20T03:08:46.053Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T02:44:30Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:44:30.265Z",
+          "id": "abd-phase-g.end-phase_review",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:58:51.32Z",
+          "id": "abd-phase-g.end-phase_review",
+          "l": "2026-12-20T02:38:53.196Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.plan-review": {
+      "title": "phase g plan review (QA)",
+      "description": "Review the phase g plan (docs/plans/phase-g/design.md on integrate/phase-g; beads abd-phase-g.1-4 and phase end) against ADR-ABD-0002, ADR-ABD-0011 and ADR-ABD-0001 and the no-behaviour-change rule: the five Rule checks, the pinned-name list, the g-2/g-3 shared hunks (pyproject, ci.yml, test_bd_scope), and any edit that could change consumer-visible output. Post the verdict to arch-ab and ab-lead.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:plan"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:03:38Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:03:38.347Z",
+          "id": "abd-phase-g.plan-review",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:00:12.201Z",
+          "id": "abd-phase-g.plan-review",
+          "l": "2026-12-20T00:03:37.618Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-g.stack": {
+      "title": "phase-g stack",
+      "description": "Stack ledger for phase g",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-g",
+        "stage:stack"
+      ],
+      "claimed_by": "ledger",
+      "started_at": "2026-12-20T00:28:32Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T00:32:37.692Z",
+          "id": "abd-phase-g.stack",
+          "l": "2026-12-20T03:24:28.532Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T00:28:31.682Z",
+          "id": "abd-phase-g.stack",
+          "l": "2026-12-20T02:59:46.65Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T01:21:44.026Z",
+          "id": "abd-phase-g.stack",
+          "l": "2026-12-20T02:49:15.023Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:41:22.081Z",
+          "id": "abd-phase-g.stack",
+          "l": "2026-12-20T00:41:22.081Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:58:04.467Z",
+          "id": "abd-phase-g.stack",
+          "l": "2026-12-20T00:27:25.419Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "task-never-started",
+      "bead_id": "abd-phase-g.end-create_pr",
+      "task_id": "abd-phase-g.end-create_pr",
+      "detail": "task has no start event"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-g.3.g3-r1-qa",
+      "task_id": "abd-phase-g.3.g3-r1-qa",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-g.plan-review",
+      "task_id": "abd-phase-g.plan-review",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-g.3.g3-r1-fix",
+      "task_id": "abd-phase-g.3.g3-r1-fix",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-g.3.g3-r1-triage",
+      "task_id": "abd-phase-g.3.g3-r1-triage",
+      "detail": "bead is closed without a task close"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.1-scope",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.1.g1-r1-fix: restore the 13 files to 9c17589f; g-4 owns the path text"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.10",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.11",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.13",
+      "task_id": "",
+      "detail": "no triage_reason; No change (minor, ab-lead screen 12-19): not a defect in phase g's behaviour-neutral scope."
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.14",
+      "task_id": "",
+      "detail": "no triage_reason; No change (minor, ab-lead screen 12-19): not a defect in phase g's behaviour-neutral scope."
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.4-records",
+      "task_id": "",
+      "detail": "no triage_reason; Mostly not a defect: 19 of the 20 hits are Source, Amended or Ruling history lines, exempt by the architect's g-4 ruling recorded on abd-phase-g.4 (history stays as written; only current-state text changes). The one current-state pointer, REQ-ABT-0016:36, goes to abd-phase-g.5 in phase g's end fixes."
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.5",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r1-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.6",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.7",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.8",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-g.9",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [
+      {
+        "id": "abd-phase-g.1",
+        "triage": [
+          {
+            "finding": "abd-phase-g.1-scope",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.1.g1-r1-fix:",
+            "reason": "fix abd-phase-g.1.g1-r1-fix: restore the 13 files to 9c17589f; g-4 owns the path text",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 1,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 1,
+          "per_fix": 1.0
+        }
+      },
+      {
+        "id": "abd-phase-g.4",
+        "triage": [
+          {
+            "finding": "abd-phase-g.4-records",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "Mostly not a defect: 19 of the 20 hits are Source, Amended or Ruling history lines, exempt by the architect's g-4 ruling recorded on abd-phase-g.4 (history stays as written; only current-state text changes). The one current-state pointer, REQ-ABT-0016:36, goes to abd-phase-g.5 in phase g's end fixes.",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 1,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 0,
+          "per_fix": "not recorded"
+        }
+      },
+      {
+        "id": "phase-end",
+        "triage": [
+          {
+            "finding": "abd-phase-g.10",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r2-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.11",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r2-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.12",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "not recorded",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.13",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "No change (minor, ab-lead screen 12-19): not a defect in phase g's behaviour-neutral scope.",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.14",
+            "call": "not recorded",
+            "fix_bead": null,
+            "reason": "No change (minor, ab-lead screen 12-19): not a defect in phase g's behaviour-neutral scope.",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.5",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r1-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r1-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.6",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r2-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.7",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r2-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.8",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r2-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+            "decided_by": "not recorded"
+          },
+          {
+            "finding": "abd-phase-g.9",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-g.end-fixes.g-end-r2-fix",
+            "reason": "fix abd-phase-g.end-fixes.g-end-r2-fix",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 10,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 2,
+          "per_fix": 5.0
+        }
+      }
+    ],
+    "ratio": {
+      "findings": 12,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 3,
+      "per_fix": 4.0
+    }
+  },
+  "deferred": []
+}

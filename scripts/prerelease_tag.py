@@ -40,9 +40,10 @@ def replace_version(text, pattern, version, label):
 
 def bump_files(root, cargo_text, match, old_wheel_version, version, wheel_version):
     cargo_lock = root / "Cargo.lock"
-    pyproject = root / "crates/atm-bd-types/pyproject.toml"
-    uv_lock = root / "crates/atm-bd-types/uv.lock"
-    skill = root / "plugins/atm-bd-lite/SKILL.md"
+    pyproject = root / "pyproject.toml"
+    uv_lock = root / "uv.lock"
+    skill = root / "python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md"
+    lite_profile = root / "python/atm_bd_lite/assets/profile.toml"
     old_version = ".".join(match.groups())
     package = lambda name, old: (
         rf'(?m)(^\[\[package\]\]\nname = "{re.escape(name)}"\nversion = "){re.escape(old)}("$)'
@@ -75,6 +76,12 @@ def bump_files(root, cargo_text, match, old_wheel_version, version, wheel_versio
             wheel_version,
             "SKILL.md",
         ),
+        lite_profile: replace_version(
+            lite_profile.read_text(),
+            rf'(?m)(^version = "){re.escape(old_wheel_version)}("$)',
+            wheel_version,
+            "atm-bd-lite assets/profile.toml",
+        ),
     }
     for path, text in updated.items():
         path.write_text(text)
@@ -87,7 +94,7 @@ def main():
     args = parser.parse_args()
     root = Path(run("git", "rev-parse", "--show-toplevel"))
     cargo = root / "Cargo.toml"
-    pyproject = root / "crates/atm-bd-types/pyproject.toml"
+    pyproject = root / "pyproject.toml"
     cargo_text = cargo.read_text()
     match = re.search(
         r'(?ms)^\[workspace\.package\]\n.*?^version = "(\d+)\.(\d+)\.(\d+)"', cargo_text

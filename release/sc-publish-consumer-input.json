@@ -32,7 +32,7 @@
     {
       "artifact": "atm-bd-wheel",
       "package": "atm-bd",
-      "manifest": "crates/atm-bd-types/pyproject.toml",
+      "manifest": "pyproject.toml",
       "module": "atm_bd_types",
       "publish": false
     }
@@ -40,9 +40,9 @@
   "python_distributions": [
     {
       "name": "atm-bd",
-      "source": "crates/atm-bd-types",
+      "source": ".",
       "cargo_manifest": "crates/atm-bd-types/Cargo.toml",
-      "module_path": "crates/atm-bd-types/python/atm_bd_types",
+      "module_path": "python/atm_bd_types",
       "sdist": true,
       "wheels": [
         "ubuntu-latest",
