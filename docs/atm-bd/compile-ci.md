@@ -7,7 +7,7 @@ The install-and-compile step is one shell line:
 
 ```yaml
 - name: Compile profile
-  run: export PATH="$(dirname "$(rustup which cargo)"):$PATH"; export HOME="$(mktemp -d)" ATM_HOME="$(mktemp -d)"; python -m pip install 'atm-bd @ git+https://github.com/randlee/atm-bd.git@develop' pytest && atm-bd compile '<your-profile>' </dev/null
+  run: export PATH="$(dirname "$(rustup which cargo)"):$PATH"; export HOME="$(mktemp -d)" ATM_HOME="$(mktemp -d)"; python -m pip install 'atm-bd @ git+https://github.com/randlee/atm-bd.git@develop#subdirectory=crates/atm-bd-types' pytest && atm-bd compile '<your-profile>' </dev/null
 ```
 
 The runner must have Python 3.11+, a rustup-managed Rust toolchain, and Git to

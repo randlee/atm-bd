@@ -33,4 +33,4 @@ The checked-in stubs expose the approved contract to Python consumers.
 
 ### Implementation Notes
 
-Source: tests/fixtures/contract/README.md and tests/python/test_stubs.py.
+Source: crates/atm-bd-types/tests/fixtures/contract/README.md and tests/python/test_stubs.py.

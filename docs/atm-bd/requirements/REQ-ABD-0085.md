@@ -40,4 +40,4 @@ The template carries the phase used to select a profile. An empty or absent `cer
 
 ### Implementation Notes
 
-Amended 2026-12-18 (version 1.3.0) for Rand Lee's router ruling of 18 Dec 2026, fix bead abd-phase-d.8.d8-r5-fix (PR #499): the certify check and the typed refusal moved from the atm-bd router to the profile's close script, which in lite is plugins/atm-bd-lite/scripts/close_common.py; the router in python/atm_bd/routes.py does no certify check.
+Amended 2026-12-18 (version 1.3.0) for Rand Lee's router ruling of 18 Dec 2026, fix bead abd-phase-d.8.d8-r5-fix (PR #499): the certify check and the typed refusal moved from the atm-bd router to the profile's close script, which in lite is plugins/atm-bd-lite/scripts/close_common.py; the router in crates/atm-bd-types/python/atm_bd/routes.py does no certify check.

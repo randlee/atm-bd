@@ -40,7 +40,7 @@ A hook that crashes writes no reply, so ATM cannot tell the closing agent what f
 
 ### Implementation Notes
 
-Source: Rand Lee's ruling of 10 Dec 2026, relayed by arch-ai: records describe the one implementation that compiles; the close-hook rules of the deprecated shared records are rehomed only where lite's own task.close hook implements them. Rehomed from REQ-ABD-0007. Amendment 2026-12-18: Rand Lee's 2026-12-18 router ruling (fix bead abd-phase-d.8.d8-r5-fix; ADR-ABD-0010 version 1.1.0) moves both replies to the router entry python/atm_bd/route_hook.py: the HookRequest parse refusal is returned as the refused reply, and an exception becomes the refused reply "hook failed: <error>; retry".
+Source: Rand Lee's ruling of 10 Dec 2026, relayed by arch-ai: records describe the one implementation that compiles; the close-hook rules of the deprecated shared records are rehomed only where lite's own task.close hook implements them. Rehomed from REQ-ABD-0007. Amendment 2026-12-18: Rand Lee's 2026-12-18 router ruling (fix bead abd-phase-d.8.d8-r5-fix; ADR-ABD-0010 version 1.1.0) moves both replies to the router entry crates/atm-bd-types/python/atm_bd/route_hook.py: the HookRequest parse refusal is returned as the refused reply, and an exception becomes the refused reply "hook failed: <error>; retry".
 
 ### Related Documents
 

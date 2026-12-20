@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records describe the one implementation that compiles, and no code is written to match old records. The shared close pass (python/atm_bd/cron_pass.py) is called by no profile; the lite cron's parent close is REQ-ABL-0041. The statements below are kept for history.
+Deprecated 2026-12-10 by Rand Lee's ruling (relayed by the coordinator): records describe the one implementation that compiles, and no code is written to match old records. The shared close pass (crates/atm-bd-types/python/atm_bd/cron_pass.py) is called by no profile; the lite cron's parent close is REQ-ABL-0041. The statements below are kept for history.
 
 **MUST statements:**
 
