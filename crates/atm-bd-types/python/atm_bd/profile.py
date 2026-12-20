@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from atm_bd_types import AtmCommand, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Queues, Refusal
+from atm_bd_types import AtmCommand, Finding, Hook, PhaseConfig, PhaseContext, PhaseProfile, Refusal
 
 from . import START_STOP_COMMAND_TIMEOUT_SECONDS, atm, phase, plan_checks, plan_graph, plugins
 from .bd import Bd, BdError
@@ -27,8 +27,6 @@ PLAN_CHECKS = {
     "stack": check_stack,
     "reviewers": check_reviewers,
 }
-
-__all__ = ["CoreProfile", "PhaseContext", "PhaseProfile", "context"]
 
 
 @dataclass(frozen=True)
@@ -147,28 +145,37 @@ class CoreProfile:
         if ids:
             bd.run(["close", *ids, "--reason", f"Cancelled: {reason}", "--json"])
 
+    def _plan_checks(self, config, repo, raw, beads, names, error="", branch=None) -> plan_checks.PlanChecks:
+        settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
+        plan = raw.get("plan")
+        index, errors = (
+            plan_graph.read_index(repo, plan, branch)
+            if isinstance(plan, str) and plan
+            else ([], ["phase file needs a plan index path"])
+        )
+        graph = plan_graph.build_graph(raw["root"], self.container_stage, beads)
+        branch_name = config.integration_branch or ""
+        return plan_checks.PlanChecks(
+            config.phase,
+            settings,
+            beads,
+            branch_name,
+            names,
+            graph,
+            self.container_stage,
+            repo,
+            plan or "",
+            index,
+            errors,
+            error,
+        )
+
     def validate_plan(self, ctx: PhaseContext, beads: list[dict]) -> list[Finding]:
         config, repo = _config(ctx), ctx.beads_repo
         raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
         if isinstance(raw, Refusal) or not isinstance(raw.get("root"), str):
             raise CommandFailure(f"PHASE_CONFIG_INVALID: phase-{config.phase}.toml needs root; pour the phase")
-        settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
-        plan = raw.get("plan") or ""
-        index, errors = plan_graph.read_index(repo, plan) if plan else ([], ["phase file needs a plan index path"])
-        graph = plan_graph.build_graph(raw["root"], self.container_stage, beads)
-        checks = plan_checks.PlanChecks(
-            config.phase,
-            settings,
-            beads,
-            config.integration_branch or "",
-            [],
-            graph,
-            self.container_stage,
-            repo,
-            plan,
-            index,
-            errors,
-        )
+        checks = self._plan_checks(config, repo, raw, beads, [])
         checkers = {**CoreProfile.plan_checks, **self.plan_checks}
         return [
             Finding(issue, True) for key, checker in checkers.items() if key != "reviewers" for issue in checker(checks)
@@ -181,15 +188,13 @@ class CoreProfile:
             raise CommandFailure(raw.message())
         if not raw.get("root"):
             return []
-        settings = {**(raw.get("plugin") or {}), "root": raw["root"]}
+        bd = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS)
         try:
             try:
-                initial = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(config.phase, include_closed=True)
+                initial = bd.phase(config.phase, include_closed=True)
             except BdError as error:
                 raise CommandFailure(str(error)) from error
-            beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).plan_beads(
-                config.phase, initial, settings["root"]
-            )
+            beads = bd.plan_beads(config.phase, initial, raw["root"])
             members = atm._members(config.team, config.phase, repo, None, None)
             error = "cannot read team roster for QA reviewers" if isinstance(members, Refusal) else ""
             names = (
@@ -197,35 +202,15 @@ class CoreProfile:
                 if isinstance(members, Refusal)
                 else [v for m in members for v in (m.get("name"), m.get("alias")) if v]
             )
-            graph = plan_graph.build_graph(settings["root"], self.container_stage, beads)
-            plan = raw.get("plan")
-            index, errors = (
-                plan_graph.read_index(repo, plan, config.integration_branch)
-                if isinstance(plan, str) and plan
-                else ([], ["phase file needs a plan index path"])
-            )
-            checks = plan_checks.PlanChecks(
-                config.phase,
-                settings,
-                beads,
-                config.integration_branch or "",
-                names,
-                graph,
-                self.container_stage,
-                repo,
-                plan or "",
-                index,
-                errors,
-                error,
-            )
+            checks = self._plan_checks(config, repo, raw, beads, names, error, config.integration_branch)
             checkers = {**CoreProfile.plan_checks, **self.plan_checks}
             issues = [issue for checker in checkers.values() for issue in checker(checks)]
             warnings = [
                 Finding(f"PLAN WARNING: {warning}", False)
-                for warning in plan_checks.graph_warnings(config.phase, settings, beads, self.container_stage)
+                for warning in plan_checks.graph_warnings(config.phase, checks.settings, beads, self.container_stage)
             ]
             try:
-                doctor = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).doctor()
+                doctor = bd.doctor()
             except BdError:
                 doctor = None
             if not isinstance(doctor, dict):
@@ -243,9 +228,6 @@ class CoreProfile:
     def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
         return []
 
-    def queues(self, ctx: PhaseContext) -> Queues:
-        return Queues([], [], [], [], [])
-
     def console(self, ctx: PhaseContext) -> int:
         print(f"console: not implemented for {ctx.profile}")
         return 1
@@ -255,13 +237,17 @@ class CoreProfile:
         return [] if path is None else [f"{ctx.profile} active on phase {_config(ctx).phase}; read {path}"]
 
 
+# ADR-ABD-0010: one core router entry registered once per hook and phase.
 def launcher() -> Path:
     """Keep a content-named launcher outside every versioned environment."""
     data = Path(__file__).with_name("route_hook.py").read_bytes()
-    target = Path.home() / ".local/share/atm-bd" / f"route_hook-{hashlib.sha256(data).hexdigest()[:12]}.py"
-    if not target.exists():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_name(f".{target.name}.{os.getpid()}")
-        temporary.write_bytes(data)
-        os.replace(temporary, target)
-    return target
+    helper = (Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py").read_bytes()
+    directory = Path.home() / ".local/share/atm-bd" / f"route_hook-{hashlib.sha256(data + helper).hexdigest()[:12]}"
+    for name, content in (("route_hook.py", data), ("profile-python.py", helper)):
+        target = directory / name
+        if not target.exists():
+            directory.mkdir(parents=True, exist_ok=True)
+            temporary = target.with_name(f".{target.name}.{os.getpid()}")
+            temporary.write_bytes(content)
+            os.replace(temporary, target)
+    return directory / "route_hook.py"

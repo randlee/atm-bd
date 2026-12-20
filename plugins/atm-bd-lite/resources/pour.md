@@ -1,6 +1,6 @@
 # Profile pour hook
 
-Commit `.atm-bd/phase-<phase>.toml` when pouring the phase. Run `atm-bd plan-export --phase <phase>` and commit `plans/phase-<phase>/phase-<phase>.beads.jsonl`.
+Commit `.atm-bd/phase-<phase>.toml` when pouring the phase. Run `atm-bd plan-export --phase <phase>` and commit the configured index, its adjacent `.beads.jsonl` export, and DAG page.
 
 After the shared `/atm-beads` plan has been reviewed and its phase root, stack
 ledger and sprint containers exist, the phase lead attaches this profile's
@@ -64,8 +64,8 @@ Run `sc-compose bead preview-attach --request <request.json> --json`. After
 review, change the request operation to `attach`, rerun the parent check, set `pour_authorization` to
 `CreatePersistentBeads`, and run `sc-compose bead attach --request <request.json>
 --json`. Each attachment creates `<parent>.group-dev`, `<parent>.group-qa`, and
-`<parent>.group-triage`. For each hard predecessor, add a `blocks` dependency
-from the dependent dev bead to the predecessor sprint container, then inspect
+`<parent>.group-triage`. For each `must_follow`, add a `blocks` dependency
+from the dependent dev bead to the predecessor's dev bead, then inspect
 `bd show` and `bd ready`. These steps are a substitute for the shared planner's
 profile hook; there is no extra execution stage.
 

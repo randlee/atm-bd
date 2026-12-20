@@ -27,7 +27,7 @@ def test_static_plan_checks_phase_end_without_live_services(tmp_path, monkeypatc
     rows = [
         {"id": "p-root", "status": "closed", "metadata": {"phase": "p", "integration_branch": "integrate/phase-p"}},
     ]
-    export = tmp_path / "phase-p.beads.jsonl"
+    export = tmp_path / "index.beads.jsonl"
     export.write_text("".join(json.dumps(row) + "\n" for row in rows))
     with pytest.raises(cli.CommandFailure, match="PHASE_END_MISSING.*sc-compose bead attach"):
         cli.verify("p", cwd=tmp_path, plan=export)

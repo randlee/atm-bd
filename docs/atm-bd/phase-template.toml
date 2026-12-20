@@ -7,7 +7,7 @@ phase-lead = "example-lead"
 # Optional extra bead ID globs; {phase} expands to the phase name.
 # match = ["example-{phase}-*"]
 # lead = "example-lead"
-# plan = "plans/phase-example/phase-example.jsonl"
+# plan = "docs/plans/phase-example/phase-example.jsonl"
 # Optional shared integration branch; required when a profile needs a target.
 # integration_branch = "main"
 # Optional. Omit when the beads repository is also the main code repository.

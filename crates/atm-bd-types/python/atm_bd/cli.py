@@ -1,4 +1,5 @@
 """The atm-bd command line: each phase command loads the phase's profile and calls its method."""
+# REQ-ABD-0036: a profile is one class with eight methods, and the core dispatches each command to one of them
 
 from __future__ import annotations
 
@@ -7,7 +8,6 @@ import html
 import json
 import os
 import re
-import runpy
 import subprocess
 import sys
 import tomllib
@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
-from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, PhaseContext, Refusal, TaskState
+from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, PhaseContext, Refusal
 from packaging.version import Version
 
 from . import (
@@ -28,9 +28,8 @@ from . import (
     transaction_compiler,
     venvs,
 )
-from .bd import Bd, BdError
-from .cron_collect import assign_actions, collect_tasks
-from .cron_errors import CommandFailure, CronFailure
+from .bd import Bd
+from .cron_errors import CommandFailure
 from .models.beads import Bead, validate_phase
 from .models.route_contract import load_model, profile_modules
 from .plan_graph import build_graph, export_graph
@@ -64,8 +63,13 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     print(f"Wrote {index}, {dag} and {bead_export}")
 
 
+# ADR-ABD-0001: atm-bd uses its primary checkout (an explicit path is used as given)
+def _repo(cwd: Path | None) -> Path:
+    return cwd.resolve() if cwd else venvs.repo_root(Path.cwd())
+
+
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    beads_repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
@@ -107,11 +111,11 @@ def _addressed(text: str, config: PhaseConfig | None, command: str) -> str:
     return f"{text} The phase-lead must be notified: atm send {config.phase_lead}@{config.team} {ask}"
 
 
-def _preflight(loaded: _Loaded, *, override: bool, command: str, report: list | None = None) -> None:
+def _preflight(loaded: _Loaded, *, override: bool, command: str) -> None:
     """What `atm-bd verify` reports and `atm-bd start` requires, ending with the profile's validate().
 
-    Each finding, as its typed error and remedy, goes to stderr, and to `report` as (text, blocking)."""
-    lines: list[tuple[str, bool]] = [] if report is None else report
+    Each finding, as its typed error and remedy, goes to stderr."""
+    lines: list[tuple[str, bool]] = []
     config, beads_repo = loaded.config, loaded.context.beads_repo
     try:
         selected = venvs.skill_version(beads_repo, config.plugin.profile) if command == "start" else None
@@ -162,7 +166,7 @@ def verify(
     argv: Sequence[str] = (),
     plan: Path | None = None,
 ) -> None:
-    repo = (Path.cwd() if cwd is None else cwd).resolve()
+    repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
     if plan is None:
@@ -178,13 +182,21 @@ def verify(
         _preflight(loaded, override=override, command="verify")
     else:
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+        configured = raw.get("plan")
+        source = (repo / plan).resolve()
+        if isinstance(configured, str) and configured:
+            index = (repo / configured).resolve()
+            if source not in (index, index.with_suffix(".beads.jsonl")):
+                raise CommandFailure(
+                    f"PLAN_INPUT_INVALID: {plan} does not match {config_path}; use {index} or its .beads.jsonl export"
+                )
+            if source == index:
+                source = index.with_suffix(".beads.jsonl")
         try:
-            beads = [
-                json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
-            ]
+            beads = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
         except (OSError, ValueError, TypeError) as error:
             raise CommandFailure(
-                f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
+                f"PLAN_INPUT_INVALID: {config_path} or {source}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
         if root is not None:
             _validate_bead_models(
@@ -208,9 +220,9 @@ def verify(
 
 def _validate_bead_models(
     beads: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
-) -> list[str]:
+) -> None:
     if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
-        return []
+        return
     try:
         models = {}
         root_path = plugins.profile_root(profile)
@@ -227,7 +239,6 @@ def _validate_bead_models(
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
     if issues:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {'; '.join(issues)}")
-    return []
 
 
 def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, argv: Sequence[str] = ()) -> None:
@@ -250,7 +261,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
 
 
 def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    beads_repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     identity = phase.load_identity_for_stop(beads_repo, phase_name)
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
@@ -286,86 +297,6 @@ def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) 
     """One headless tick: the core runs the atm commands the profile's cron method returns."""
     loaded = _load(phase_name, cwd, argv)
     _run(loaded.profile.cron(loaded.context), loaded, Hook.START)
-
-
-INCOMPLETE = (
-    "INCOMPLETE: beads may be missing from these queues and from cron until the errors in must_fix are fixed. "
-    "Phase-lead: fix them now; this is your responsibility."
-)
-
-
-KINDS = ("hook", "cron")
-NOT_RUNNING = "PHASE NOT RUNNING: phase {phase} has no active atm {missing}; run atm-bd start to run it."
-
-
-def _dispatch_warnings(loaded: _Loaded) -> list[str]:
-    config, ctx = loaded.config, loaded.context
-    profile = config.plugin.profile
-    template_root = plugins.profile_root(profile)
-    if template_root is None:
-        raise CommandFailure(f"PROFILE_UNAVAILABLE: install profile {profile}, then retry")
-    ready = Bd(ctx.beads_repo).ready(config.phase)
-    _, skips = assign_actions(
-        {"team": config.team, "caller": {"identity": ctx.identity}},
-        ready,
-        template_root,
-        f"{profile}.cron",
-        extra_values=lambda _bead: {"templates": f".atm-bd/{profile}/templates"},
-    )
-    return [skip["body"] for skip in skips]
-
-
-def _idle_agents(loaded: _Loaded) -> list[str]:
-    """Team members with no assigned or active atm task."""
-    config, repo = loaded.config, loaded.context.beads_repo
-    members = atm._members(config.team, config.phase, repo, None, None)
-    if isinstance(members, Refusal):
-        raise CommandFailure(members.message(Hook.START))
-    busy = {task.assignee for task in collect_tasks(repo, [], config.team) if task.state != TaskState.COMPLETE}
-    return [member["name"] for member in members if member.get("name") not in busy]
-
-
-def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> str:
-    """The phase's status report: `must_fix` (the verify check's errors) first, then the queues and idle agents."""
-    checked: list[tuple[str, bool]] = []  # the check prints these to stderr itself
-    failures: list[str] = []
-    dispatch_warnings: list[str] = []
-    missing: list[str] | None = None  # None: the registrations could not be read
-    names = ("ready", "assigned", "in_flight", "blocked", "next_actions")
-    report: dict[str, list | None] = {key: [] for key in names} | {"idle_agents": None}
-    try:
-        loaded = _load(phase_name, cwd, argv)
-    except CommandFailure as error:
-        failures.append(_addressed(str(error), None, "queues"))
-    else:
-        try:
-            _preflight(loaded, override=False, command="queues", report=checked)
-        except CommandFailure as error:
-            failures.append(str(error))
-        rows = [atm._rows(kind, loaded.config.phase, loaded.config.team, loaded.context.beads_repo) for kind in KINDS]
-        if bad := next((row for row in rows if isinstance(row, Refusal)), None):
-            failures.append(_addressed(bad.message(Hook.START), loaded.config, "queues"))
-        else:  # the hook and cron registrations that atm-bd start makes and atm-bd stop ends
-            live = {"active": True, "team": loaded.config.team, "phase": loaded.config.phase}
-            missing = [k for k, r in zip(KINDS, rows) if not any(live.items() <= x.items() for x in r)]  # type: ignore[union-attr]
-        value = loaded.profile.queues(loaded.context)
-        report |= {name: getattr(value, name) for name in names}
-        try:
-            dispatch_warnings = _dispatch_warnings(loaded)
-        except (CommandFailure, CronFailure, BdError) as error:
-            failures.append(_addressed(str(error), loaded.config, "queues"))
-        try:
-            report["idle_agents"] = _idle_agents(loaded)
-        except (CommandFailure, CronFailure) as error:
-            failures.append(_addressed(str(error), loaded.config, "queues"))
-    must_fix = [text for text, blocking in checked if blocking] + failures
-    stopped = [NOT_RUNNING.format(phase=phase_name, missing=" and ".join(missing))] if missing else []
-    for line in [*stopped, *failures, *([INCOMPLETE] if must_fix else [])]:
-        print(line, file=sys.stderr)
-    warnings = [text for text, blocking in checked if not blocking] + dispatch_warnings
-    running = None if missing is None else not missing
-    status = INCOMPLETE if must_fix else "complete"
-    return json.dumps({"must_fix": must_fix, "report": status, "running": running, "warnings": warnings, **report})
 
 
 def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path | None = None) -> None:
@@ -449,8 +380,8 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
 
 
-def _reports_version(repo: Path | None = None, pyproject: Path | None = None) -> str:
-    path = (repo or Path.cwd()) / (pyproject or Path("pyproject.toml"))
+def _reports_version(repo: Path, pyproject: Path | None = None) -> str:
+    path = repo / (pyproject or Path("pyproject.toml"))  # REQ-ABD-0081: reports use the repository version
     from . import __version__
 
     if pyproject is None and not path.is_file() and __version__:  # consumer repo: no pyproject
@@ -635,13 +566,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
-    commands.choices["verify"].add_argument("--plan", type=Path)
-    commands.choices["queues"].description = (
-        "Status report for the phase-lead, the user or an oversight agent, as one JSON object. `must_fix` comes "
-        "first: each error of the `verify` check with its remedy; fix them now. `running` is false when the phase "
-        "is not running. `warnings` holds non-blocking findings. Then the bd-ready beads not yet dispatched "
-        "(`ready`), the other queues, and `idle_agents`: team members with no task assigned. Exits 0."
-    )
+    verify_path = commands.choices["verify"].add_mutually_exclusive_group()
+    verify_path.add_argument("--plan", type=lambda value: Path(value).resolve())
+    verify_path.add_argument("--repo", type=Path)
     cancel_parser = commands.add_parser("cancel")
     cancel_parser.add_argument("--phase", required=True)
     cancel_parser.add_argument("--reason", required=True)
@@ -671,12 +598,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
+        if args.command == "verify" and args.plan:  # the plan's own worktree
+            args.repo = venvs.repo_root(args.plan.parent, primary=False)
         if hasattr(args, "phase"):
-            config, repo = _config(args.phase, None)
+            config, repo = _config(args.phase, getattr(args, "repo", None))
             if config.plugin.profile not in plugins.registry():
-                helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
-                try:
-                    python = Path(runpy.run_path(str(helper))["selected"](repo, config.plugin.profile))
+                try:  # ADR-ABD-0010: re-executes under the profile's Python
+                    python = Path(venvs.selected(repo, config.plugin.profile))
                 except (OSError, ValueError) as error:
                     raise CommandFailure(str(error)) from error
                 if Path(sys.prefix).resolve() != python.parent.parent.resolve():
@@ -686,7 +614,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
-            verify(args.phase, override=args.override, argv=rest, plan=args.plan)
+            verify(args.phase, cwd=args.repo, override=args.override, argv=rest, plan=args.plan)
         elif args.command == "plan-export":
             plan_export(args.phase)
         elif args.command == "stop":
@@ -698,9 +626,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "cron":
             cron(args.phase, argv=rest)
         elif args.command == "queues":
-            print(queues(args.phase, argv=rest))
+            from .orchestration import queues as baseline  # atm-bd-orchestration's queues, copied
+
+            queue = argparse.ArgumentParser(prog="atm-bd queues")
+            queue_where = queue.add_mutually_exclusive_group(required=True)
+            queue_where.add_argument("--phase", help="phase; the root comes from .atm-bd/phase-<phase>.toml")
+            queue_where.add_argument("--root", help="the phase root bead id")
+            queue.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
+            queue.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
+            queue.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
+            queue.add_argument(
+                "--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported"
+            )
+            queue.add_argument("--state-file")
+            return baseline.main(
+                queue.parse_args(["--phase", args.phase, *rest]), repo_root=_repo(None)
+            )  # ADR-ABD-0001: primary checkout
         elif args.command == "compile":
-            return compile_profile(args.plugin, Path.cwd(), pyproject=args.pyproject)
+            return compile_profile(args.plugin, _repo(None), pyproject=args.pyproject)  # ADR-ABD-0001: primary checkout
         elif args.command == "lint":
             from .lint import lint
 
@@ -720,7 +663,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "instructions":
             session = _hook_input().get("session_id")
             session = session if isinstance(session, str) and session else "unavailable"
-            for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
+            for line in instructions.resolve(
+                _repo(None), args.harness, args.identity, session
+            ):  # ADR-ABD-0001: primary checkout
                 print(line)
         else:
             dist = venvs.distribution(args.plugin)

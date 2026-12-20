@@ -6,12 +6,61 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 FIXTURE = Path(__file__).parent / "fixtures/phase-report"
 COLLECTOR = Path(__file__).parent.parent / "scripts/lite-phase-collect.py"
 RENDERER = Path(__file__).parent.parent / "scripts/lite-report-render.sh"
 
 
+@pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0081")
+def test_collector_from_worktree_uses_primary_repository(tmp_path, monkeypatch):
+    import runpy
+
+    primary, worktree = tmp_path / "primary", tmp_path / "worktree"
+    subprocess.run(["git", "init", "-q", str(primary)], check=True)
+    git = [
+        "git",
+        "-C",
+        str(primary),
+        "-c",
+        "user.name=Test",
+        "-c",
+        "user.email=test@example.test",
+    ]
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "base"], check=True)
+    subprocess.run(
+        [*git, "worktree", "add", "-qb", "sprint", str(worktree)], check=True
+    )
+    module = runpy.run_path(str(COLLECTOR))
+    observed = []
+    monkeypatch.setattr(
+        module["phase_report"], "collect", lambda repo, *_: observed.append(repo) or {}
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "collector",
+            "--phase",
+            "p",
+            "--team",
+            "t",
+            "--root",
+            "r",
+            "--out",
+            str(tmp_path / "out.json"),
+        ],
+    )
+    monkeypatch.chdir(worktree)
+    module["main"]()
+    assert observed == [primary.resolve()]
+
+
 def test_collects_phase_tasks_history_discrepancies_and_warnings(tmp_path):
+    subprocess.run(
+        ["git", "init", "-q", str(tmp_path)], check=True
+    )  # ADR-ABD-0001: collected from a checkout
     bindir = tmp_path / "bin"
     bindir.mkdir()
     bd = bindir / "bd"

@@ -12,8 +12,13 @@ from atm_bd_lite import PhaseProfile
 ROOT = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite"
 
 
-def test_lite_profile_has_no_legacy_hook_adapters():
-    assert PhaseProfile().hook_adapters() == {}
+def test_lite_profile_adapts_every_diagram_spec():
+    assert sorted(PhaseProfile().hook_adapters()) == [
+        "diagrams/cron.yaml",
+        "diagrams/task-assign.yaml",
+        "diagrams/task-close.yaml",
+        "diagrams/task-start.yaml",
+    ]
 
 
 def controlled_spec():
@@ -135,12 +140,13 @@ def test_compile_runs_lite_spec(tmp_path, monkeypatch):
     _install_fixture(FIXTURE, repo, monkeypatch)
     diagrams = repo / "fixture-package/assets/skills/mini/diagrams"
     diagrams.mkdir()
-    (diagrams / "task-close.yaml").write_text((ROOT / "diagrams/task-close.yaml").read_text())
+    for spec in (ROOT / "diagrams").glob("*.yaml"):
+        (diagrams / spec.name).write_text(spec.read_text())
     monkeypatch.setattr(plugins, "resolve", lambda *_args: PhaseProfile())
     assert cli.compile_profile("mini", repo) == 0
     report = repo / "site/reports" / cli._reports_version(repo) / "mini/compiler.json"
     model = json.loads(report.read_text())
-    assert model["link"]["hook_graphs"] == []
+    assert [g["path"] for g in model["link"]["hook_graphs"]] == sorted(PhaseProfile().hook_adapters())
     assert not model["issues"]
 
 

@@ -1,6 +1,6 @@
 [project]
 name = "atm-bd"
-version = "0.25.54"
+version = "0.25.56"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
 readme = "../../README.md"
 license = "MIT"
@@ -71,7 +71,8 @@ cache-keys = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
+markers = ["records(*ids): governing requirement or ADR identifiers"]
 
 [tool.ruff]
 line-length = 120
-extend-exclude = ["tests/fixtures", "stubs"]  # copied contract files and generated stubs
+extend-exclude = ["tests/fixtures", "stubs", "python/atm_bd/orchestration"]  # copied contract files, generated stubs, atm-bd-orchestration queues copy

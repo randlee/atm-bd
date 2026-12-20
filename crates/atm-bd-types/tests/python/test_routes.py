@@ -122,20 +122,25 @@ def test_plain_close_slow_bd_refuses_at_shared_deadline(monkeypatch):
     assert observed == [1.5]
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     import subprocess
     import sys
+    from pathlib import Path
 
     from atm_bd import route_hook
 
     config = tmp_path / ".atm-bd"
     config.mkdir()
     (config / "phase-a.toml").write_text('[plugin]\nprofile = "test"\n')
-    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
-    helper.parent.mkdir(parents=True)
-    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    launcher = tmp_path / "launcher/route_hook.py"
+    launcher.parent.mkdir()
+    launcher.write_bytes(Path(route_hook.__file__).read_bytes())
+    launcher.with_name("profile-python.py").write_text(
+        f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
+    )
     doctor = subprocess.run(
-        [sys.executable, str(route_hook.__file__)],
+        [sys.executable, str(launcher)],
         input='{"hook":"doctor","phase":"a"}',
         capture_output=True,
         text=True,
@@ -145,7 +150,7 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     assert json.loads(doctor.stdout)["success"] is True
     assert doctor.stderr == ""
     unavailable = subprocess.run(
-        [sys.executable, str(route_hook.__file__)],
+        [sys.executable, str(launcher)],
         input='{"hook":"doctor", "phase":"missing"}',
         capture_output=True,
         text=True,
@@ -156,7 +161,7 @@ def test_doctor_and_worker_refusal_have_no_stderr(tmp_path):
     assert "hook failed:" in json.loads(unavailable.stdout)["message"]
     assert unavailable.stderr == ""
     bad = subprocess.run(
-        [sys.executable, str(route_hook.__file__), "--worker"],
+        [sys.executable, str(launcher), "--worker"],
         input="{",
         capture_output=True,
         text=True,
@@ -292,7 +297,9 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
     (config / "phase-a.toml").write_text('root = "abc-phase-a"\n[plugin]\nprofile = "fixture"\n')
     helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
     helper.parent.mkdir(parents=True)
-    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    helper.write_text(
+        f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
+    )
     profile = tmp_path / "fixture"
     scripts = profile / "scripts"
     scripts.mkdir(parents=True)
@@ -414,6 +421,7 @@ def test_stable_launcher_refuses_if_pinned_environment_is_missing(tmp_path, monk
     skill = tmp_path / ".claude/skills/atm-bd-lite/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("---\nversion: 1.0\n---\n")
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     result = subprocess.run(
         [sys.executable, str(stable), hook],
         input=json.dumps({"hook": hook, "phase": "a"}),
@@ -426,3 +434,67 @@ def test_stable_launcher_refuses_if_pinned_environment_is_missing(tmp_path, monk
     assert result.returncode == 0
     reply = json.loads(result.stdout)
     assert reply["result"] == "refused" and "atm-bd install" in reply["message"]
+
+
+@pytest.mark.records("ADR-ABD-0001")
+@pytest.mark.parametrize("primary_has_phase", [True, False])
+def test_launcher_uses_primary_only_when_phase_exists(tmp_path, monkeypatch, capsys, primary_has_phase):
+    import io
+    import runpy
+    import subprocess
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+
+    from atm_bd import route_hook
+
+    primary, worktree = tmp_path / "primary", tmp_path / "worktree"
+    subprocess.run(["git", "init", "-q", str(primary)], check=True)
+    git = ["git", "-C", str(primary), "-c", "user.name=t", "-c", "user.email=t@t"]
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "base"], check=True)
+    subprocess.run([*git, "worktree", "add", "-q", "-b", "sprint", str(worktree)], check=True)
+    base = primary if primary_has_phase else worktree
+    (base / ".atm-bd").mkdir()
+    (base / ".atm-bd/phase-a.toml").write_text('[plugin]\nprofile = "test"\n')
+    owner = runpy.run_path(str(Path(route_hook.__file__).parent / "skills/atm-beads/scripts/profile-python.py"))
+    observed = []
+    owner["selected"] = lambda root, profile: observed.append((root, profile)) or sys.executable
+    monkeypatch.setattr(route_hook.runpy, "run_path", lambda path: owner)
+    actual_run = subprocess.run
+
+    def run(cmd, **kwargs):
+        if cmd[0] == "git":
+            return actual_run(cmd, **kwargs)
+        observed.append(kwargs["cwd"])
+        return SimpleNamespace(stdout='{"success": true}')
+
+    monkeypatch.setattr(route_hook.subprocess, "run", run)
+    monkeypatch.setattr(sys, "stdin", io.StringIO('{"hook":"doctor","phase":"a"}'))
+    monkeypatch.setattr(sys, "argv", ["route_hook"])
+    monkeypatch.chdir(worktree)
+    route_hook.main()
+    assert observed == [(base, "test"), base]
+    assert json.loads(capsys.readouterr().out)["success"] is True
+
+
+@pytest.mark.records("ADR-ABD-0001")
+def test_launcher_handles_git_and_missing_phase_errors(tmp_path, monkeypatch, capsys):
+    import io
+    import runpy
+    import sys
+    from pathlib import Path
+
+    from atm_bd import route_hook
+
+    def missing_git(*args, **kwargs):
+        raise FileNotFoundError("git")
+
+    owner = runpy.run_path(str(Path(route_hook.__file__).parent / "skills/atm-beads/scripts/profile-python.py"))
+    monkeypatch.setattr(route_hook.runpy, "run_path", lambda path: owner)
+    monkeypatch.setattr(route_hook.subprocess, "run", missing_git)
+    monkeypatch.setattr(sys, "stdin", io.StringIO('{"hook":"task.assign","phase":"a"}'))
+    monkeypatch.setattr(sys, "argv", ["route_hook"])
+    monkeypatch.chdir(tmp_path)
+    route_hook.main()
+    reply = json.loads(capsys.readouterr().out)
+    assert reply["result"] == "refused"

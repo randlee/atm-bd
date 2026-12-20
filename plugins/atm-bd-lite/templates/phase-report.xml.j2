@@ -3,11 +3,11 @@ name: lite-phase-report
 version: 0.1.0
 description: Collect, render, and publish a phase report.
 format: xml
-required_variables: [templates, task_id, phase, root, worktree_path]
+required_variables: [templates, task_id, phase, root, worktree_path, primary]
 defaults:
   assigned_by: ""
 metadata:
-  examples: {default: {templates: /example/templates, task_id: example, phase: p1, root: p1, worktree_path: /work/project}}
+  examples: {default: {templates: /example/templates, task_id: example, phase: p1, root: p1, worktree_path: /work/project, primary: /work/project}}
   type: phase-report
 ---
 <atm-task id="{{ task_id | string | cdata_escape }}" mode="lite-phase-report">
@@ -17,8 +17,7 @@ metadata:
     <step id="b"><![CDATA[Publish the report even if the phase PR is held unmerged. Create a report worktree from origin/develop and run the collector and renderer there; publish the resulting report PR to develop:
 ```
 set -euo pipefail
-SOURCE_REPO='{{ worktree_path | string | cdata_escape }}'
-REPO=$(git -C "$SOURCE_REPO" rev-parse --show-toplevel)
+REPO='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 PHASE='{{ phase | string | cdata_escape }}'
 ROOT='{{ root | string | cdata_escape }}'
 REPO_NAME=$(basename "$REPO")
@@ -55,7 +54,7 @@ The output is `site/reports/<version>/<profile>/phase-<phase>/`; the generated P
     <step id="c"><![CDATA[Read and acknowledge inbox messages. Close the bead and task with the report commit SHA:
 ```
 set -euo pipefail
-REPO=$(git -C '{{ worktree_path | string | cdata_escape }}' rev-parse --show-toplevel)
+REPO='{{ primary | string | cdata_escape }}' # ADR-ABD-0001: atm-bd uses its primary checkout
 SHA=$(git -C "${REPO}-worktrees/phase-report-{{ phase | string | cdata_escape }}" rev-parse HEAD)
 bd close {{ task_id | string | cdata_escape }}
 VARS="${TMPDIR:-/tmp}/{{ task_id | string | cdata_escape }}-report-close.json"

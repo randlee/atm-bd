@@ -1,70 +1,24 @@
 ---
-name: lite-task-refused
-version: 1.1.0
-description: Refusal or cancellation report for atm-bd-lite assignments.
+name: lite-refuse
+version: 1.0.0
+description: Refusal report for the atm-bd-lite profile.
 format: markdown
-required_variables:
-- phase
-- generated_at
-- task_id
-- stage
-- bead_state
-- reason_md
-defaults:
-  branch: ''
-  commit: ''
-  notes_md: ''
-  certify: ''
+required_variables: [reason]
+defaults: {certify: ""}
 metadata:
   examples:
-    default:
-      phase: example
-      generated_at: '2026-12-12T00:00:00Z'
-      task_id: example
-      stage: dev
-      bead_state: open
-      reason_md: example
+    default: {reason: example}
     self_certified:
-      phase: example
-      generated_at: '2026-12-12T00:00:00Z'
-      task_id: example
-      stage: dev
-      bead_state: open
-      reason_md: example
+      reason: example
       certify: I certify bead example-phase-example.1 is closed
-  type: task-refused
-  tags:
-  - stage:task
-  - profile:lite
+  type: refuse
+  tags: [stage:task, profile:lite]
+# ATM timeout workaround tracked at https://github.com/randlee/atm-core/issues/2724.
 variables:
   certify:
     required: false
 ---
-<!-- phase={{ phase }} -->
-{% if bead_state != "open" %}ERROR: bead_state must be open, got {{ bead_state }}
-{% endif %}# Task Refused
+# Task refused
 
-Generated: {{ generated_at }}
-Task/Bead: {{ task_id }} (stage {{ stage }})
-Bead left: **{{ bead_state }}**
-{% if branch %}Branch: `{{ branch }}`{% if commit %} at `{{ commit }}`{% endif %}
-
-{% endif %}## Machine Status (JSON)
-```json
-{
-  "task": {{ task_id | tojson }},
-  "stage": {{ stage | tojson }},
-  "bead_state": {{ bead_state | tojson }},
-  "branch": {{ branch | tojson }},
-  "commit": {{ commit | tojson }}
-}
-```
-
-## Reason
-{{ reason_md }}
-{% if notes_md %}
-## Notes
-{{ notes_md }}
-{% endif %}
-
+{{ reason }}
 {% if certify %}{{ certify }}{% endif %}

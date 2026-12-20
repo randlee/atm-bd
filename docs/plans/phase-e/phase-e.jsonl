@@ -1,0 +1,6 @@
+{"sprint":"phase-e.1","depends_on":[]}
+{"sprint":"phase-e.2","depends_on":[]}
+{"sprint":"phase-e.3","depends_on":["phase-e.2","phase-e.5"]}
+{"sprint":"phase-e.4","depends_on":[]}
+{"sprint":"phase-e.5","depends_on":[]}
+{"sprint":"phase-e.6","depends_on":[]}
