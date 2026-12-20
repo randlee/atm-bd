@@ -62,6 +62,9 @@ class StubProfile(CoreProfile):
     def console(self, ctx):
         return self._note("console", ctx) or 7
 
+    def queues(self, ctx):
+        return self._note("queues", ctx) or 9
+
     def session_context(self, ctx, role):
         return self._note("session_context", ctx) or [f"{role} line"]
 
@@ -528,6 +531,7 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         "start": (["start", "--phase", "sample"], ("start", "sample"), 0),
         "verify": (["verify", "--phase", "sample"], ("validate", "sample"), 0),
         "console": (["console", "--phase", "sample"], ("console", "sample"), 7),
+        "queues": (["queues", "--phase", "sample"], ("queues", "sample"), 9),
         "cron": (["cron", "--phase", "sample"], ("cron", "sample"), 0),
         "stop": (["stop", "--phase", "sample"], ("stop", "sample"), 0),
     }
@@ -541,6 +545,62 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
         assert cli.main(argv) == status, capsys.readouterr().err
         assert event in profile.events
     assert sent == [["atm", "stub", "start"], ["atm", "send", "dev", "work"], *DISABLE, ["atm", "stub", "stop"]]
+
+
+@pytest.mark.records("REQ-ABD-0036", "ADR-ABD-0011")
+def test_queues_dispatches_to_profile_override(tmp_path, monkeypatch):
+    events = []
+
+    class QueuesProfile(CoreProfile):
+        def queues(self, ctx):
+            events.append((ctx.config.phase, ctx.argv))
+            return 23
+
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": tmp_path})
+
+    def load(_phase, _cwd, argv):
+        ctx = SimpleNamespace(config=SimpleNamespace(phase="sample"), argv=argv, main_repo=tmp_path)
+        return SimpleNamespace(profile=QueuesProfile(), context=ctx)
+
+    monkeypatch.setattr(cli, "_load", load)
+    assert cli.main(["queues", "--phase", "sample", "--all"]) == 23
+    assert events == [("sample", ["--all"])]
+
+
+@pytest.mark.records("REQ-ABD-0036", "ADR-ABD-0011")
+def test_core_queues_calls_copied_report_with_primary_repo_and_options(tmp_path, monkeypatch):
+    from atm_bd.orchestration import queues as baseline
+
+    main_repo = tmp_path / "primary"
+    monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": tmp_path})
+
+    def load(_phase, _cwd, argv):
+        ctx = SimpleNamespace(config=SimpleNamespace(phase="sample"), argv=argv, main_repo=main_repo)
+        return SimpleNamespace(profile=CoreProfile(), context=ctx)
+
+    monkeypatch.setattr(cli, "_load", load)
+    seen = []
+
+    def capture(args, *, repo_root):
+        seen.append((args, repo_root))
+        return 17
+
+    monkeypatch.setattr(baseline, "main", capture)
+    assert (
+        cli.main(["queues", "--phase", "sample", "--all", "--json", "--min-age", "4", "--state-file", "state.json"])
+        == 17
+    )
+    args, repo_root = seen[0]
+    assert repo_root == main_repo
+    assert (args.phase, args.all, args.json, args.min_age, args.state_file) == (
+        "sample",
+        True,
+        True,
+        4,
+        "state.json",
+    )
 
 
 def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_command(tmp_path, monkeypatch, capsys):

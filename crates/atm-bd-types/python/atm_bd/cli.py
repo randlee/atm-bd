@@ -1,5 +1,5 @@
 """The atm-bd command line: each phase command loads the phase's profile and calls its method."""
-# REQ-ABD-0036: a profile is one class with eight methods, and the core dispatches each command to one of them
+# REQ-ABD-0036: a profile is one class of profile methods, and each command dispatches through its method
 
 from __future__ import annotations
 
@@ -291,6 +291,11 @@ def cancel(phase_name: str, reason: str, *, cwd: Path | None = None, runner=None
 def console(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
     loaded = _load(phase_name, cwd, argv)
     return int(loaded.profile.console(loaded.context))
+
+
+def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> int:
+    loaded = _load(phase_name, cwd, argv)
+    return int(loaded.profile.queues(loaded.context))
 
 
 def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
@@ -623,25 +628,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             cancel(args.phase, args.reason)
         elif args.command == "console":
             return console(args.phase, argv=rest)
+        elif args.command == "queues":
+            return queues(args.phase, argv=rest)
         elif args.command == "cron":
             cron(args.phase, argv=rest)
-        elif args.command == "queues":
-            from .orchestration import queues as baseline  # atm-bd-orchestration's queues, copied
-
-            queue = argparse.ArgumentParser(prog="atm-bd queues")
-            queue_where = queue.add_mutually_exclusive_group(required=True)
-            queue_where.add_argument("--phase", help="phase; the root comes from .atm-bd/phase-<phase>.toml")
-            queue_where.add_argument("--root", help="the phase root bead id")
-            queue.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
-            queue.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
-            queue.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
-            queue.add_argument(
-                "--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported"
-            )
-            queue.add_argument("--state-file")
-            return baseline.main(
-                queue.parse_args(["--phase", args.phase, *rest]), repo_root=_repo(None)
-            )  # ADR-ABD-0001: primary checkout
         elif args.command == "compile":
             return compile_profile(args.plugin, _repo(None), pyproject=args.pyproject)  # ADR-ABD-0001: primary checkout
         elif args.command == "lint":

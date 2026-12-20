@@ -55,6 +55,7 @@ def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path):
 def test_queues_from_a_worktree_uses_primary_phase_repository(tmp_path, monkeypatch):
     from atm_bd import cli
     from atm_bd.orchestration import queues
+    from atm_bd.profile import CoreProfile
 
     primary, worktree = _primary_and_worktree(tmp_path)
     (primary / ".atm-bd").mkdir()
@@ -63,6 +64,7 @@ def test_queues_from_a_worktree_uses_primary_phase_repository(tmp_path, monkeypa
     )
     seen = []
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": primary})
+    monkeypatch.setattr(cli.plugins, "resolve", lambda *_args, **_kwargs: CoreProfile())
     monkeypatch.setattr(queues, "main", lambda args, *, repo_root: seen.append((args.phase, repo_root)) or 0)
     monkeypatch.chdir(worktree)
     assert cli.main(["queues", "--phase", "p"]) == 0
