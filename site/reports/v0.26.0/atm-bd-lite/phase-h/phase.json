@@ -1,0 +1,420 @@
+{
+  "phase": "h",
+  "team": "atm-bd",
+  "root": "abd-phase-h",
+  "generated_at": "2026-12-20T08:03:53.701330Z",
+  "sprints": [
+    {
+      "id": "abd-phase-h.1",
+      "title": "phase-h.1: land and complete_pr refusals keep the assignee",
+      "description": "A refused land or complete_pr bead stays assigned, so cron re-dispatches it on the next tick (REQ-ABL-0037, REQ-ABL-0039; #544). Full spec: docs/plans/phase-h/design.md, h-1 (integrate/phase-h). land-assignment.xml.j2:19 drops --assignee \"\" and verifies the bead is still assigned. Two tests: the rendered step, and assign_actions re-dispatching that bead. Reinstall the copies. Change nothing else.",
+      "status": "open",
+      "created_at": "2026-12-20T02:03:02Z",
+      "closed_at": null,
+      "children": [
+        "abd-phase-h.1.h-1-dev",
+        "abd-phase-h.1.h-1-qa",
+        "abd-phase-h.1.h-1-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-phase-h.1.h-1-dev",
+      "bead_id": "abd-phase-h.1.h-1-dev",
+      "sprint_id": "abd-phase-h.1",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T05:55:21.498524+00:00",
+      "started_at": "2026-12-20T02:05:19.780709+00:00",
+      "closed_at": "2026-12-20T05:55:48.197932+00:00",
+      "outcome": "cancelled"
+    }
+  ],
+  "beads": {
+    "abd-phase-h": {
+      "title": "Phase h (hotfix): a refused bead never stalls silently (#544)",
+      "description": "Hotfix for issue #544: every refusal of a dispatched bead ends, on the next tick, in a re-dispatch or a message to the phase lead naming the bead and the fix. Observed: g-2 refused NOT_READY twice and sat unassigned. Records: REQ-ABL-0014, REQ-ABL-0037. Plan: arch-ab.",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-h",
+        "scope:epic"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:33:29.028Z",
+          "id": "abd-phase-h",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.1": {
+      "title": "phase-h.1: land and complete_pr refusals keep the assignee",
+      "description": "A refused land or complete_pr bead stays assigned, so cron re-dispatches it on the next tick (REQ-ABL-0037, REQ-ABL-0039; #544). Full spec: docs/plans/phase-h/design.md, h-1 (integrate/phase-h). land-assignment.xml.j2:19 drops --assignee \"\" and verifies the bead is still assigned. Two tests: the rendered step, and assign_actions re-dispatching that bead. Reinstall the copies. Change nothing else.",
+      "status": "open",
+      "close_reason": "",
+      "type": "feature",
+      "labels": [
+        "phase-h",
+        "stack:phase-h",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:03:01.701Z",
+          "id": "abd-phase-h.1",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.1.h-1-dev": {
+      "title": "h-1: dev",
+      "description": "Dev work for sprint h-1. The deliverables and acceptance criteria are on the sprint container abd-phase-h.1.",
+      "status": "closed",
+      "close_reason": "phase h cancelled by Rand (atm-bd queues covers the refusal stall)",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stack:phase-h",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": null,
+      "closed_at": "2026-12-20T05:56:06Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T05:56:06.575Z",
+          "id": "abd-phase-h.1.h-1-dev",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T05:56:05.478Z",
+          "id": "abd-phase-h.1.h-1-dev",
+          "l": "2026-12-20T05:56:05.478Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T02:03:04.176Z",
+          "id": "abd-phase-h.1.h-1-dev",
+          "l": "2026-12-20T03:41:05.774Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.1.h-1-qa": {
+      "title": "h-1: QA round 1",
+      "description": "QA round 1 of abd-phase-h.1.h-1-dev (sprint h-1), after its checked task closes.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stack:phase-h",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:03:04.176Z",
+          "id": "abd-phase-h.1.h-1-qa",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.1.h-1-triage": {
+      "title": "h-1: triage",
+      "description": "Triage every finding filed by abd-phase-h.1.h-1-qa into as few fixes as possible.",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stack:phase-h",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:03:04.176Z",
+          "id": "abd-phase-h.1.h-1-triage",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-complete_pr",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-create_pr",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-findings_audit",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-fixes",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-land_stack",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-phase_report",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T02:03:05.946Z",
+          "id": "abd-phase-h.end-phase_review",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.plan-notes": {
+      "title": "phase h plan notes",
+      "description": "Open: read #544, REQ-ABL-0014, REQ-ABL-0037, the lite dev/refuse templates and cron_collect.assign_actions; write intent.md and design.md on integrate/phase-h; pour with predecessor_dev; verify --plan; QA plan review. Carried from abd-phase-f.3.",
+      "status": "closed",
+      "close_reason": "Moved into the plan (intent.md, design.md, abd-phase-h.1).",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:plan"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T02:03:07Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:03:06.975Z",
+          "id": "abd-phase-h.plan-notes",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T01:33:29.469Z",
+          "id": "abd-phase-h.plan-notes",
+          "l": "2026-12-20T02:03:06.455Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-h.stack": {
+      "title": "phase-h stack",
+      "description": "Stack ledger for phase h",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-h",
+        "stage:stack"
+      ],
+      "claimed_by": "ledger",
+      "started_at": "2026-12-20T02:05:37Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T02:05:39.369Z",
+          "id": "abd-phase-h.stack",
+          "l": "2026-12-20T06:25:52.603Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T02:05:36.645Z",
+          "id": "abd-phase-h.stack",
+          "l": "2026-12-20T02:05:36.645Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T02:03:00.482Z",
+          "id": "abd-phase-h.stack",
+          "l": "2026-12-20T02:03:06.975Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-h.plan-notes",
+      "task_id": "abd-phase-h.plan-notes",
+      "detail": "bead is closed without a task close"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [],
+    "ratio": {
+      "findings": 0,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 0,
+      "per_fix": "not recorded"
+    }
+  },
+  "deferred": []
+}
