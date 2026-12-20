@@ -50,6 +50,10 @@ def run(
             killpg(child.pid, signal.SIGKILL)
         except OSError:
             pass
+        child.wait()  # reaps the killed child at once; wait never reads the pipes
+        for stream in (child.stdout, child.stderr):
+            if stream:
+                stream.close()
         return Output(None, "", f"timed out after {timeout_s:g}s")
     except (OSError, UnicodeDecodeError) as error:
         return Output(MISSING_PROGRAM_CODE, "", str(error))
