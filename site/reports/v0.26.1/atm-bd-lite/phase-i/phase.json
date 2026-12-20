@@ -1,0 +1,805 @@
+{
+  "phase": "i",
+  "team": "atm-bd",
+  "root": "abd-phase-i",
+  "generated_at": "2026-12-20T09:24:05.448779Z",
+  "sprints": [
+    {
+      "id": "abd-phase-i.1",
+      "title": "phase-i.1: delete stale legacy resource copies",
+      "description": "Spec: docs/plans/phase-i/design.md i-1 (integrate/phase-i). Search for consumers, then git rm the 15 stale .{claude,codex,cursor}/skills/{atm-beads,atm-bd-lite}/resources copies that still say plan = plans/... and retarget any live reference to .atm-bd/<skill>/resources. No code, hook or cron change.",
+      "status": "closed",
+      "created_at": "2026-12-20T08:05:19Z",
+      "closed_at": "2026-12-20T08:45:13Z",
+      "children": [
+        "abd-phase-i.1-stale-skill-copies",
+        "abd-phase-i.1.i-1-dev",
+        "abd-phase-i.1.i-1-qa",
+        "abd-phase-i.1.i-1-triage",
+        "abd-phase-i.1.i1-r1-fix",
+        "abd-phase-i.1.i1-r1-qa",
+        "abd-phase-i.1.i1-r1-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-phase-i.1.i-1-dev",
+      "bead_id": "abd-phase-i.1.i-1-dev",
+      "sprint_id": "abd-phase-i.1",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:07:00.705437+00:00",
+      "started_at": "2026-12-20T08:07:09.779484+00:00",
+      "closed_at": "2026-12-20T08:19:35.547695+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.1.i-1-qa",
+      "bead_id": "abd-phase-i.1.i-1-qa",
+      "sprint_id": "abd-phase-i.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:20:42.099934+00:00",
+      "started_at": "2026-12-20T08:20:46.226617+00:00",
+      "closed_at": "2026-12-20T08:23:12.271785+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.1.i-1-triage",
+      "bead_id": "abd-phase-i.1.i-1-triage",
+      "sprint_id": "abd-phase-i.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:23:14.226917+00:00",
+      "started_at": "2026-12-20T08:23:20.787253+00:00",
+      "closed_at": "2026-12-20T08:23:57.549971+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.1.i1-r1-fix",
+      "bead_id": "abd-phase-i.1.i1-r1-fix",
+      "sprint_id": "abd-phase-i.1",
+      "type": "fix",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:40:01.907428+00:00",
+      "started_at": "2026-12-20T08:36:16.403354+00:00",
+      "closed_at": "2026-12-20T08:40:14.758695+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.1.i1-r1-qa",
+      "bead_id": "abd-phase-i.1.i1-r1-qa",
+      "sprint_id": "abd-phase-i.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:40:03.028242+00:00",
+      "started_at": "2026-12-20T08:40:07.824092+00:00",
+      "closed_at": "2026-12-20T08:44:41.755189+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.1.i1-r1-triage",
+      "bead_id": "abd-phase-i.1.i1-r1-triage",
+      "sprint_id": "abd-phase-i.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:44:43.828256+00:00",
+      "started_at": "2026-12-20T08:44:49.830904+00:00",
+      "closed_at": "2026-12-20T08:45:01.664970+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-land_stack",
+      "bead_id": "abd-phase-i.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:45:24.750031+00:00",
+      "started_at": "2026-12-20T08:45:34.984939+00:00",
+      "closed_at": "2026-12-20T09:07:59.914641+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-create_pr",
+      "bead_id": "abd-phase-i.end-create_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:08:01.064310+00:00",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:08:11.015684+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-findings_audit",
+      "bead_id": "abd-phase-i.end-findings_audit",
+      "sprint_id": null,
+      "type": "audit",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:08:22.096777+00:00",
+      "started_at": "2026-12-20T09:08:26.456866+00:00",
+      "closed_at": "2026-12-20T09:08:39.494814+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-phase_review",
+      "bead_id": "abd-phase-i.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:08:22.403763+00:00",
+      "started_at": "2026-12-20T09:08:44.911710+00:00",
+      "closed_at": "2026-12-20T09:14:12.890968+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-fixes",
+      "bead_id": "abd-phase-i.end-fixes",
+      "sprint_id": null,
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:14:13.983001+00:00",
+      "started_at": "2026-12-20T09:14:19.047850+00:00",
+      "closed_at": "2026-12-20T09:14:41.726558+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-complete_pr",
+      "bead_id": "abd-phase-i.end-complete_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:14:43.069548+00:00",
+      "started_at": "2026-12-20T09:14:55.536374+00:00",
+      "closed_at": "2026-12-20T09:23:45.182027+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-i.end-phase_report",
+      "bead_id": "abd-phase-i.end-phase_report",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:14:43.073781+00:00",
+      "started_at": "2026-12-20T09:24:01.011166+00:00",
+      "closed_at": null,
+      "outcome": "active"
+    }
+  ],
+  "beads": {
+    "abd-phase-i": {
+      "title": "Phase i (hotfix): plan files land where the phase file says",
+      "description": "Rand 12-20 hotfix: plan exports land at root plans/. Cause: stale tracked legacy planning.md copies instruct plan = plans/...; see docs/plans/phase-i/intent.md.",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-i"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:05:17.857Z",
+          "id": "abd-phase-i",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1": {
+      "title": "phase-i.1: delete stale legacy resource copies",
+      "description": "Spec: docs/plans/phase-i/design.md i-1 (integrate/phase-i). Search for consumers, then git rm the 15 stale .{claude,codex,cursor}/skills/{atm-beads,atm-bd-lite}/resources copies that still say plan = plans/... and retarget any live reference to .atm-bd/<skill>/resources. No code, hook or cron change.",
+      "status": "closed",
+      "close_reason": "i-1 done: #588 + fix #591 QA PASS @fc6bd466",
+      "type": "feature",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T08:45:13Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:45:13.028Z",
+          "id": "abd-phase-i.1",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:05:19.413Z",
+          "id": "abd-phase-i.1",
+          "l": "2026-12-20T08:45:01.133Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1-stale-skill-copies": {
+      "title": "i-1 important: i-1 leaves the plans/ instruction and dead resource links in the tracked harness skill copies",
+      "description": "Acceptance 1 of design i-1 is that git grep plans/phase-<x> finds no instruction outside history. At d1945c34, .claude/skills/atm-bd-lite/SKILL.md:21, .codex/skills/atm-bd-lite/SKILL.md:21 and .cursor/skills/atm-bd-lite/SKILL.md:21 still say to set the phase file's plan to plans/phase-<phase>/phase-<phase>.jsonl; the source python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md no longer does, so these are stale installed copies of the same kind as the 15 deleted files. The same three SKILL.md files (line 13, link resources/pour.md) and the three skills/atm-beads/references/installation-and-troubleshooting.md files (line 49, link ../resources/troubleshooting.md) link to files this PR deletes, so six relative links become dead; the source files already point at .atm-bd/<skill>/resources. The PR body's consumer search covered only the full skills/<skill>/resources path and missed relative links.\n\n## Deliverables\n1. Refresh the six stale tracked copies (3 harness SKILL.md files and 3 installation-and-troubleshooting.md files) to the current source text, so no plans/ instruction and no link to a deleted file remains. Copy the source text; change nothing else.\n\n## Evidence\ngit grep -n 'plans/phase-<phase>' d1945c34 -- .claude .codex .cursor lists the three SKILL.md:21 lines; git grep -nE '(\\.\\./|\\()resources/(pour|troubleshooting)' d1945c34 -- .claude .codex .cursor lists the six relative links.\n\nFixed on a new layer at the top of stack phase-i. QA verifies the fix after its sanity check; the sanity check judges only the acceptance criteria below.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-i.1.i1-r1-fix",
+      "type": "bug",
+      "labels": [
+        "phase-i",
+        "severity:important",
+        "stack:phase-i",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T08:23:56Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:23:56.558Z",
+          "id": "abd-phase-i.1-stale-skill-copies",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:22:58.258Z",
+          "id": "abd-phase-i.1-stale-skill-copies",
+          "l": "2026-12-20T08:23:44.97Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1.i-1-dev": {
+      "title": "i-1: dev",
+      "description": "Dev work for sprint i-1. The deliverables and acceptance criteria are on the sprint container abd-phase-i.1.",
+      "status": "closed",
+      "close_reason": "Dev complete. PR #588 targets integrate/phase-i at d1945c348e3dff6a89e055ce267be9371448fdc6. Deleted 15 stale copies; consumer search found only tests/python/test_install.py assertions/fixture and no live consumers. Fresh install kept all 15 absent. Target test, Ruff, Ruff format, Pyright and line budget passed; Python suite passed 756 with 4 skips. CI is running on the PR. This Mac cannot run the live-bd integration test with the non-CGO brew binary; building the CI-pinned source failed at link time against the local SDK.\n",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": null,
+      "closed_at": "2026-12-20T08:19:35Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T08:19:35.091Z",
+          "id": "abd-phase-i.1.i-1-dev",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T08:05:21.24Z",
+          "id": "abd-phase-i.1.i-1-dev",
+          "l": "2026-12-20T08:19:31.357Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1.i-1-qa": {
+      "title": "i-1: QA round 1",
+      "description": "QA round 1 of abd-phase-i.1.i-1-dev (sprint i-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T08:23:10Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:23:10.227Z",
+          "id": "abd-phase-i.1.i-1-qa",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:05:21.24Z",
+          "id": "abd-phase-i.1.i-1-qa",
+          "l": "2026-12-20T08:22:58.258Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1.i-1-triage": {
+      "title": "i-1: triage",
+      "description": "Triage every finding filed by abd-phase-i.1.i-1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA FAIL #588, valid finding (stale copies, dead relative links). Fix round i1-r1 (ledger) regenerates them from source.",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T08:23:20Z",
+      "closed_at": "2026-12-20T08:23:57Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:23:57.121Z",
+          "id": "abd-phase-i.1.i-1-triage",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:23:20.42Z",
+          "id": "abd-phase-i.1.i-1-triage",
+          "l": "2026-12-20T08:23:56.558Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:05:21.24Z",
+          "id": "abd-phase-i.1.i-1-triage",
+          "l": "2026-12-20T08:23:10.227Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1.i1-r1-fix": {
+      "title": "i-1: fix abd-phase-i.1-stale-skill-copies: stale harness skill copies",
+      "description": "Fix finding group abd-phase-i.1-stale-skill-copies (round 1), filed by ab-quality. Findings: abd-phase-i.1-stale-skill-copies.\n\nRemedy: Layer on top of sprint/i-1-legacy-resources (cut from d1945c34). Refresh the six stale tracked copies from source so they are byte-identical to it: .{claude,codex,cursor}/skills/atm-bd-lite/SKILL.md from python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md, and .{claude,codex,cursor}/skills/atm-beads/references/installation-and-troubleshooting.md from python/atm_bd/skills/atm-beads/references/installation-and-troubleshooting.md. Prefer running atm-bd install atm-bd-lite in the worktree (sc-gh-stack remedy first). If install fails in the environment, copy the source bytes and state that in the PR. Commit only those six files, with no hand edits. Acceptance: diff against source is empty for all six; git grep finds no plans/phase-<x> instruction outside history and no link to a deleted resource; CI is green; the cap is unchanged. PR against sprint/i-1-legacy-resources.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Layer on top of sprint/i-1-legacy-resources (cut from d1945c34). Refresh the six stale tracked copies from source so they are byte-identical to it: .{claude,codex,cursor}/skills/atm-bd-lite/SKILL.md from python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md, and .{claude,codex,cursor}/skills/atm-beads/references/installation-and-troubleshooting.md from python/atm_bd/skills/atm-beads/references/installation-and-troubleshooting.md. Prefer running atm-bd install atm-bd-lite in the worktree (sc-gh-stack remedy first). If install fails in the environment, copy the source bytes and state that in the PR. Commit only those six files, with no hand edits. Acceptance: diff against source is empty for all six; git grep finds no plans/phase-<x> instruction outside history and no link to a deleted resource; CI is green; the cap is unchanged. PR against sprint/i-1-legacy-resources.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:fix"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T08:40:00Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T08:40:00.488Z",
+          "id": "abd-phase-i.1.i1-r1-fix",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T08:24:21.437Z",
+          "id": "abd-phase-i.1.i1-r1-fix",
+          "l": "2026-12-20T08:39:59.702Z",
+          "status": "open"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T08:35:08.149Z",
+          "id": "abd-phase-i.1.i1-r1-fix",
+          "l": "2026-12-20T08:35:08.149Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T08:23:44.97Z",
+          "id": "abd-phase-i.1.i1-r1-fix",
+          "l": "2026-12-20T08:23:57.121Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1.i1-r1-qa": {
+      "title": "i-1: verify the fix of abd-phase-i.1-stale-skill-copies",
+      "description": "Fix verification of abd-phase-i.1.i1-r1-fix for finding group abd-phase-i.1-stale-skill-copies, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T08:44:40Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:44:40.254Z",
+          "id": "abd-phase-i.1.i1-r1-qa",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:23:44.97Z",
+          "id": "abd-phase-i.1.i1-r1-qa",
+          "l": "2026-12-20T08:40:00.488Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.1.i1-r1-triage": {
+      "title": "i-1: triage",
+      "description": "Triage every finding filed by abd-phase-i.1.i1-r1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #591 @fc6bd466, CI 6/6. Six copies are byte-identical to source; the extra source changes are expected from a whole-file refresh. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stack:phase-i",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T08:44:49Z",
+      "closed_at": "2026-12-20T08:45:01Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:45:01.133Z",
+          "id": "abd-phase-i.1.i1-r1-triage",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:44:49.347Z",
+          "id": "abd-phase-i.1.i1-r1-triage",
+          "l": "2026-12-20T08:44:57.984Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:23:44.97Z",
+          "id": "abd-phase-i.1.i1-r1-triage",
+          "l": "2026-12-20T08:44:40.254Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#593 merged to develop 1dc9695f (APPROVED b2acdc5e)",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:23:45Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T09:23:44.759Z",
+          "id": "abd-phase-i.end-complete_pr",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-complete_pr",
+          "l": "2026-12-20T09:23:39.85Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "phase PR #593",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:08:10Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T09:08:10.584Z",
+          "id": "abd-phase-i.end-create_pr",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-create_pr",
+          "l": "2026-12-20T09:08:10.078Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:08:39Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T09:08:39.032Z",
+          "id": "abd-phase-i.end-findings_audit",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-findings_audit",
+          "l": "2026-12-20T09:08:10.584Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "close_reason": "No open phase i findings. The phase review and findings audit are closed, and the only finding (stale skill copies) was fixed in i1-r1 #591. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T09:14:19Z",
+      "closed_at": "2026-12-20T09:14:41Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:14:41.327Z",
+          "id": "abd-phase-i.end-fixes",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:14:18.677Z",
+          "id": "abd-phase-i.end-fixes",
+          "l": "2026-12-20T09:14:18.677Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-fixes",
+          "l": "2026-12-20T09:14:12.513Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#591 merged into integrate/phase-i b2acdc5e (APPROVED fc6bd466)",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:07:59Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T09:07:59.423Z",
+          "id": "abd-phase-i.end-land_stack",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-land_stack",
+          "l": "2026-12-20T08:49:01.074Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-phase_report",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:14:12Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T09:14:12.513Z",
+          "id": "abd-phase-i.end-phase_review",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:05:22.931Z",
+          "id": "abd-phase-i.end-phase_review",
+          "l": "2026-12-20T09:10:36.905Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-i.stack": {
+      "title": "phase-i stack",
+      "description": "Stack ledger for phase i",
+      "status": "closed",
+      "close_reason": "landed via #591",
+      "type": "task",
+      "labels": [
+        "phase-i",
+        "stage:stack"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-20T08:07:56Z",
+      "closed_at": "2026-12-20T09:08:00Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T09:08:00.35Z",
+          "id": "abd-phase-i.stack",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T08:07:58.327Z",
+          "id": "abd-phase-i.stack",
+          "l": "2026-12-20T09:07:59.423Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T08:39:28.504Z",
+          "id": "abd-phase-i.stack",
+          "l": "2026-12-20T08:39:28.504Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T08:07:55.864Z",
+          "id": "abd-phase-i.stack",
+          "l": "2026-12-20T08:07:55.864Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:05:18.315Z",
+          "id": "abd-phase-i.stack",
+          "l": "2026-12-20T08:05:28.693Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "task-never-started",
+      "bead_id": "abd-phase-i.end-create_pr",
+      "task_id": "abd-phase-i.end-create_pr",
+      "detail": "task has no start event"
+    },
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-i.1-stale-skill-copies",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-i.1.i1-r1-fix"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [
+      {
+        "id": "abd-phase-i.1",
+        "triage": [
+          {
+            "finding": "abd-phase-i.1-stale-skill-copies",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-i.1.i1-r1-fix",
+            "reason": "fix abd-phase-i.1.i1-r1-fix",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 1,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 1,
+          "per_fix": 1.0
+        }
+      }
+    ],
+    "ratio": {
+      "findings": 1,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 1,
+      "per_fix": 1.0
+    }
+  },
+  "deferred": []
+}
