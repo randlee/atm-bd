@@ -83,6 +83,8 @@ class PhaseProfile(typing.Protocol):
         r"""`atm-bd cron --phase <x>`: one tick; the commands it sends."""
     def console(self, ctx: PhaseContext) -> int:
         r"""`atm-bd console --phase <x>`: the exit status."""
+    def queues(self, ctx: PhaseContext) -> int:
+        r"""`atm-bd queues --phase <x>`: the exit status. The Python core default is the copied queues report (ADR-ABD-0011)."""
     def session_context(self, ctx: PhaseContext, role: str) -> list[str]:
         r"""`atm-bd instructions`: the lines an agent with `role` gets for this phase; the core default reads the profile's installed roles.toml and returns `<profile> active on phase <phase>; read <path>`."""
 "#;

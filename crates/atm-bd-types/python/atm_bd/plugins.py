@@ -138,7 +138,7 @@ def role_files(name: str) -> dict[str, Path]:
 
 
 BUILTIN_PROFILES = {"atm-bd-lite": "atm_bd_lite:PhaseProfile"}
-PROFILE_METHODS = ("install", "start", "stop", "validate", "cron", "console", "session_context")
+PROFILE_METHODS = ("install", "start", "stop", "validate", "cron", "console", "queues", "session_context")
 
 
 class ProfileUnavailable(ValueError):

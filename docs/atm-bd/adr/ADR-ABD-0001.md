@@ -1,9 +1,9 @@
 # Decision: atm-bd start and stop: commands, phase config and split of work
 
 **Status:** Approved  
-**Version:** 0.1.5  
+**Version:** 0.1.6  
 **Created:** 2026-12-02  
-**Last Updated:** 2026-12-05  
+**Last Updated:** 2026-12-19  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-02  
 
@@ -12,6 +12,8 @@
 ## ADR-ABD-0001: atm-bd start and stop: commands, phase config and split of work
 
 **Status:** Approved  
+
+> **Amended (19 Dec 2026):** the PhaseProfile Protocol method list now matches REQ-ABD-0036 (hook_adapters, install, upgrade, start, stop, cancel, validate, cron, queues, console, session_context); the count "eight" is dropped.
 
 ### Related Documents
 
@@ -49,7 +51,7 @@ atm-bd provides `atm-bd start --phase <x>` and `atm-bd stop --phase <x>`, readin
 - Shared fields (phase, team, `phase-lead` required for start, plugin, optional external_repo, optional integration_branch) are atm-bd's: atm-bd validates them and plugins do not. Start requires a non-empty `phase-lead` and checks that agent is on the configured team roster, reporting a typed diagnostic with a remedy if absent, without requiring any particular agent_type. A roster miss is a non-blocking warning; start continues. Legacy stop and hook parsing tolerate a missing `phase-lead` so existing phases can be stopped and hooks do not block. The `[plugin]` table is the plugin's: atm-bd passes it to the plugin as a dict without interpreting it.
 - Rust (atm-bd-types, through the wheel) holds pure functions only: parsing and validating the shared fields into a typed PhaseConfig plus the plugin dict, and the standard error (ErrorId, message, remedy) from the existing table.
 - The shared Python module (atm-bd-orchestration #1029) holds the atm-bd CLI, the bd, git and atm calls, and hook and cron registration for the team.
-- Each plugin package implements the PhaseProfile Protocol, whose eight methods are install, start, stop, validate, cron, queues, console and session_context (REQ-ABD-0036). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.
+- Each plugin package implements the PhaseProfile Protocol, whose methods are hook_adapters, install, upgrade, start, stop, cancel, validate, cron, queues, console and session_context (REQ-ABD-0036). ctx holds the phase config, the plugin dict, the team, the beads repo path and the main repo path.
 - The main repo is external_repo if set, otherwise this repo; atm-bd uses its primary checkout and never checks which branch that checkout is on.
 
 ### Rationale
