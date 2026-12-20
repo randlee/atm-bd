@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tomllib
 from collections.abc import Sequence
+from functools import partial
 from pathlib import Path
 from typing import cast
 
@@ -168,16 +169,17 @@ def verify(
     repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
+    check = partial(
+        _validate_bead_models,
+        root=root or "",
+        profile=(raw.get("plugin") or {}).get("profile", ""),
+        match=raw.get("match"),
+        phase=phase_name,
+    )
     if plan is None:
         if root:
             beads = Bd(repo, timeout=START_STOP_COMMAND_TIMEOUT_SECONDS).phase(phase_name, include_closed=True)
-            _validate_bead_models(
-                beads,
-                root=root,
-                profile=(raw.get("plugin") or {}).get("profile", ""),
-                match=raw.get("match"),
-                phase=phase_name,
-            )
+            check(beads)
         _preflight(loaded, override=override, command="verify")
     else:
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
@@ -198,13 +200,7 @@ def verify(
                 f"PLAN_INPUT_INVALID: {config_path} or {source}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
         if root is not None:
-            _validate_bead_models(
-                beads,
-                root=root,
-                profile=(raw.get("plugin") or {}).get("profile", ""),
-                match=raw.get("match"),
-                phase=phase_name,
-            )
+            check(beads)
         validate = getattr(loaded.profile, "validate_plan", None)
         if not callable(validate):
             raise CommandFailure("PLAN_VALIDATION_UNAVAILABLE: profile has no static plan checks")
