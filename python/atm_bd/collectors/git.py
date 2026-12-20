@@ -19,8 +19,11 @@ class _Fail(Exception):
         self.failure = failure
 
 
-def collect(trunk: str, base_branch: str, repo: Path, runner=command.run, timeout_s: int = 10) -> Result:
-    """Layers above `trunk` ordered by ancestry, forks, issues and worktree paths; a landed trunk has no layers."""
+def collect(trunk: str, base_branch: str, repo: Path, runner=command.run, timeout_s: int = 10,
+            start: str | None = None) -> Result:
+    """Layers above `trunk` ordered by ancestry, forks, issues and worktree paths; a landed trunk has no layers.
+    `start` is the commit the trunk was cut from (the phase-end beads' metadata.base_commit); given, the phase's own
+    commits are start..trunk, so a phase cut from an earlier phase's unlanded trunk does not claim that phase's work."""
 
     def git(*args: str, fix: str, ok_codes: tuple[int, ...] = (0,)) -> tuple[int, str]:
         result = runner(["git", *args], fix, cwd=repo, timeout_s=timeout_s, ok_codes=ok_codes)
@@ -60,13 +63,17 @@ def collect(trunk: str, base_branch: str, repo: Path, runner=command.run, timeou
         if trunk_sha != base_sha and contains(base_sha, trunk_sha):
             landing = git("rev-list", "--first-parent", "--ancestry-path", f"{trunk_sha}..{base_sha}",
                           fix="fetch origin")[1].split()[-1]
-            # The phase's first own commit: the last trunk first-parent commit before it reaches base's first-parent line.
-            on_base = set(git("rev-list", "--first-parent", landing, fix="fetch origin")[1].split())
             first = trunk_sha
-            for sha in git("rev-list", "--first-parent", trunk_sha, fix="fetch origin")[1].split():
-                if sha in on_base:
-                    break
-                first = sha
+            if start:
+                own = git("rev-list", "--first-parent", f"{start}..{trunk_sha}", fix=f"fetch origin and check {start} exists")
+                first = (own[1].split() or [trunk_sha])[-1]
+            else:
+                # Fallback: the last trunk first-parent commit before it reaches base's first-parent line.
+                on_base = set(git("rev-list", "--first-parent", landing, fix="fetch origin")[1].split())
+                for sha in git("rev-list", "--first-parent", trunk_sha, fix="fetch origin")[1].split():
+                    if sha in on_base:
+                        break
+                    first = sha
             scope = ("--contains", first, "--no-contains", landing)
             merged = [{"branch": n, "head": r.get("local") or r["origin"], "remote": "merged"}
                       for n, r in sorted(refs("--merged", trunk_sha, *scope).items())]

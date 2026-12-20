@@ -150,3 +150,24 @@ def test_git_failure_is_a_failure_with_fix():
     assert result.data is None and result.failure.source == "git"
     assert result.failure.error == "git rev-parse: fatal: bad revision"
     assert TRUNK in result.failure.fix
+
+
+# Phase f cut at E2 from phase e's unlanded trunk (E1 -> E2 merges e/1 at EA); f: F1 -> F2 merges s/1 at A; develop
+# D -> L merges F2. The fallback walk starts the phase at E1, so it claims e/1; `start` limits the phase to E2..F2.
+STACKED = {"E1": "D", "EA": "E1", "E2": "E1 EA", "F1": "E2", "A": "F1", "F2": "F1 A", "L": "D F2", "W": "EA"}
+STACKED_TIPS = {TRUNK: "F2", BASE: "L"}
+
+
+def test_phase_cut_from_unlanded_trunk_without_start_claims_earlier_phase():
+    result, _ = run(heads(e__1="EA", s__1="A", e__2="W"), graph=STACKED, tips=STACKED_TIPS)
+    assert [x["branch"] for x in result.data["merged"]] == ["e/1", "s/1"]
+    assert [x["branch"] for x in result.data["layers"]] == ["e/2"]
+
+
+def test_start_limits_phase_to_its_own_commits():
+    runner, calls = fake(heads(e__1="EA", s__1="A", e__2="W"), STACKED, STACKED_TIPS)
+    result = git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start="E2")
+    assert (result.data["state"], result.data["landing"]) == ("landed", "L")
+    assert [x["branch"] for x in result.data["merged"]] == ["s/1"]
+    assert result.data["layers"] == result.data["issues"] == []
+    assert ["git", "rev-list", "--first-parent", "E2..F2"] in calls
