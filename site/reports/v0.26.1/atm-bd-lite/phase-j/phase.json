@@ -1,0 +1,910 @@
+{
+  "phase": "j",
+  "team": "atm-bd",
+  "root": "abd-phase-j",
+  "generated_at": "2026-12-20T10:42:56.032542Z",
+  "sprints": [
+    {
+      "id": "abd-phase-j.1",
+      "title": "phase-j.1: CODEOWNERS rows match tracked files",
+      "description": "Rand's F7 ruling: retarget or delete the listed dead rows. Spec: docs/plans/phase-j/design.md j-1 (integrate/phase-j).",
+      "status": "closed",
+      "created_at": "2026-12-20T08:11:01Z",
+      "closed_at": "2026-12-20T08:34:40Z",
+      "children": [
+        "abd-phase-j.1.j-1-dev",
+        "abd-phase-j.1.j-1-qa",
+        "abd-phase-j.1.j-1-triage"
+      ],
+      "blocked_hours": 0.0
+    },
+    {
+      "id": "abd-phase-j.2",
+      "title": "phase-j.2: queues reminder cron",
+      "description": "atm-bd start also registers a 15-minute cron that sends the phase lead 'run atm-bd queues --phase <x>'; stop ends it. Shared base. Spec: docs/plans/phase-j/design.md j-2 (integrate/phase-j).",
+      "status": "closed",
+      "created_at": "2026-12-20T08:11:06Z",
+      "closed_at": "2026-12-20T09:40:32Z",
+      "children": [
+        "abd-phase-j.2.j-2-dev",
+        "abd-phase-j.2.j-2-qa",
+        "abd-phase-j.2.j-2-triage",
+        "abd-phase-j.2.j2-r1-fix",
+        "abd-phase-j.2.j2-r1-qa",
+        "abd-phase-j.2.j2-r1-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-phase-j.1.j-1-dev",
+      "bead_id": "abd-phase-j.1.j-1-dev",
+      "sprint_id": "abd-phase-j.1",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:11:59.365001+00:00",
+      "started_at": "2026-12-20T08:12:16.625674+00:00",
+      "closed_at": "2026-12-20T08:14:09.083552+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.1.j-1-qa",
+      "bead_id": "abd-phase-j.1.j-1-qa",
+      "sprint_id": "abd-phase-j.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:14:10.876498+00:00",
+      "started_at": "2026-12-20T08:14:17.798742+00:00",
+      "closed_at": "2026-12-20T08:19:13.711632+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.1.j-1-triage",
+      "bead_id": "abd-phase-j.1.j-1-triage",
+      "sprint_id": "abd-phase-j.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T08:19:15.645642+00:00",
+      "started_at": "2026-12-20T08:19:21.520895+00:00",
+      "closed_at": "2026-12-20T08:19:32.048583+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.2.j-2-dev",
+      "bead_id": "abd-phase-j.2.j-2-dev",
+      "sprint_id": "abd-phase-j.2",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:09:48.593920+00:00",
+      "started_at": "2026-12-20T08:19:54.631807+00:00",
+      "closed_at": "2026-12-20T09:23:40.393076+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.2.j-2-qa",
+      "bead_id": "abd-phase-j.2.j-2-qa",
+      "sprint_id": "abd-phase-j.2",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:23:41.593254+00:00",
+      "started_at": "2026-12-20T09:23:46.854180+00:00",
+      "closed_at": "2026-12-20T09:31:47.182881+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.2.j-2-triage",
+      "bead_id": "abd-phase-j.2.j-2-triage",
+      "sprint_id": "abd-phase-j.2",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:31:48.816145+00:00",
+      "started_at": "2026-12-20T09:31:56.834510+00:00",
+      "closed_at": "2026-12-20T09:32:18.543520+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.2.j2-r1-fix",
+      "bead_id": "abd-phase-j.2.j2-r1-fix",
+      "sprint_id": "abd-phase-j.2",
+      "type": "fix",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:32:15.103819+00:00",
+      "started_at": "2026-12-20T09:32:23.683937+00:00",
+      "closed_at": "2026-12-20T09:34:31.997968+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.2.j2-r1-qa",
+      "bead_id": "abd-phase-j.2.j2-r1-qa",
+      "sprint_id": "abd-phase-j.2",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:34:33.205006+00:00",
+      "started_at": "2026-12-20T09:34:38.082135+00:00",
+      "closed_at": "2026-12-20T09:40:13.498423+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.2.j2-r1-triage",
+      "bead_id": "abd-phase-j.2.j2-r1-triage",
+      "sprint_id": "abd-phase-j.2",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:40:14.533974+00:00",
+      "started_at": "2026-12-20T09:40:20.264600+00:00",
+      "closed_at": "2026-12-20T09:40:26.057641+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.end-land_stack",
+      "bead_id": "abd-phase-j.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T09:40:42.567785+00:00",
+      "started_at": "2026-12-20T09:54:49.501658+00:00",
+      "closed_at": "2026-12-20T10:26:14.861951+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.end-findings_audit",
+      "bead_id": "abd-phase-j.end-findings_audit",
+      "sprint_id": null,
+      "type": "audit",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T10:26:41.084836+00:00",
+      "started_at": "2026-12-20T10:26:44.686093+00:00",
+      "closed_at": "2026-12-20T10:26:51.982473+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.end-phase_review",
+      "bead_id": "abd-phase-j.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T10:26:41.392519+00:00",
+      "started_at": "2026-12-20T10:26:52.931659+00:00",
+      "closed_at": "2026-12-20T10:31:14.288434+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.end-fixes",
+      "bead_id": "abd-phase-j.end-fixes",
+      "sprint_id": null,
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T10:31:14.708913+00:00",
+      "started_at": "2026-12-20T10:31:23.341728+00:00",
+      "closed_at": "2026-12-20T10:31:29.952878+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.end-complete_pr",
+      "bead_id": "abd-phase-j.end-complete_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T10:31:30.937326+00:00",
+      "started_at": "2026-12-20T10:31:40.187565+00:00",
+      "closed_at": "2026-12-20T10:42:50.426301+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-j.end-phase_report",
+      "bead_id": "abd-phase-j.end-phase_report",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T10:31:30.940704+00:00",
+      "started_at": "2026-12-20T10:42:51.629945+00:00",
+      "closed_at": null,
+      "outcome": "active"
+    }
+  ],
+  "beads": {
+    "abd-phase-j": {
+      "title": "Phase j (hotfix): CODEOWNERS rows and the queues reminder cron",
+      "description": "Rand 12-20, two approved items; see docs/plans/phase-j/intent.md.",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-j"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:10:59.941Z",
+          "id": "abd-phase-j",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.1": {
+      "title": "phase-j.1: CODEOWNERS rows match tracked files",
+      "description": "Rand's F7 ruling: retarget or delete the listed dead rows. Spec: docs/plans/phase-j/design.md j-1 (integrate/phase-j).",
+      "status": "closed",
+      "close_reason": "all children closed",
+      "type": "feature",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T08:34:40Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:34:39.596Z",
+          "id": "abd-phase-j.1",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:11:01.332Z",
+          "id": "abd-phase-j.1",
+          "l": "2026-12-20T08:24:21.437Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.1.j-1-dev": {
+      "title": "j-1: dev",
+      "description": "Dev work for sprint j-1. The deliverables and acceptance criteria are on the sprint container abd-phase-j.1.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T08:14:08Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T08:14:08.203Z",
+          "id": "abd-phase-j.1.j-1-dev",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T08:11:03.189Z",
+          "id": "abd-phase-j.1.j-1-dev",
+          "l": "2026-12-20T08:14:07.039Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.1.j-1-qa": {
+      "title": "j-1: QA round 1",
+      "description": "QA round 1 of abd-phase-j.1.j-1-dev (sprint j-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T08:19:11Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:19:11.353Z",
+          "id": "abd-phase-j.1.j-1-qa",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:11:03.189Z",
+          "id": "abd-phase-j.1.j-1-qa",
+          "l": "2026-12-20T08:14:08.203Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.1.j-1-triage": {
+      "title": "j-1: triage",
+      "description": "Triage every finding filed by abd-phase-j.1.j-1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #587 @4939e301, CI 6/6. Rand's ruling applied exactly. The alignment is cosmetic, so no change. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T08:19:21Z",
+      "closed_at": "2026-12-20T08:19:31Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:19:31.357Z",
+          "id": "abd-phase-j.1.j-1-triage",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:19:20.72Z",
+          "id": "abd-phase-j.1.j-1-triage",
+          "l": "2026-12-20T08:19:20.72Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:11:03.189Z",
+          "id": "abd-phase-j.1.j-1-triage",
+          "l": "2026-12-20T08:19:11.353Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2": {
+      "title": "phase-j.2: queues reminder cron",
+      "description": "atm-bd start also registers a 15-minute cron that sends the phase lead 'run atm-bd queues --phase <x>'; stop ends it. Shared base. Spec: docs/plans/phase-j/design.md j-2 (integrate/phase-j).",
+      "status": "closed",
+      "close_reason": "j-2 done: #592 + fix #595 QA PASS @886e3b92",
+      "type": "feature",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T09:40:32Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T09:40:31.78Z",
+          "id": "abd-phase-j.2",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:11:06.319Z",
+          "id": "abd-phase-j.2",
+          "l": "2026-12-20T09:40:25.634Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2.j-2-dev": {
+      "title": "j-2: dev",
+      "description": "Dev work for sprint j-2. The deliverables and acceptance criteria are on the sprint container abd-phase-j.2.",
+      "status": "closed",
+      "close_reason": "Dev complete: PR #592 at d433eda2e7df932c37f8125e9274970e04c87b96; local tests, Ruff, Pyright and line budget pass.",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:23:40Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T09:23:39.85Z",
+          "id": "abd-phase-j.2.j-2-dev",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T09:09:37.15Z",
+          "id": "abd-phase-j.2.j-2-dev",
+          "l": "2026-12-20T09:23:19.026Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T08:11:08.033Z",
+          "id": "abd-phase-j.2.j-2-dev",
+          "l": "2026-12-20T09:08:39.032Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2.j-2-qa": {
+      "title": "j-2: QA round 1",
+      "description": "QA round 1 of abd-phase-j.2.j-2-dev (sprint j-2), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:31:45Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T09:31:45.423Z",
+          "id": "abd-phase-j.2.j-2-qa",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:11:08.033Z",
+          "id": "abd-phase-j.2.j-2-qa",
+          "l": "2026-12-20T09:23:44.759Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2.j-2-triage": {
+      "title": "j-2: triage",
+      "description": "Triage every finding filed by abd-phase-j.2.j-2-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #592 @d433eda2, CI 6/6. Notes 1 and 2 (misnamed and duplicate tests, wrong PR text) go to j2-r1, tests and text only. Note 3: the atm.py and cli.py offsets are arch-ab's direction (b). Note 4: j-1 CODEOWNERS awaits rand-lee.",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T09:31:56Z",
+      "closed_at": "2026-12-20T09:32:18Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:32:17.961Z",
+          "id": "abd-phase-j.2.j-2-triage",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:31:56.064Z",
+          "id": "abd-phase-j.2.j-2-triage",
+          "l": "2026-12-20T09:32:13.504Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:11:08.033Z",
+          "id": "abd-phase-j.2.j-2-triage",
+          "l": "2026-12-20T09:31:55.361Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2.j2-r1-fix": {
+      "title": "j-2: fix abd-phase-j.2: duplicate and misnamed reminder tests",
+      "description": "Fix finding group abd-phase-j.2 (round 1), filed by ab-quality. Findings: .\n\nRemedy: Layer on sprint/j-2-queues-reminder (cut from d433eda2). Tests and PR text only, no production change:\n1) In tests/python/test_queues_reminder.py, delete the two duplicate tests (test_cron_tick_sends_once and test_cron_tick_reports_missing_lead duplicate earlier tests in the file; keep one of each).\n2) Rename the missing-lead test so its name says it returns the PHASE_CONFIG_INVALID cron-output; it doesn't raise ValueError.\n3) Correct PR #592's body: the cap figure is 8,392, and a missing phase-lead returns a cron-output error, not ValueError.\nCI green, cap unchanged. PR against sprint/j-2-queues-reminder.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Layer on sprint/j-2-queues-reminder (cut from d433eda2). Tests and PR text only, no production change:\n1) In tests/python/test_queues_reminder.py, delete the two duplicate tests (test_cron_tick_sends_once and test_cron_tick_reports_missing_lead duplicate earlier tests in the file; keep one of each).\n2) Rename the missing-lead test so its name says it returns the PHASE_CONFIG_INVALID cron-output; it doesn't raise ValueError.\n3) Correct PR #592's body: the cap figure is 8,392, and a missing phase-lead returns a cron-output error, not ValueError.\nCI green, cap unchanged. PR against sprint/j-2-queues-reminder.",
+      "status": "closed",
+      "close_reason": "PR #595 at 886e3b9224b471691a789219a3a329f25432dfd5; tests and PR #592 description corrected.",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:fix"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:34:31Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T09:34:31.449Z",
+          "id": "abd-phase-j.2.j2-r1-fix",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T09:32:13.504Z",
+          "id": "abd-phase-j.2.j2-r1-fix",
+          "l": "2026-12-20T09:34:30.834Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2.j2-r1-qa": {
+      "title": "j-2: verify the fix of abd-phase-j.2",
+      "description": "Fix verification of abd-phase-j.2.j2-r1-fix for finding group abd-phase-j.2, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T09:40:12Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T09:40:12.082Z",
+          "id": "abd-phase-j.2.j2-r1-qa",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T09:32:13.504Z",
+          "id": "abd-phase-j.2.j2-r1-qa",
+          "l": "2026-12-20T09:34:31.449Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.2.j2-r1-triage": {
+      "title": "j-2: triage",
+      "description": "Triage every finding filed by abd-phase-j.2.j2-r1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #595 @886e3b92, CI 6/6. Tests and PR text fixed. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stack:phase-j",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T09:40:20Z",
+      "closed_at": "2026-12-20T09:40:26Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:40:25.634Z",
+          "id": "abd-phase-j.2.j2-r1-triage",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:40:19.87Z",
+          "id": "abd-phase-j.2.j2-r1-triage",
+          "l": "2026-12-20T09:40:24.991Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T09:32:13.504Z",
+          "id": "abd-phase-j.2.j2-r1-triage",
+          "l": "2026-12-20T09:40:12.082Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#596 merged to develop 1ea22527 (APPROVED a3f61d13)",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T10:42:50Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T10:42:50.221Z",
+          "id": "abd-phase-j.end-complete_pr",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-complete_pr",
+          "l": "2026-12-20T10:31:29.657Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "phase PR #596",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T10:26:30Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T10:26:30.335Z",
+          "id": "abd-phase-j.end-create_pr",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-create_pr",
+          "l": "2026-12-20T10:26:29.801Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T10:26:52Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T10:26:51.693Z",
+          "id": "abd-phase-j.end-findings_audit",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-findings_audit",
+          "l": "2026-12-20T10:26:30.335Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "close_reason": "No phase j findings: the phase review and findings audit are closed with no finding beads. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T10:31:23Z",
+      "closed_at": "2026-12-20T10:31:30Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T10:31:29.657Z",
+          "id": "abd-phase-j.end-fixes",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T10:31:23.05Z",
+          "id": "abd-phase-j.end-fixes",
+          "l": "2026-12-20T10:31:23.05Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-fixes",
+          "l": "2026-12-20T10:31:14.03Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#595 merged into integrate/phase-j a3f61d13 (APPROVED 886e3b92)",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T10:26:15Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T10:26:14.7Z",
+          "id": "abd-phase-j.end-land_stack",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-land_stack",
+          "l": "2026-12-20T09:54:43.938Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-phase_report",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T10:31:14Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T10:31:14.03Z",
+          "id": "abd-phase-j.end-phase_review",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T08:11:11.289Z",
+          "id": "abd-phase-j.end-phase_review",
+          "l": "2026-12-20T10:26:51.693Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-j.stack": {
+      "title": "phase-j stack",
+      "description": "Stack ledger for phase j",
+      "status": "closed",
+      "close_reason": "landed via #595",
+      "type": "task",
+      "labels": [
+        "phase-j",
+        "stage:stack"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-20T08:12:50Z",
+      "closed_at": "2026-12-20T10:26:15Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T10:26:15.356Z",
+          "id": "abd-phase-j.stack",
+          "l": "2026-12-20T10:42:51.448Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T08:12:51.831Z",
+          "id": "abd-phase-j.stack",
+          "l": "2026-12-20T10:26:14.7Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T08:12:50.53Z",
+          "id": "abd-phase-j.stack",
+          "l": "2026-12-20T09:33:52.583Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-20T08:20:52.608Z",
+          "id": "abd-phase-j.stack",
+          "l": "2026-12-20T08:48:58.424Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T08:11:00.407Z",
+          "id": "abd-phase-j.stack",
+          "l": "2026-12-20T08:11:12.65Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-j.end-create_pr",
+      "task_id": "abd-phase-j.end-create_pr",
+      "detail": "bead is closed without a task close"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [],
+    "ratio": {
+      "findings": 0,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 0,
+      "per_fix": "not recorded"
+    }
+  },
+  "deferred": []
+}
