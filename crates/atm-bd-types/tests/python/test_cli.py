@@ -354,7 +354,6 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
     )
 
 
-@pytest.mark.records("REQ-ABD-0036")
 def test_verify_reports_command_neutral_invalid_phase_remedy(tmp_path, capsys):
     path = tmp_path / ".atm-bd/phase-sample.toml"
     path.parent.mkdir()
