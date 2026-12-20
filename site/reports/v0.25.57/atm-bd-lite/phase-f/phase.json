@@ -1,0 +1,783 @@
+{
+  "phase": "f",
+  "team": "atm-bd",
+  "root": "abd-phase-f",
+  "generated_at": "2026-12-20T01:17:21.616743Z",
+  "sprints": [
+    {
+      "id": "abd-phase-f.1",
+      "title": "phase-f.1: queues is a profile method with the copied command as core default",
+      "description": "## Deliverables\n\n1. **Profile method.** `queues(self, ctx: PhaseContext) -> int` is a profile method like `console`.\n   - It returns the exit status.\n   - It reads its options from `ctx.argv`.\n   - It uses `ctx.main_repo` as the primary checkout (ADR-ABD-0001).\n2. **Core default.** `CoreProfile.queues` is the copied command, moved unchanged from `cli.py`.\n   - The import of `atm_bd.orchestration.queues` moves here.\n   - So does the parser: `--phase` or `--root`, `--all`, `--stack`, `--json`, `--min-age`, `--state-file`.\n   - It parses `[\"--phase\", ctx.config.phase, *ctx.argv]` and returns `baseline.main(args, repo_root=ctx.main_repo)`.\n   - `atm_bd/orchestration/` is not touched, so ADR-ABD-0011's copy and its three divergences stand.\n3. **Dispatch.** `cli.py` gets `def queues(phase_name, *, cwd=None, argv=()) -> int`, shaped exactly like `console()`: `loaded = _load(phase_name, cwd, argv)`, then `return int(loaded.profile.queues(loaded.context))`. The `queues` branch in `main` calls it with `rest`.\n4. **Protocol and trait.** Add `queues` beside `console`:\n   - the Python protocol: `atm_bd_types/__init__.py`, `stubs/atm_bd_types.pyi`, the generated stub in `src/python/stub.rs`;\n   - the Rust trait (`plugin.rs`): `fn queues(&self, _ctx: &PhaseContext) -> i32 { 0 }`, documented as \"`atm-bd queues --phase <x>`: the exit status. The Python core default is the copied queues report (ADR-ABD-0011).\"\n5. **Tests.**\n   - `test_cli.py`: `StubProfile` gains `queues`, and the dispatch table gets the `queues` row.\n   - A new test: a profile subclass whose `queues` returns a sentinel value is the one called.\n   - A new test: with `CoreProfile`, `atm-bd queues --phase <x>` calls `baseline.main` with `repo_root == ctx.main_repo` and the parsed options.\n   - Each new test carries `@pytest.mark.records(\"REQ-ABD-0036\", \"ADR-ABD-0011\")`.\n   - `test_orchestration_queues.py` is unchanged.\n\nNot changed:\n- the queues output;\n- `atm_bd/orchestration/`;\n- the folder name, which ADR-ABD-0011 fixes;\n- `--root`, which stays unreachable from the CLI as it is today.\n\n\nRecords are already amended on integrate/phase-f (4d1b0fa7): ADR-ABD-0011 1.1.0, REQ-ABD-0036 0.2.0, ADR-ABD-0001 0.1.6. Also update the cli.py:2 comment to match REQ-ABD-0036 (no 'eight'). Base: merge origin/integrate/phase-f (already cut at 76eb9db6). Set ci.yml --budget to the measured count.\n",
+      "status": "closed",
+      "created_at": "2026-12-19T23:13:10Z",
+      "closed_at": "2026-12-20T01:14:31Z",
+      "children": [
+        "abd-phase-f.1.f-1-dev",
+        "abd-phase-f.1.f-1-qa",
+        "abd-phase-f.1.f-1-triage",
+        "abd-phase-f.1.f1-r1-fix",
+        "abd-phase-f.1.f1-r1-qa",
+        "abd-phase-f.1.f1-r1-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-phase-f.1.f-1-dev",
+      "bead_id": "abd-phase-f.1.f-1-dev",
+      "sprint_id": "abd-phase-f.1",
+      "type": "dev",
+      "agent": "ledger",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-19T23:45:18.702225+00:00",
+      "started_at": "2026-12-19T23:15:49.182511+00:00",
+      "closed_at": "2026-12-19T23:47:06.650750+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.1.f-1-qa",
+      "bead_id": "abd-phase-f.1.f-1-qa",
+      "sprint_id": "abd-phase-f.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-19T23:47:07.571029+00:00",
+      "started_at": "2026-12-19T23:47:11.329871+00:00",
+      "closed_at": "2026-12-19T23:53:14.808962+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.1.f-1-triage",
+      "bead_id": "abd-phase-f.1.f-1-triage",
+      "sprint_id": "abd-phase-f.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-19T23:53:15.909124+00:00",
+      "started_at": "2026-12-19T23:53:21.534901+00:00",
+      "closed_at": "2026-12-19T23:53:31.247942+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.end-land_stack",
+      "bead_id": "abd-phase-f.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:25:26.662432+00:00",
+      "started_at": "2026-12-20T00:27:37.547793+00:00",
+      "closed_at": "2026-12-20T00:43:17.269661+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.end-create_pr",
+      "bead_id": "abd-phase-f.end-create_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:43:26.888093+00:00",
+      "started_at": "2026-12-20T00:43:31.281464+00:00",
+      "closed_at": "2026-12-20T00:44:18.715317+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.end-findings_audit",
+      "bead_id": "abd-phase-f.end-findings_audit",
+      "sprint_id": null,
+      "type": "audit",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:44:26.994405+00:00",
+      "started_at": "2026-12-20T00:44:30.948888+00:00",
+      "closed_at": "2026-12-20T00:44:48.243757+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.end-phase_review",
+      "bead_id": "abd-phase-f.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:44:27.303042+00:00",
+      "started_at": "2026-12-20T00:44:53.753796+00:00",
+      "closed_at": "2026-12-20T00:50:39.769720+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.end-fixes",
+      "bead_id": "abd-phase-f.end-fixes",
+      "sprint_id": null,
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:50:40.753587+00:00",
+      "started_at": "2026-12-20T00:50:46.993473+00:00",
+      "closed_at": "2026-12-20T00:51:28.192102+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.1.f1-r1-fix",
+      "bead_id": "abd-phase-f.1.f1-r1-fix",
+      "sprint_id": "abd-phase-f.1",
+      "type": "fix",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:51:26.619273+00:00",
+      "started_at": "2026-12-20T00:51:40.544836+00:00",
+      "closed_at": "2026-12-20T00:54:33.016501+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.end-complete_pr",
+      "bead_id": "abd-phase-f.end-complete_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:51:29.154098+00:00",
+      "started_at": "2026-12-20T00:56:36.115369+00:00",
+      "closed_at": null,
+      "outcome": "active"
+    },
+    {
+      "task_id": "abd-phase-f.end-phase_report",
+      "bead_id": "abd-phase-f.end-phase_report",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:51:29.157911+00:00",
+      "started_at": "2026-12-20T01:17:12Z",
+      "closed_at": null,
+      "outcome": "assigned"
+    },
+    {
+      "task_id": "abd-phase-f.1.f1-r1-qa",
+      "bead_id": "abd-phase-f.1.f1-r1-qa",
+      "sprint_id": "abd-phase-f.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T00:54:33.930333+00:00",
+      "started_at": "2026-12-20T00:54:37.341080+00:00",
+      "closed_at": "2026-12-20T01:00:00.867799+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-f.1.f1-r1-triage",
+      "bead_id": "abd-phase-f.1.f1-r1-triage",
+      "sprint_id": "abd-phase-f.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T01:00:01.801192+00:00",
+      "started_at": "2026-12-20T01:00:11.032750+00:00",
+      "closed_at": "2026-12-20T01:00:17.192022+00:00",
+      "outcome": "completed"
+    }
+  ],
+  "beads": {
+    "abd-phase-f": {
+      "title": "Phase f: atm-bd queues dispatches through the profile",
+      "description": "## Request (Rand Lee, 19 Dec 2026, verbatim)\n\n- \"queues is atm-bd default impelementation of 'atm-bd queues' subcommand which other profiles can override. just like 'atm-bd console' which only atm-bd-orchestration supplies\"\n- \"if there are any descrepencies in records or source, it is a problem that needs to be fixed\"\n- \"no, I want it in a hotfix that we can deliver in < 15 minutes.\"\n\nIntent and design: docs/plans/phase-f/{intent,design}.md on integrate/phase-f (records at 4d1b0fa7).\n",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-f",
+        "scope:epic"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:13:03.38Z",
+          "id": "abd-phase-f",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.1": {
+      "title": "phase-f.1: queues is a profile method with the copied command as core default",
+      "description": "## Deliverables\n\n1. **Profile method.** `queues(self, ctx: PhaseContext) -> int` is a profile method like `console`.\n   - It returns the exit status.\n   - It reads its options from `ctx.argv`.\n   - It uses `ctx.main_repo` as the primary checkout (ADR-ABD-0001).\n2. **Core default.** `CoreProfile.queues` is the copied command, moved unchanged from `cli.py`.\n   - The import of `atm_bd.orchestration.queues` moves here.\n   - So does the parser: `--phase` or `--root`, `--all`, `--stack`, `--json`, `--min-age`, `--state-file`.\n   - It parses `[\"--phase\", ctx.config.phase, *ctx.argv]` and returns `baseline.main(args, repo_root=ctx.main_repo)`.\n   - `atm_bd/orchestration/` is not touched, so ADR-ABD-0011's copy and its three divergences stand.\n3. **Dispatch.** `cli.py` gets `def queues(phase_name, *, cwd=None, argv=()) -> int`, shaped exactly like `console()`: `loaded = _load(phase_name, cwd, argv)`, then `return int(loaded.profile.queues(loaded.context))`. The `queues` branch in `main` calls it with `rest`.\n4. **Protocol and trait.** Add `queues` beside `console`:\n   - the Python protocol: `atm_bd_types/__init__.py`, `stubs/atm_bd_types.pyi`, the generated stub in `src/python/stub.rs`;\n   - the Rust trait (`plugin.rs`): `fn queues(&self, _ctx: &PhaseContext) -> i32 { 0 }`, documented as \"`atm-bd queues --phase <x>`: the exit status. The Python core default is the copied queues report (ADR-ABD-0011).\"\n5. **Tests.**\n   - `test_cli.py`: `StubProfile` gains `queues`, and the dispatch table gets the `queues` row.\n   - A new test: a profile subclass whose `queues` returns a sentinel value is the one called.\n   - A new test: with `CoreProfile`, `atm-bd queues --phase <x>` calls `baseline.main` with `repo_root == ctx.main_repo` and the parsed options.\n   - Each new test carries `@pytest.mark.records(\"REQ-ABD-0036\", \"ADR-ABD-0011\")`.\n   - `test_orchestration_queues.py` is unchanged.\n\nNot changed:\n- the queues output;\n- `atm_bd/orchestration/`;\n- the folder name, which ADR-ABD-0011 fixes;\n- `--root`, which stays unreachable from the CLI as it is today.\n\n\nRecords are already amended on integrate/phase-f (4d1b0fa7): ADR-ABD-0011 1.1.0, REQ-ABD-0036 0.2.0, ADR-ABD-0001 0.1.6. Also update the cli.py:2 comment to match REQ-ABD-0036 (no 'eight'). Base: merge origin/integrate/phase-f (already cut at 76eb9db6). Set ci.yml --budget to the measured count.\n",
+      "status": "closed",
+      "close_reason": "all children closed",
+      "type": "feature",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T01:14:31Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T00:24:52.25Z",
+          "id": "abd-phase-f.1",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:13:09.688Z",
+          "id": "abd-phase-f.1",
+          "l": "2026-12-20T01:12:26.999Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.1.f-1-dev": {
+      "title": "f-1: dev",
+      "description": "Dev work for sprint f-1. The deliverables and acceptance criteria are on the sprint container abd-phase-f.1.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:dev"
+      ],
+      "claimed_by": "ledger",
+      "started_at": "2026-12-19T23:15:49Z",
+      "closed_at": "2026-12-19T23:47:06Z",
+      "history": [
+        {
+          "assignee": "ledger",
+          "f": "2026-12-19T23:47:06.273Z",
+          "id": "abd-phase-f.1.f-1-dev",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-19T23:13:30.817Z",
+          "id": "abd-phase-f.1.f-1-dev",
+          "l": "2026-12-19T23:47:05.603Z",
+          "status": "open"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-19T23:25:47.64Z",
+          "id": "abd-phase-f.1.f-1-dev",
+          "l": "2026-12-19T23:36:06.096Z",
+          "status": "open"
+        },
+        {
+          "assignee": "ledger",
+          "f": "2026-12-19T23:15:48.962Z",
+          "id": "abd-phase-f.1.f-1-dev",
+          "l": "2026-12-19T23:20:14.364Z",
+          "status": "in_progress"
+        }
+      ]
+    },
+    "abd-phase-f.1.f-1-qa": {
+      "title": "f-1: QA round 1",
+      "description": "QA round 1 of abd-phase-f.1.f-1-dev (sprint f-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-19T23:53:12Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:53:11.95Z",
+          "id": "abd-phase-f.1.f-1-qa",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:13:30.817Z",
+          "id": "abd-phase-f.1.f-1-qa",
+          "l": "2026-12-19T23:47:06.273Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.1.f-1-triage": {
+      "title": "f-1: triage",
+      "description": "Triage every finding filed by abd-phase-f.1.f-1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS on #562 @5080ec68, CI 6/6 green, no findings, fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-19T23:53:21Z",
+      "closed_at": "2026-12-19T23:53:31Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:53:30.878Z",
+          "id": "abd-phase-f.1.f-1-triage",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:53:21.147Z",
+          "id": "abd-phase-f.1.f-1-triage",
+          "l": "2026-12-19T23:53:21.147Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:13:30.817Z",
+          "id": "abd-phase-f.1.f-1-triage",
+          "l": "2026-12-19T23:53:11.95Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.1.f1-r1-fix": {
+      "title": "f-1: fix abd-phase-f.2: verify remedy names start",
+      "description": "Fix finding group abd-phase-f.2 (round 1), filed by ab-quality. Findings: abd-phase-f.2.\n\nRemedy: Cut from 5080ec68 (PR #562 head). The PHASE_CONFIG_INVALID remedy is shared by every command that loads the phase file (cli.py renders it with Hook.START for verify, plan-export and the rest), so it must not name start. hook.rs:239: change 'Fix it, then run atm-bd start again.' to 'Fix it, then run the command again.' Update the asserting strings at phase_config.rs:293 and test_cli.py:350. Add one test: atm-bd verify on an invalid phase file refuses with PHASE_CONFIG_INVALID and that remedy (refusal = error id + remedy). Change nothing else. Cap = measured, expected +0 Python. PR against sprint/f-1-queues-profile.\n\nCommit the fix on the sprint's stack, then close this bead. The filing reviewer's verification follows.\n\n## Deliverables\n1. Cut from 5080ec68 (PR #562 head). The PHASE_CONFIG_INVALID remedy is shared by every command that loads the phase file (cli.py renders it with Hook.START for verify, plan-export and the rest), so it must not name start. hook.rs:239: change 'Fix it, then run atm-bd start again.' to 'Fix it, then run the command again.' Update the asserting strings at phase_config.rs:293 and test_cli.py:350. Add one test: atm-bd verify on an invalid phase file refuses with PHASE_CONFIG_INVALID and that remedy (refusal = error id + remedy). Change nothing else. Cap = measured, expected +0 Python. PR against sprint/f-1-queues-profile.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:fix"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:54:33Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T00:54:32.769Z",
+          "id": "abd-phase-f.1.f1-r1-fix",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T00:51:14.477Z",
+          "id": "abd-phase-f.1.f1-r1-fix",
+          "l": "2026-12-20T00:54:32.237Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.1.f1-r1-qa": {
+      "title": "f-1: verify the fix of abd-phase-f.2",
+      "description": "Fix verification of abd-phase-f.1.f1-r1-fix for finding group abd-phase-f.2, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:59:59Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:59:59.328Z",
+          "id": "abd-phase-f.1.f1-r1-qa",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:51:14.477Z",
+          "id": "abd-phase-f.1.f1-r1-qa",
+          "l": "2026-12-20T00:54:32.769Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.1.f1-r1-triage": {
+      "title": "f-1: triage",
+      "description": "Triage every finding filed by abd-phase-f.1.f1-r1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS on #572 @8d02cb63, CI 6/6 green, fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stack:phase-f",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T01:00:11Z",
+      "closed_at": "2026-12-20T01:00:17Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:00:16.911Z",
+          "id": "abd-phase-f.1.f1-r1-triage",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T01:00:10.783Z",
+          "id": "abd-phase-f.1.f1-r1-triage",
+          "l": "2026-12-20T01:00:10.783Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:51:14.477Z",
+          "id": "abd-phase-f.1.f1-r1-triage",
+          "l": "2026-12-20T01:00:03.832Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.2": {
+      "title": "verify's PHASE_CONFIG_INVALID remedy says 'run atm-bd start again'",
+      "description": "Found in the phase e findings audit (ab-quality, msg 01MA8CR060GP09HE1RZKCT240X, item e-2). atm-bd verify reports PHASE_CONFIG_INVALID with the start remedy 'Fix it, then run atm-bd start again.' (hook.rs:239 row keyed (Start, PhaseConfigInvalid)). Under verify the remedy must name verify (REQ-ABD refusal-with-remedy rule). Fix: the verify path renders 'Fix it, then run atm-bd verify --phase <x> again.'; test asserts code and remedy.",
+      "status": "closed",
+      "close_reason": "fix abd-phase-f.1.f1-r1-fix: command-neutral remedy text plus a verify test",
+      "type": "bug",
+      "labels": [
+        "phase-f",
+        "stage:finding"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T00:51:27Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T00:51:27.479Z",
+          "id": "abd-phase-f.2",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T00:14:28.55Z",
+          "id": "abd-phase-f.2",
+          "l": "2026-12-20T00:51:14.477Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-complete_pr",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "phase PR #570",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:44:18Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T00:44:18.284Z",
+          "id": "abd-phase-f.end-create_pr",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-create_pr",
+          "l": "2026-12-20T00:44:16.822Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:44:48Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:44:48Z",
+          "id": "abd-phase-f.end-findings_audit",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-findings_audit",
+          "l": "2026-12-20T00:44:18.284Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "close_reason": "One minor finding (abd-phase-f.2): fix layer f1-r1 (tally) on #562 makes the PHASE_CONFIG_INVALID remedy command-neutral and adds a verify test.",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T00:50:47Z",
+      "closed_at": "2026-12-20T00:51:28Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:51:27.957Z",
+          "id": "abd-phase-f.end-fixes",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T00:50:46.766Z",
+          "id": "abd-phase-f.end-fixes",
+          "l": "2026-12-20T00:51:27.479Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-fixes",
+          "l": "2026-12-20T00:50:39.519Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#562 merged into integrate/phase-f at fac89a4e (APPROVED 5080ec68)",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:43:17Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T00:43:17.027Z",
+          "id": "abd-phase-f.end-land_stack",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-land_stack",
+          "l": "2026-12-20T00:41:23.13Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "in_progress",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": "2026-12-20T01:17:12Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T01:17:12.381Z",
+          "id": "abd-phase-f.end-phase_report",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-phase_report",
+          "l": "2026-12-20T01:16:53.944Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T00:50:39Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T00:50:39.519Z",
+          "id": "abd-phase-f.end-phase_review",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-19T23:14:41.42Z",
+          "id": "abd-phase-f.end-phase_review",
+          "l": "2026-12-20T00:49:32.903Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-f.stack": {
+      "title": "phase-f stack",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-f",
+        "stage:stack"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-20T00:54:10Z",
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T00:54:11.903Z",
+          "id": "abd-phase-f.stack",
+          "l": "2026-12-20T01:17:12.381Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T00:54:09.545Z",
+          "id": "abd-phase-f.stack",
+          "l": "2026-12-20T00:54:09.545Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-19T23:13:11.01Z",
+          "id": "abd-phase-f.stack",
+          "l": "2026-12-20T00:54:00.87Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "finding-closed-no-triage-reason",
+      "bead_id": "abd-phase-f.2",
+      "task_id": "",
+      "detail": "no triage_reason; fix abd-phase-f.1.f1-r1-fix: command-neutral remedy text plus a verify test"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [
+      {
+        "id": "phase-end",
+        "triage": [
+          {
+            "finding": "abd-phase-f.2",
+            "call": "not recorded",
+            "fix_bead": "abd-phase-f.1.f1-r1-fix:",
+            "reason": "fix abd-phase-f.1.f1-r1-fix: command-neutral remedy text plus a verify test",
+            "decided_by": "not recorded"
+          }
+        ],
+        "ratio": {
+          "findings": 1,
+          "triaged": 0,
+          "fix_calls": 0,
+          "fix_beads": 1,
+          "per_fix": 1.0
+        }
+      }
+    ],
+    "ratio": {
+      "findings": 1,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 1,
+      "per_fix": 1.0
+    }
+  },
+  "deferred": []
+}

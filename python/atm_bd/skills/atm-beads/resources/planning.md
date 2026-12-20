@@ -42,8 +42,9 @@ edit them as planning proceeds. The selected profile owns the execution graph.
    `--labels phase-<x>,stage:<container-stage>`, a description, acceptance
    criteria, and the sprint metadata described below. For each new stack or
    container, add its parent edge with `bd dep add <child> <root> --type
-   parent-child`; do not combine `--id` and `--parent` on `bd create`. For a hard
-   dependency, run `bd dep add <dependent-container> <predecessor-container>`.
+   parent-child`; do not combine `--id` and `--parent` on `bd create`. Each
+   `must_follow` becomes a `blocks` dependency from the dependent dev bead to
+   the predecessor's dev bead when the profile's pour hook attaches them.
    Check that each ID is unused before creating it; inspect an existing root
    rather than overwriting it. Preserve the phase file's existing settings.
 3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; the profile's
@@ -141,8 +142,8 @@ Branch and id naming follows the repository's "Plan Naming" in its QA policy
 - `layer` is the plan's intent. Layers really stack in the
   order they complete, and the lead records the actual `layer` when it links
   each one; `pr_target` stays the planned lower bound after the cut.
-- Sprints that can run at once must have disjoint `owned_paths`. Sprints that
-  share a path must be ordered through the profile's execution graph.
+- Relations follow the [plan guidelines](atm-beads-plan-guidelines.md#ownership-and-dependency-relations):
+  `parallel_safe` by default, `must_follow` only for a consumed named artifact.
 
 The stack table is a query, not a document:
 

@@ -290,7 +290,7 @@ mod tests {
             assert_eq!(refusal.id, ErrorId::PhaseConfigInvalid);
             let message = refusal.message(Some(Hook::Start));
             assert!(message.contains("integration_branch"));
-            assert!(message.contains("Fix it, then run atm-bd start again"));
+            assert!(message.contains("Fix it, then run the command again"));
             assert_eq!(
                 PhaseConfig::parse_legacy(input.clone()).unwrap_err().id,
                 ErrorId::PhaseConfigInvalid
@@ -327,7 +327,7 @@ mod tests {
             assert!(message.starts_with("PHASE_CONFIG_INVALID:"));
             assert!(message.contains("Invalid phase config"));
             assert!(message.contains("team") || message.contains("phase-lead"));
-            assert!(message.contains("atm-bd start"));
+            assert!(message.contains("again"));
         }
     }
 
