@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase g report — atm-bd</title>
+<link rel="stylesheet" href="../../../assets/phase-report.css">
+<style>body.lin.z-1d .grid{--k:var(--kl-1d)}body.cmp.z-1d .grid{--k:var(--kc-1d)}body.lin.z-6h .grid{--k:var(--kl-6h)}body.cmp.z-6h .grid{--k:var(--kc-6h)}body.lin.z-1h .grid{--k:var(--kl-1h)}body.cmp.z-1h .grid{--k:var(--kc-1h)}.blk.c-phase-lead .ag.g-phase-lead{display:none}.blk.c-phase-lead .gh.g-phase-lead.lc::before{content:"▸"}.blk.c-phase-lead .gh.g-phase-lead .hid{display:inline}.blk.c-architect .ag.g-architect{display:none}.blk.c-architect .gh.g-architect.lc::before{content:"▸"}.blk.c-architect .gh.g-architect .hid{display:inline}.blk.c-dev .ag.g-dev{display:none}.blk.c-dev .gh.g-dev.lc::before{content:"▸"}.blk.c-dev .gh.g-dev .hid{display:inline}.blk.c-qa .ag.g-qa{display:none}.blk.c-qa .gh.g-qa.lc::before{content:"▸"}.blk.c-qa .gh.g-qa .hid{display:inline}.blk.c-sanity .ag.g-sanity{display:none}.blk.c-sanity .gh.g-sanity.lc::before{content:"▸"}.blk.c-sanity .gh.g-sanity .hid{display:inline}.blk.c-other .ag.g-other{display:none}.blk.c-other .gh.g-other.lc::before{content:"▸"}.blk.c-other .gh.g-other .hid{display:inline}body.lin.z-fit .l-fit-d{display:block}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-d{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-d{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-d{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-d{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-d{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-d{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-d{display:block}body.cmp.z-1h .c-1h-p{display:block}@media (max-width:720px){body.lin.z-fit .l-fit-d{display:none}body.lin.z-1d .l-1d-d{display:none}body.lin.z-6h .l-6h-d{display:none}body.lin.z-1h .l-1h-d{display:none}body.cmp.z-fit .c-fit-d{display:none}body.cmp.z-1d .c-1d-d{display:none}body.cmp.z-6h .c-6h-d{display:none}body.cmp.z-1h .c-1h-d{display:none}body.lin.z-fit .l-fit-p{display:block}body.lin.z-1d .l-1d-p{display:block}body.lin.z-6h .l-6h-p{display:block}body.lin.z-1h .l-1h-p{display:block}body.cmp.z-fit .c-fit-p{display:block}body.cmp.z-1d .c-1d-p{display:block}body.cmp.z-6h .c-6h-p{display:block}body.cmp.z-1h .c-1h-p{display:block}.sov .s-fit-d{display:none}.sov .s-fit-p{display:block}
+}.t-dev{--c:var(--t-dev)}body.h-dev .bar.t-dev,body.h-dev .seg-i.t-dev{visibility:hidden}.t-fix{--c:var(--t-fix)}body.h-fix .bar.t-fix,body.h-fix .seg-i.t-fix{visibility:hidden}.t-review{--c:var(--t-review)}body.h-review .bar.t-review,body.h-review .seg-i.t-review{visibility:hidden}.t-qa{--c:var(--t-qa)}body.h-qa .bar.t-qa,body.h-qa .seg-i.t-qa{visibility:hidden}.t-land{--c:var(--t-land)}body.h-land .bar.t-land,body.h-land .seg-i.t-land{visibility:hidden}.t-other{--c:var(--t-other)}body.h-other .bar.t-other,body.h-other .seg-i.t-other{visibility:hidden}</style>
+</head>
+<body class="v-summary z-fit cmp">
+<div class="wrap">
+<header class="top">
+  <div>
+    <div class="crumb">Phase report · atm-bd</div>
+    <h1>Phase g</h1>
+    <div class="meta"><span>Root <b class="mono">abd-phase-g</b></span><span>Generated <b>Sat Dec 19 19:24</b></span><span>Times in <b>America/Los_Angeles</b> (PST, UTC−08:00)</span></div>
+  </div>
+  <nav class="tabs"><a href="#summary" data-v="summary">Summary</a><a href="#all" data-v="all">Sprint Gantts</a></nav>
+</header>
+<section id="summary" class="view">
+  <div class="kpis"><div class="kpi "><div class="n">5</div><div class="l">sprints</div></div><div class="kpi "><div class="n">0</div><div class="l">sprints open</div></div><div class="kpi "><div class="n">31</div><div class="l">tasks</div></div><div class="kpi "><div class="n">8</div><div class="l">QA rounds</div></div><div class="kpi "><div class="n">3h 20m</div><div class="l">elapsed</div></div><div class="kpi bad"><div class="n">2</div><div class="l">task beads not closed</div></div><div class="kpi bad"><div class="n">18</div><div class="l">discrepancies</div></div><div class="kpi "><div class="n">0</div><div class="l">warnings</div></div></div>
+  <div class="sumhead">
+    <h2>Sprints</h2><span class="sub" style="color:var(--ink);font-size:14px">3h 20m · one row per sprint, first assign → close · click a row for its Gantt</span>
+    <span style="margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mute)">
+      <label>Sort <select data-sort><option value="order">sprint order</option><option value="rounds">most rounds</option><option value="elapsed">longest</option><option value="disc">most flags</option><option value="tasks">most tasks</option></select></label>
+      <button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button>
+    </span>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--accent-bg);outline:1px solid #c9cbf6;outline-offset:-1px"></i>sprint span</span><span>strip inside = tasks by type</span><span><i class="sw" style="background:var(--t-dev)"></i>dev</span><span><i class="sw" style="background:var(--t-fix)"></i>fix</span><span><i class="sw" style="background:var(--t-review)"></i>review</span><span><i class="sw" style="background:var(--t-qa)"></i>qa</span><span><i class="sw" style="background:var(--t-land)"></i>land</span><span><i class="sw" style="background:var(--t-other)"></i>other</span><span><i class="sw flg"></i>has discrepancies</span><span style="color:var(--amber)">▼ warning</span></div>
+  <section class="panel" style="overflow:hidden">
+    <div class="sumbox">
+      <div class="sr ax"><div class="lc">Sprint</div><div class="tc"></div><div class="st"><span>rounds</span><span>tasks</span><span>elapsed</span><span>flags</span></div></div>
+      <a class="sr row flag" href="#s/abd-phase-g_1" style="color:inherit;text-decoration:none;--o-order:1;--o-rounds:1;--o-elapsed:2;--o-disc:2;--o-tasks:1">
+        <div class="lc"><span class="k">abd-phase-g.1 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">phase-g.1: root move: python/, tests/, stubs/, pyproject at root</span><span class="m">2 rounds · 6 tasks · 49m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:1.454%;width:23.684%" data-card data-id="abd-phase-g.1" data-st="closed" data-ti="phase-g.1: root move: python/, tests/, stubs/, pyproject at root" data-de="Move the Python package, tests, stubs and pyproject from crates/atm-bd-types to the repo root, with path-only edits. No behaviour change.
+
+Full spec: docs/plans/phase-g/design.md, section g-1 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate." data-m="First assign	Sat Dec 19 16:04
+Closed	Sat Dec 19 16:53
+Elapsed	49m
+Active	0.8 h
+Rounds	2
+Tasks	6
+Mix	dev 1 · fix 1 · qa 2 · other 2
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">2 rounds · 49m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:57.924%"></i><i class="seg-i t-qa" style="left:57.955%;width:16.897%"></i><i class="seg-i t-other" style="left:74.883%;width:1.501%"></i><i class="seg-i t-fix" style="left:76.419%;width:16.395%"></i><i class="seg-i t-qa" style="left:92.844%;width:3.048%"></i><i class="seg-i t-other" style="left:95.925%;width:1.118%"></i></span></div></div>
+        <div class="st"><b>2</b><span>6</span><span>49m</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-phase-g_2" style="color:inherit;text-decoration:none;--o-order:2;--o-rounds:4;--o-elapsed:3;--o-disc:4;--o-tasks:4">
+        <div class="lc"><span class="k">abd-phase-g.2 <span class="pill closed">closed</span></span><span class="t">phase-g.2: lite wheel content into python/atm_bd_lite/assets; build.rs removed</span><span class="m">1 round · 3 tasks · 26m</span></div>
+        <div class="tc"><div class="sbar" style="left:25.191%;width:12.546%" data-card data-id="abd-phase-g.2" data-st="closed" data-ti="phase-g.2: lite wheel content into python/atm_bd_lite/assets; build.rs removed" data-de="Move the lite profile&#x27;s wheel content into python/atm_bd_lite/assets in exactly the wheel layout. Track assets/profile.toml, delete build.rs and lite-source, and have prerelease_tag bump assets/profile.toml. The lite tests and .d2 stay in plugins/atm-bd-lite.
+
+Full spec: docs/plans/phase-g/design.md, section g-2 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate." data-m="First assign	Sat Dec 19 16:53
+Closed	Sat Dec 19 17:19
+Elapsed	26m
+Active	0.4 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	0" data-fl="">
+          <span class="cap">1 round · 26m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:85.998%"></i><i class="seg-i t-qa" style="left:86.059%;width:11.956%"></i><i class="seg-i t-other" style="left:98.076%;width:0.872%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>26m</span><span class="z">—</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-phase-g_3" style="color:inherit;text-decoration:none;--o-order:3;--o-rounds:2;--o-elapsed:1;--o-disc:1;--o-tasks:2">
+        <div class="lc"><span class="k">abd-phase-g.3 <span class="pill closed">closed</span><span class="pill bad">⚠ 3</span></span><span class="t">phase-g.3: regroup unpinned core modules: compiler/, plan/, reports/</span><span class="m">2 rounds · 6 tasks · 1h 12m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:36.293%;width:34.713%" data-card data-id="abd-phase-g.3" data-st="closed" data-ti="phase-g.3: regroup unpinned core modules: compiler/, plan/, reports/" data-de="Move transaction_compiler, hook_check, hook_contract and compiler_templates into atm_bd/compiler/; plan_checks and plan_graph into atm_bd/plan/; site_build and release_reports into atm_bd/reports/. Pinned names stay (design: Pinned names).
+
+Full spec: docs/plans/phase-g/design.md, section g-3 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate." data-m="First assign	Sat Dec 19 17:16
+Closed	Sat Dec 19 18:27
+Elapsed	1h 12m
+Active	0.3 h
+Rounds	2
+Tasks	6
+Mix	dev 1 · fix 1 · qa 2 · other 2
+Discrepancies	3" data-fl="3 discrepancies">
+          <span class="cap">2 rounds · 1h 12m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:8.92%"></i><i class="seg-i t-qa" style="left:8.942%;width:6.548%"></i><i class="seg-i t-other" style="left:15.494%;width:0.307%"></i><i class="seg-i t-fix" style="left:89.473%;width:7.889%"></i><i class="seg-i t-qa" style="left:97.386%;width:2.272%"></i><i class="seg-i t-other" style="left:99.684%;width:0.316%"></i></span></div></div>
+        <div class="st"><b>2</b><span>6</span><span>1h 12m</span><span class="bad">⚠ 3</span></div>
+      </a>
+      <a class="sr row flag" href="#s/abd-phase-g_4" style="color:inherit;text-decoration:none;--o-order:4;--o-rounds:5;--o-elapsed:5;--o-disc:3;--o-tasks:5">
+        <div class="lc"><span class="k">abd-phase-g.4 <span class="pill closed">closed</span><span class="pill bad">⚠ 1</span></span><span class="t">phase-g.4: record and doc path text</span><span class="m">1 round · 3 tasks · 18m</span></div>
+        <div class="tc"><div class="sbar flag" style="left:39.663%;width:8.881%" data-card data-id="abd-phase-g.4" data-st="closed" data-ti="phase-g.4: record and doc path text" data-de="Path text only, in the docs and records that cite the moved paths. Historical plans, .sc/ and site/ are untouched.
+
+Full spec: docs/plans/phase-g/design.md, section g-4 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate." data-m="First assign	Sat Dec 19 17:23
+Closed	Sat Dec 19 17:41
+Elapsed	18m
+Active	0.3 h
+Rounds	1
+Tasks	3
+Mix	dev 1 · qa 1 · other 1
+Discrepancies	1" data-fl="1 discrepancies">
+          <span class="cap">1 round · 18m</span><span class="segs"><i class="seg-i t-dev" style="left:0.0%;width:57.964%"></i><i class="seg-i t-qa" style="left:58.045%;width:36.382%"></i><i class="seg-i t-other" style="left:94.517%;width:2.359%"></i></span></div></div>
+        <div class="st"><b>1</b><span>3</span><span>18m</span><span class="bad">⚠ 1</span></div>
+      </a>
+      <a class="sr row" href="#s/abd-phase-g_end-fixes" style="color:inherit;text-decoration:none;--o-order:5;--o-rounds:3;--o-elapsed:4;--o-disc:5;--o-tasks:3">
+        <div class="lc"><span class="k">abd-phase-g.end-fixes <span class="pill closed">closed</span></span><span class="t">Triage and fix phase findings</span><span class="m">2 rounds · 6 tasks · 24m</span></div>
+        <div class="tc"><div class="sbar" style="left:79.454%;width:11.443%" data-card data-id="abd-phase-g.end-fixes" data-st="closed" data-ti="Triage and fix phase findings" data-de="" data-m="First assign	Sat Dec 19 18:45
+Closed	Sat Dec 19 19:08
+Elapsed	24m
+Active	0.4 h
+Rounds	2
+Tasks	6
+Mix	fix 2 · qa 2 · other 2
+Discrepancies	0" data-fl="">
+          <span class="cap">2 rounds · 24m</span><span class="segs"><i class="seg-i t-fix" style="left:0.0%;width:19.937%"></i><i class="seg-i t-qa" style="left:20.055%;width:17.153%"></i><i class="seg-i t-fix" style="left:25.572%;width:67.309%"></i><i class="seg-i t-other" style="left:37.278%;width:1.287%"></i><i class="seg-i t-qa" style="left:92.964%;width:5.561%"></i><i class="seg-i t-other" style="left:98.602%;width:1.321%"></i></span></div></div>
+        <div class="st"><b>2</b><span>6</span><span>24m</span><span class="z">—</span></div>
+      </a>
+      <div class="sov"><div class="tk s-fit-d" style="left:13.96%"><span>16:30</span></div><div class="tk s-fit-d s-fit-p" style="left:28.497%"><span>17:00</span></div><div class="tk s-fit-d" style="left:43.035%"><span>17:30</span></div><div class="tk s-fit-d s-fit-p" style="left:57.573%"><span>18:00</span></div><div class="tk s-fit-d" style="left:72.111%"><span>18:30</span></div><div class="tk s-fit-d s-fit-p" style="left:86.649%"><span>19:00</span></div>        <div class="now" style="left:98.546%"></div>
+</div>
+    </div>
+  </section>
+  <section class="panel disc"><h3>⚠ Discrepancies — all sprints (18)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th class="ph">Sprint</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class=""><td><b>task-never-started</b></td><td class="mono">abd-phase-g.end-create_pr</td><td class="mono ph">abd-phase-g.end-create_pr</td><td class="mono ph"></td><td>task has no start event</td><td class="ph"></td></tr><tr class="lk" data-href="#s/abd-phase-g_3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.3.g3-r1-qa</td><td class="mono ph">abd-phase-g.3.g3-r1-qa</td><td class="mono ph">abd-phase-g.3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-g_3/">show bar →</a></td></tr><tr class=""><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.plan-review</td><td class="mono ph">abd-phase-g.plan-review</td><td class="mono ph"></td><td>bead is closed without a task close</td><td class="ph"></td></tr><tr class="lk" data-href="#s/abd-phase-g_3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.3.g3-r1-fix</td><td class="mono ph">abd-phase-g.3.g3-r1-fix</td><td class="mono ph">abd-phase-g.3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-g_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-g_3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.3.g3-r1-triage</td><td class="mono ph">abd-phase-g.3.g3-r1-triage</td><td class="mono ph">abd-phase-g.3</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-g_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-g_1/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.1-scope</td><td class="mono ph"></td><td class="mono ph">abd-phase-g.1</td><td>no triage_reason; fix abd-phase-g.1.g1-r1-fix: restore the 13 files to 9c17589f; g-4 owns the path text</td><td class="ph"><a href="#s/abd-phase-g_1/">show bar →</a></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.10</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.11</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.13</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; No change (minor, ab-lead screen 12-19): not a defect in phase g&#x27;s behaviour-neutral scope.</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.14</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; No change (minor, ab-lead screen 12-19): not a defect in phase g&#x27;s behaviour-neutral scope.</td><td class="ph"></td></tr><tr class="lk" data-href="#s/abd-phase-g_4/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.4-records</td><td class="mono ph"></td><td class="mono ph">abd-phase-g.4</td><td>no triage_reason; Mostly not a defect: 19 of the 20 hits are Source, Amended or Ruling history lines, exempt by the architect&#x27;s g-4 ruling recorded on abd-phase-g.4 (history stays as written; only current-state text changes). The one current-state pointer, REQ-ABT-0016:36, goes to abd-phase-g.5 in phase g&#x27;s end fixes.</td><td class="ph"><a href="#s/abd-phase-g_4/">show bar →</a></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.5</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r1-fix</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.6</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.7</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.8</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix</td><td class="ph"></td></tr><tr class=""><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.9</td><td class="mono ph"></td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.end-fixes.g-end-r2-fix</td><td class="ph"></td></tr><tr class=" derived"><td><b>bead-not-closed</b> (derived)</td><td class="mono">abd-phase-g.end-complete_pr</td><td class="mono ph">abd-phase-g.end-complete_pr</td><td class="mono ph"></td><td>bead status open</td><td class="ph"></td></tr><tr class=" derived"><td><b>bead-not-closed</b> (derived)</td><td class="mono">abd-phase-g.end-phase_report</td><td class="mono ph">abd-phase-g.end-phase_report</td><td class="mono ph"></td><td>bead status in_progress</td><td class="ph"></td></tr>  </tbody></table></section>
+  <section class="panel nc"><h3>Task beads not closed (2)</h3>
+<table class="tbl"><thead><tr><th>Bead</th><th>Title</th><th>Status</th><th class="ph">Claimed by</th><th class="ph">Sprint</th><th class="ph">Last task</th><th class="ph"></th></tr></thead><tbody>
+<tr class=""><td class="mono"><b>abd-phase-g.end-complete_pr</b></td><td>Complete phase PR</td><td><span class="pill bad">open</span></td><td class="ph">ab-lead</td><td class="mono ph"></td><td class="mono ph">abd-phase-g.end-complete_pr · active</td><td class="ph"></td></tr><tr class=""><td class="mono"><b>abd-phase-g.end-phase_report</b></td><td>Collect and publish phase report</td><td><span class="pill bad">in_progress</span></td><td class="ph">ab-lead</td><td class="mono ph"></td><td class="mono ph">abd-phase-g.end-phase_report · assigned</td><td class="ph"></td></tr>  </tbody></table></section>
+  <section class="panel"><h3>Findings triage</h3>
+<h4>abd-phase-g.1</h4><p>0/1 triaged · 0 fix calls · 1 fix beads · 1.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-phase-g.1-scope</td><td>not recorded</td><td class="mono">abd-phase-g.1.g1-r1-fix:</td><td>fix abd-phase-g.1.g1-r1-fix: restore the 13 files to 9c17589f; g-4 owns the path text</td><td>not recorded</td></tr></tbody></table><h4>abd-phase-g.4</h4><p>0/1 triaged · 0 fix calls · 0 fix beads · not recorded</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-phase-g.4-records</td><td>not recorded</td><td class="mono"></td><td>Mostly not a defect: 19 of the 20 hits are Source, Amended or Ruling history lines, exempt by the architect&#x27;s g-4 ruling recorded on abd-phase-g.4 (history stays as written; only current-state text changes). The one current-state pointer, REQ-ABT-0016:36, goes to abd-phase-g.5 in phase g&#x27;s end fixes.</td><td>not recorded</td></tr></tbody></table><h4>phase-end</h4><p>0/10 triaged · 0 fix calls · 2 fix beads · 5.0</p>
+  <table class="tbl"><thead><tr><th>Finding</th><th>Call</th><th>Fix bead</th><th>Reason</th><th>Decided by</th></tr></thead><tbody><tr><td class="mono">abd-phase-g.10</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r2-fix</td><td>fix abd-phase-g.end-fixes.g-end-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.11</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r2-fix</td><td>fix abd-phase-g.end-fixes.g-end-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.12</td><td>not recorded</td><td class="mono"></td><td>not recorded</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.13</td><td>not recorded</td><td class="mono"></td><td>No change (minor, ab-lead screen 12-19): not a defect in phase g&#x27;s behaviour-neutral scope.</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.14</td><td>not recorded</td><td class="mono"></td><td>No change (minor, ab-lead screen 12-19): not a defect in phase g&#x27;s behaviour-neutral scope.</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.5</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r1-fix</td><td>fix abd-phase-g.end-fixes.g-end-r1-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.6</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r2-fix</td><td>fix abd-phase-g.end-fixes.g-end-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.7</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r2-fix</td><td>fix abd-phase-g.end-fixes.g-end-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.8</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r2-fix</td><td>fix abd-phase-g.end-fixes.g-end-r2-fix</td><td>not recorded</td></tr><tr><td class="mono">abd-phase-g.9</td><td>not recorded</td><td class="mono">abd-phase-g.end-fixes.g-end-r2-fix</td><td>fix abd-phase-g.end-fixes.g-end-r2-fix</td><td>not recorded</td></tr></tbody></table>  <p>Overall: 0/12 triaged · 0 fix calls · 3 fix beads · 4.0</p></section>
+  <section class="panel"><h3>Deferred</h3><div class="none">No deferred items.</div></section>
+</section>
+<section id="gantts" class="view">
+  <div class="jump">
+    <div class="row1">
+      <a class="onlys" href="#summary" style="font-weight:600;font-size:13px">← Summary</a>
+      <div class="tools" style="padding:0">
+        <span class="grp">Zoom <span class="seg"><button type="button" data-z="fit" aria-pressed="true">Fit</button><button type="button" data-z="1d" aria-pressed="false">1 day</button><button type="button" data-z="6h" aria-pressed="false">6 h</button><button type="button" data-z="1h" aria-pressed="false">1 h</button></span></span>
+        <label title="Collapse gaps longer than 60 min where no task of the sprint was running"><input type="checkbox" data-cmp checked> collapse idle gaps</label>
+        <span class="grp types"><button type="button" class="chip fl" data-fo aria-pressed="false">⚠ flagged only</button><button type="button" class="chip t-dev" data-ft="dev" aria-pressed="true"><i></i>dev <span class="c">4</span></button><button type="button" class="chip t-fix" data-ft="fix" aria-pressed="true"><i></i>fix <span class="c">4</span></button><button type="button" class="chip t-review" data-ft="review" aria-pressed="true"><i></i>review <span class="c">1</span></button><button type="button" class="chip t-qa" data-ft="qa" aria-pressed="true"><i></i>qa <span class="c">8</span></button><button type="button" class="chip t-land" data-ft="land" aria-pressed="true"><i></i>land <span class="c">4</span></button><button type="button" class="chip t-other" data-ft="other" aria-pressed="true"><i></i>other <span class="c">10</span></button></span>
+      </div>
+    </div>
+    <nav aria-label="Jump to sprint"><a href="#all/abd-phase-g_1" data-key="abd-phase-g_1" class="flag">abd-phase-g.1 <span class="r">2r</span> ⚠</a><a href="#all/abd-phase-g_2" data-key="abd-phase-g_2" class="">abd-phase-g.2 <span class="r">1r</span></a><a href="#all/abd-phase-g_3" data-key="abd-phase-g_3" class="flag">abd-phase-g.3 <span class="r">2r</span> ⚠</a><a href="#all/abd-phase-g_4" data-key="abd-phase-g_4" class="flag">abd-phase-g.4 <span class="r">1r</span> ⚠</a><a href="#all/abd-phase-g_end-fixes" data-key="abd-phase-g_end-fixes" class="">abd-phase-g.end-fixes <span class="r">2r</span></a></nav>
+  </div>
+  <div class="legend" style="margin-top:8px"><span><i class="sw wait"></i>assigned → <b>|</b> started → closed</span><span><i class="sw can"></i>cancelled</span><span><i class="sw ref"></i>refused</span><span><i class="sw opn"></i>open (to generated_at)</span><span><i class="sw flg"></i>bead not closed / discrepancy</span><span><i class="sw gap"></i>collapsed idle gap</span><span>Hover a bar: its QA round and bead light up · click a role header to collapse it</span></div>
+  <section class="panel blk flag" id="b-abd-phase-g_1" data-key="abd-phase-g_1">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><span></span><a href="#all/abd-phase-g_1">all sprint Gantts</a><a href="#s/abd-phase-g_2">abd-phase-g.2 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-g.1</span><span class="ttl">phase-g.1: root move: python/, tests/, stubs/, pyproject at root</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>6</b> tasks</span><span><b>49m</b> elapsed</span><span><b>0.8 h</b> active</span><span>Sat Dec 19 16:04 → Sat Dec 19 16:53</span></span>
+      <a class="go onlyall" href="#s/abd-phase-g_1">Open ↗</a>
+    </div>
+<p class="desc onlys">Move the Python package, tests, stubs and pyproject from crates/atm-bd-types to the repo root, with path-only edits. No behaviour change.
+
+Full spec: docs/plans/phase-g/design.md, section g-1 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:5.467%;--wl:51.59%;--xc:5.467%;--wc:51.59%"></i><i class="seg-i t-qa" style="--xl:57.085%;--wl:15.05%;--xc:57.085%;--wc:15.05%"></i><i class="seg-i t-other" style="--xl:72.163%;--wl:1.336%;--xc:72.163%;--wc:1.336%"></i><i class="seg-i t-fix" style="--xl:73.53%;--wl:14.602%;--xc:73.53%;--wc:14.602%"></i><i class="seg-i t-qa" style="--xl:88.16%;--wl:2.715%;--xc:88.16%;--wc:2.715%"></i><i class="seg-i t-other" style="--xl:90.904%;--wl:0.995%;--xc:90.904%;--wc:0.995%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:57.085%;--wl:31.047%;--xc:57.085%;--wc:31.047%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:88.16%;--wl:2.715%;--xc:88.16%;--wc:2.715%"><span>R2</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">2</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-g_1_g-1-triage" tabindex="0" data-r="1" data-b="abd-phase-g.1.g-1-triage" style="--xl:72.163%;--wl:1.336%;--xc:72.163%;--wc:1.336%;top:4px" data-card data-id="abd-phase-g.1.g-1-triage" data-st="closed" data-ti="g-1: triage" data-de="Triage every finding filed by abd-phase-g.1.g-1-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.1.g-1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 16:40 by ab-lead
+Started	Sat Dec 19 16:40
+Closed	Sat Dec 19 16:41
+Duration	1m
+Round	1 of 2
+Chain	abd-phase-g.1.g-1-qa → abd-phase-g.1.g1-r1-fix
+Prev → next	abd-phase-g.1.g-1-qa → abd-phase-g.1.g1-r1-fix" data-fl=""><span class="w" style="width:14.524%"></span><span class="s" style="left:14.524%"></span><span class="l">g-1-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-g_1_g1-r1-triage" tabindex="0" data-r="2" data-b="abd-phase-g.1.g1-r1-triage" style="--xl:90.904%;--wl:0.995%;--xc:90.904%;--wc:0.995%;top:4px" data-card data-id="abd-phase-g.1.g1-r1-triage" data-st="closed" data-ti="g-1: triage" data-de="Triage every finding filed by abd-phase-g.1.g1-r1-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.1.g1-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 16:51 by ab-lead
+Started	Sat Dec 19 16:51
+Closed	Sat Dec 19 16:51
+Duration	1m
+Round	2 of 2
+Chain	abd-phase-g.1.g1-r1-qa
+Prev → next	abd-phase-g.1.g1-r1-qa → —" data-fl=""><span class="w" style="width:77.582%"></span><span class="s" style="left:77.582%"></span><span class="l">g1-r1-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-g_1_g-1-dev" tabindex="0" data-r="0" data-b="abd-phase-g.1.g-1-dev" style="--xl:5.467%;--wl:51.59%;--xc:5.467%;--wc:51.59%;top:4px" data-card data-id="abd-phase-g.1.g-1-dev" data-st="closed" data-ti="g-1: dev" data-de="Dev work for sprint g-1. The deliverables and acceptance criteria are on the sprint container abd-phase-g.1." data-lb="phase-g · stack:phase-g · stage:dev" data-m="Task	abd-phase-g.1.g-1-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 16:04 by ab-lead
+Started	Sat Dec 19 16:04
+Closed	Sat Dec 19 16:32
+Duration	28m
+Round	before QA rounds
+Prev → next	— → abd-phase-g.1.g-1-qa" data-fl=""><span class="w" style="width:2.006%"></span><span class="s" style="left:2.006%"></span><span class="l">g-1-dev</span></div><div class="bar t-fix o-completed" id="t-abd-phase-g_1_g1-r1-fix" tabindex="0" data-r="1" data-b="abd-phase-g.1.g1-r1-fix" style="--xl:73.53%;--wl:14.602%;--xc:73.53%;--wc:14.602%;top:4px" data-card data-id="abd-phase-g.1.g1-r1-fix" data-st="closed" data-ti="g-1: fix abd-phase-g.1-scope: g-1 edits files g-4 owns" data-de="Fix finding group abd-phase-g.1-scope (round 1), filed by ab-quality. Findings: abd-phase-g.1-scope.
+
+Remedy: Cut from 2d99d3fa (PR #566 head). Restore exactly these 13 files to their content at 9c17589f: REQ-ABL-0034/0039/0040/0042/0043, REQ-ABT-0016, ADR-ABD-0002, REQ-ABD-0031/0060/0085, docs/atm-bd/compile-ci.md, .github/CODEOWNERS and docs/plans/phase-e/intent.md (git checkout 9c17589f -- &lt;files&gt;). Change nothing else. g-4 owns the record and CODEOWNERS path text. Rerun the Rule checks; CI green. Open the PR against sprint/g-1-root-move.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut from 2d99d3fa (PR #566 head). Restore exactly these 13 files to their content at 9c17589f: REQ-ABL-0034/0039/0040/0042/0043, REQ-ABT-0016, ADR-ABD-0002, REQ-ABD-0031/0060/0085, docs/atm-bd/compile-ci.md, .github/CODEOWNERS and docs/plans/phase-e/intent.md (git checkout 9c17589f -- &lt;files&gt;). Change nothing else. g-4 owns the record and CODEOWNERS path text. Rerun the Rule checks; CI green. Open the PR against sprint/g-1-root-move." data-lb="phase-g · stack:phase-g · stage:fix" data-m="Task	abd-phase-g.1.g1-r1-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 16:41 by ab-lead
+Started	Sat Dec 19 16:41
+Closed	Sat Dec 19 16:49
+Duration	8m
+Round	1 of 2
+Chain	abd-phase-g.1.g-1-qa → abd-phase-g.1.g1-r1-fix
+Prev → next	abd-phase-g.1.g-1-triage → abd-phase-g.1.g1-r1-qa" data-fl=""><span class="w" style="width:1.053%"></span><span class="s" style="left:1.053%"></span><span class="l">g1-r1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-g_1_g-1-qa" tabindex="0" data-r="1" data-b="abd-phase-g.1.g-1-qa" style="--xl:57.085%;--wl:15.05%;--xc:57.085%;--wc:15.05%;top:4px" data-card data-id="abd-phase-g.1.g-1-qa" data-st="closed" data-ti="g-1: QA round 1" data-de="QA round 1 of abd-phase-g.1.g-1-dev (sprint g-1), after its checked task closes." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.1.g-1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 16:32 by ab-lead
+Started	Sat Dec 19 16:32
+Closed	Sat Dec 19 16:40
+Duration	8m
+Round	1 of 2
+Chain	abd-phase-g.1.g-1-qa → abd-phase-g.1.g1-r1-fix
+Prev → next	abd-phase-g.1.g-1-dev → abd-phase-g.1.g-1-triage" data-fl=""><span class="w" style="width:0.977%"></span><span class="s" style="left:0.977%"></span><span class="l">g-1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-g_1_g1-r1-qa" tabindex="0" data-r="2" data-b="abd-phase-g.1.g1-r1-qa" style="--xl:88.16%;--wl:2.715%;--xc:88.16%;--wc:2.715%;top:4px" data-card data-id="abd-phase-g.1.g1-r1-qa" data-st="closed" data-ti="g-1: verify the fix of abd-phase-g.1-scope" data-de="Fix verification of abd-phase-g.1.g1-r1-fix for finding group abd-phase-g.1-scope, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.1.g1-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 16:49 by ab-lead
+Started	Sat Dec 19 16:50
+Closed	Sat Dec 19 16:51
+Duration	1m
+Round	2 of 2
+Chain	abd-phase-g.1.g1-r1-qa
+Prev → next	abd-phase-g.1.g1-r1-fix → abd-phase-g.1.g1-r1-triage" data-fl=""><span class="w" style="width:77.74%"></span><span class="s" style="left:77.74%"></span><span class="l">g1-r1-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:57.085%;--wl:31.047%;--xc:57.085%;--wc:31.047%"></div><div class="rb alt" data-r="2" style="--xl:88.16%;--wl:2.715%;--xc:88.16%;--wc:2.715%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:25.161%"><span>16:15</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:52.497%"><span>16:30</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:79.832%"><span>16:45</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:5.467%">Sat Dec 19 16:04</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:25.161%"><span>16:15</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:52.497%"><span>16:30</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:79.832%"><span>16:45</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:5.467%">Sat Dec 19 16:04</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, tally</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-g.1 (1)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-g_1/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.1-scope</td><td class="mono ph"></td><td>no triage_reason; fix abd-phase-g.1.g1-r1-fix: restore the 13 files to 9c17589f; g-4 owns the path text</td><td class="ph"><a href="#s/abd-phase-g_1/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk" id="b-abd-phase-g_2" data-key="abd-phase-g_2">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-g_1">← abd-phase-g.1</a><a href="#all/abd-phase-g_2">all sprint Gantts</a><a href="#s/abd-phase-g_3">abd-phase-g.3 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-g.2</span><span class="ttl">phase-g.2: lite wheel content into python/atm_bd_lite/assets; build.rs removed</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>26m</b> elapsed</span><span><b>0.4 h</b> active</span><span>Sat Dec 19 16:53 → Sat Dec 19 17:19</span></span>
+      <a class="go onlyall" href="#s/abd-phase-g_2">Open ↗</a>
+    </div>
+<p class="desc onlys">Move the lite profile&#x27;s wheel content into python/atm_bd_lite/assets in exactly the wheel layout. Track assets/profile.toml, delete build.rs and lite-source, and have prerelease_tag bump assets/profile.toml. The lite tests and .d2 stay in plugins/atm-bd-lite.
+
+Full spec: docs/plans/phase-g/design.md, section g-2 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:9.407%;--wl:69.818%;--xc:9.407%;--wc:69.818%"></i><i class="seg-i t-qa" style="--xl:79.275%;--wl:9.706%;--xc:79.275%;--wc:9.706%"></i><i class="seg-i t-other" style="--xl:89.03%;--wl:0.708%;--xc:89.03%;--wc:0.708%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:79.275%;--wl:9.706%;--xc:79.275%;--wc:9.706%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-g_2_g-2-triage" tabindex="0" data-r="1" data-b="abd-phase-g.2.g-2-triage" style="--xl:89.03%;--wl:0.708%;--xc:89.03%;--wc:0.708%;top:4px" data-card data-id="abd-phase-g.2.g-2-triage" data-st="closed" data-ti="g-2: triage" data-de="Triage every finding filed by abd-phase-g.2.g-2-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.2.g-2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 17:18 by ab-lead
+Started	Sat Dec 19 17:18
+Closed	Sat Dec 19 17:18
+Duration	0m
+Round	1 of 1
+Chain	abd-phase-g.2.g-2-qa
+Prev → next	abd-phase-g.2.g-2-qa → —" data-fl=""><span class="w" style="width:53.498%"></span><span class="s" style="left:53.498%"></span><span class="l">g-2-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-g_2_g-2-dev" tabindex="0" data-r="0" data-b="abd-phase-g.2.g-2-dev" style="--xl:9.407%;--wl:69.818%;--xc:9.407%;--wc:69.818%;top:4px" data-card data-id="abd-phase-g.2.g-2-dev" data-st="closed" data-ti="g-2: dev" data-de="Dev work for sprint g-2. The deliverables and acceptance criteria are on the sprint container abd-phase-g.2." data-lb="phase-g · stack:phase-g · stage:dev" data-m="Task	abd-phase-g.2.g-2-dev
+Type	dev · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 16:53 by ab-lead
+Started	Sat Dec 19 16:54
+Closed	Sat Dec 19 17:15
+Duration	22m
+Round	before QA rounds
+Prev → next	— → abd-phase-g.2.g-2-qa" data-fl=""><span class="w" style="width:3.786%"></span><span class="s" style="left:3.786%"></span><span class="l">g-2-dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-g_2_g-2-qa" tabindex="0" data-r="1" data-b="abd-phase-g.2.g-2-qa" style="--xl:79.275%;--wl:9.706%;--xc:79.275%;--wc:9.706%;top:4px" data-card data-id="abd-phase-g.2.g-2-qa" data-st="closed" data-ti="g-2: QA round 1" data-de="QA round 1 of abd-phase-g.2.g-2-dev (sprint g-2), after its checked task closes." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.2.g-2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 17:15 by ab-lead
+Started	Sat Dec 19 17:15
+Closed	Sat Dec 19 17:18
+Duration	3m
+Round	1 of 1
+Chain	abd-phase-g.2.g-2-qa
+Prev → next	abd-phase-g.2.g-2-dev → abd-phase-g.2.g-2-triage" data-fl=""><span class="w" style="width:1.966%"></span><span class="s" style="left:1.966%"></span><span class="l">g-2-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:79.275%;--wl:9.706%;--xc:79.275%;--wc:9.706%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:30.803%"><span>17:00</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:77.84%"><span>17:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:9.407%">Sat Dec 19 16:53</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:30.803%"><span>17:00</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:77.84%"><span>17:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:9.407%">Sat Dec 19 16:53</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, tally</div>    <section class="disc ok"><h3>Discrepancies — abd-phase-g.2 (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-phase-g_3" data-key="abd-phase-g_3">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-g_2">← abd-phase-g.2</a><a href="#all/abd-phase-g_3">all sprint Gantts</a><a href="#s/abd-phase-g_4">abd-phase-g.4 →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-g.3</span><span class="ttl">phase-g.3: regroup unpinned core modules: compiler/, plan/, reports/</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 3 discrepancies</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>6</b> tasks</span><span><b>1h 12m</b> elapsed</span><span><b>0.3 h</b> active</span><span>Sat Dec 19 17:16 → Sat Dec 19 18:27</span></span>
+      <a class="go onlyall" href="#s/abd-phase-g_3">Open ↗</a>
+    </div>
+<p class="desc onlys">Move transaction_compiler, hook_check, hook_contract and compiler_templates into atm_bd/compiler/; plan_checks and plan_graph into atm_bd/plan/; site_build and release_reports into atm_bd/reports/. Pinned names stay (design: Pinned names).
+
+Full spec: docs/plans/phase-g/design.md, section g-3 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:3.864%;--wl:8.231%;--xc:3.864%;--wc:8.231%"></i><i class="seg-i t-qa" style="--xl:12.115%;--wl:6.042%;--xc:12.115%;--wc:6.042%"></i><i class="seg-i t-other" style="--xl:18.161%;--wl:0.283%;--xc:18.161%;--wc:0.283%"></i><i class="seg-i t-fix" style="--xl:86.422%;--wl:7.28%;--xc:86.422%;--wc:7.28%"></i><i class="seg-i t-qa" style="--xl:93.723%;--wl:2.097%;--xc:93.723%;--wc:2.097%"></i><i class="seg-i t-other" style="--xl:95.844%;--wl:0.292%;--xc:95.844%;--wc:0.292%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.294;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.294">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:12.115%;--wl:81.587%;--xc:12.115%;--wc:81.587%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:93.723%;--wl:2.097%;--xc:93.723%;--wc:2.097%"><span>R2</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">2</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-g_3_g-3-triage" tabindex="0" data-r="1" data-b="abd-phase-g.3.g-3-triage" style="--xl:18.161%;--wl:0.283%;--xc:18.161%;--wc:0.283%;top:4px" data-card data-id="abd-phase-g.3.g-3-triage" data-st="closed" data-ti="g-3: triage" data-de="Triage every finding filed by abd-phase-g.3.g-3-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.3.g-3-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 17:27 by ab-lead
+Started	Sat Dec 19 17:27
+Closed	Sat Dec 19 17:27
+Duration	0m
+Round	1 of 2
+Chain	abd-phase-g.3.g-3-qa → abd-phase-g.3.g3-r2-fix
+Prev → next	abd-phase-g.3.g-3-qa → abd-phase-g.3.g3-r2-fix" data-fl=""><span class="w" style="width:52.149%"></span><span class="s" style="left:52.149%"></span><span class="l">g-3-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-g_3_g3-r2-triage" tabindex="0" data-r="2" data-b="abd-phase-g.3.g3-r2-triage" style="--xl:95.844%;--wl:0.292%;--xc:95.844%;--wc:0.292%;top:4px" data-card data-id="abd-phase-g.3.g3-r2-triage" data-st="closed" data-ti="g-3: triage" data-de="Triage every finding filed by abd-phase-g.3.g3-r2-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.3.g3-r2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 18:27 by ab-lead
+Started	Sat Dec 19 18:27
+Closed	Sat Dec 19 18:27
+Duration	0m
+Round	2 of 2
+Chain	abd-phase-g.3.g3-r2-qa
+Prev → next	abd-phase-g.3.g3-r2-qa → —" data-fl=""><span class="w" style="width:43.187%"></span><span class="s" style="left:43.187%"></span><span class="l">g3-r2-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">2</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-g_3_g-3-dev" tabindex="0" data-r="0" data-b="abd-phase-g.3.g-3-dev" style="--xl:3.864%;--wl:8.231%;--xc:3.864%;--wc:8.231%;top:4px" data-card data-id="abd-phase-g.3.g-3-dev" data-st="closed" data-ti="g-3: dev" data-de="Dev work for sprint g-3. The deliverables and acceptance criteria are on the sprint container abd-phase-g.3." data-lb="phase-g · stack:phase-g · stage:dev" data-m="Task	abd-phase-g.3.g-3-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 17:16 by ab-lead
+Started	Sat Dec 19 17:16
+Closed	Sat Dec 19 17:22
+Duration	6m
+Round	before QA rounds
+Prev → next	— → abd-phase-g.3.g-3-qa" data-fl=""><span class="w" style="width:5.685%"></span><span class="s" style="left:5.685%"></span><span class="l">g-3-dev</span></div><div class="bar t-fix o-completed" id="t-abd-phase-g_3_g3-r2-fix" tabindex="0" data-r="1" data-b="abd-phase-g.3.g3-r2-fix" style="--xl:86.422%;--wl:7.28%;--xc:86.422%;--wc:7.28%;top:4px" data-card data-id="abd-phase-g.3.g3-r2-fix" data-st="closed" data-ti="g-3: fix abd-phase-g.3: #577 hexide imports moved modules" data-de="Fix finding group abd-phase-g.3 (round 2), filed by ab-quality. Findings: .
+
+Remedy: Cut from 040ce69a (top of stack, PR #576). #577: hexide-bd 0.1.23 imports atm_bd.site_build and atm_bd.plan_graph, so they are pinned names; no shims (Rand 12-19). git mv python/atm_bd/reports/site_build.py python/atm_bd/site_build.py and python/atm_bd/plan/plan_graph.py python/atm_bd/plan_graph.py. Update the in-repo imports (cli.py, profile.py, plan_checks, tests, pages.yml, scripts/tests/test_build_site.py, pyproject include and exclude, ci.yml paths) back to the old dotted names. Add both to &#x27;Pinned names&#x27; in docs/plans/phase-g/design.md with &#x27;hexide-bd imports it (#577)&#x27;. Nothing else. Rule checks: the wheel has those two at their develop paths. line_budget at or below 8394, offsetting within the touched import lines if needed, with no cap raise. CI green. PR against sprint/g-4-path-text.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut from 040ce69a (top of stack, PR #576). #577: hexide-bd 0.1.23 imports atm_bd.site_build and atm_bd.plan_graph, so they are pinned names; no shims (Rand 12-19). git mv python/atm_bd/reports/site_build.py python/atm_bd/site_build.py and python/atm_bd/plan/plan_graph.py python/atm_bd/plan_graph.py. Update the in-repo imports (cli.py, profile.py, plan_checks, tests, pages.yml, scripts/tests/test_build_site.py, pyproject include and exclude, ci.yml paths) back to the old dotted names. Add both to &#x27;Pinned names&#x27; in docs/plans/phase-g/design.md with &#x27;hexide-bd imports it (#577)&#x27;. Nothing else. Rule checks: the wheel has those two at their develop paths. line_budget at or below 8394, offsetting within the touched import lines if needed, with no cap raise. CI green. PR against sprint/g-4-path-text." data-lb="phase-g · stack:phase-g · stage:fix" data-m="Task	abd-phase-g.3.g3-r2-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 18:20 by ab-lead
+Started	Sat Dec 19 18:20
+Closed	Sat Dec 19 18:25
+Duration	6m
+Round	1 of 2
+Chain	abd-phase-g.3.g-3-qa → abd-phase-g.3.g3-r2-fix
+Prev → next	abd-phase-g.3.g-3-triage → abd-phase-g.3.g3-r2-qa" data-fl=""><span class="w" style="width:3.782%"></span><span class="s" style="left:3.782%"></span><span class="l">g3-r2-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-g_3_g-3-qa" tabindex="0" data-r="1" data-b="abd-phase-g.3.g-3-qa" style="--xl:12.115%;--wl:6.042%;--xc:12.115%;--wc:6.042%;top:4px" data-card data-id="abd-phase-g.3.g-3-qa" data-st="closed" data-ti="g-3: QA round 1" data-de="QA round 1 of abd-phase-g.3.g-3-dev (sprint g-3), after its checked task closes." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.3.g-3-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 17:22 by ab-lead
+Started	Sat Dec 19 17:22
+Closed	Sat Dec 19 17:27
+Duration	5m
+Round	1 of 2
+Chain	abd-phase-g.3.g-3-qa → abd-phase-g.3.g3-r2-fix
+Prev → next	abd-phase-g.3.g-3-dev → abd-phase-g.3.g-3-triage" data-fl=""><span class="w" style="width:1.304%"></span><span class="s" style="left:1.304%"></span><span class="l">g-3-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-g_3_g3-r2-qa" tabindex="0" data-r="2" data-b="abd-phase-g.3.g3-r2-qa" style="--xl:93.723%;--wl:2.097%;--xc:93.723%;--wc:2.097%;top:4px" data-card data-id="abd-phase-g.3.g3-r2-qa" data-st="closed" data-ti="g-3: verify the fix of abd-phase-g.3" data-de="Fix verification of abd-phase-g.3.g3-r2-fix for finding group abd-phase-g.3, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.3.g3-r2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 18:25 by ab-lead
+Started	Sat Dec 19 18:25
+Closed	Sat Dec 19 18:27
+Duration	2m
+Round	2 of 2
+Chain	abd-phase-g.3.g3-r2-qa
+Prev → next	abd-phase-g.3.g3-r2-fix → abd-phase-g.3.g3-r2-triage" data-fl=""><span class="w" style="width:4.105%"></span><span class="s" style="left:4.105%"></span><span class="l">g3-r2-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:12.115%;--wl:81.587%;--xc:12.115%;--wc:81.587%"></div><div class="rb alt" data-r="2" style="--xl:93.723%;--wl:2.097%;--xc:93.723%;--wc:2.097%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:21.786%"><span>17:30</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:41.108%"><span>17:45</span></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:60.43%"><span>18:00</span></div><div class="tk l-fit-d l-1d-d l-6h-d l-1h-d l-1h-p" style="left:79.751%"><span>18:15</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:3.864%">Sat Dec 19 17:16</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:21.786%"><span>17:30</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:41.108%"><span>17:45</span></div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:60.43%"><span>18:00</span></div><div class="tk c-fit-d c-1d-d c-6h-d c-1h-d c-1h-p" style="left:79.751%"><span>18:15</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:3.864%">Sat Dec 19 17:16</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-g.3 (3)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-g_3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.3.g3-r1-qa</td><td class="mono ph">abd-phase-g.3.g3-r1-qa</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-g_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-g_3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.3.g3-r1-fix</td><td class="mono ph">abd-phase-g.3.g3-r1-fix</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-g_3/">show bar →</a></td></tr><tr class="lk" data-href="#s/abd-phase-g_3/"><td><b>bead-closed-no-task-close</b></td><td class="mono">abd-phase-g.3.g3-r1-triage</td><td class="mono ph">abd-phase-g.3.g3-r1-triage</td><td>bead is closed without a task close</td><td class="ph"><a href="#s/abd-phase-g_3/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk flag" id="b-abd-phase-g_4" data-key="abd-phase-g_4">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-g_3">← abd-phase-g.3</a><a href="#all/abd-phase-g_4">all sprint Gantts</a><a href="#s/abd-phase-g_end-fixes">abd-phase-g.end-fixes →</a></div>
+    <div class="bh">
+      <span class="id">abd-phase-g.4</span><span class="ttl">phase-g.4: record and doc path text</span>
+      <span class="pill closed">closed</span><span class="pill bad">⚠ 1 discrepancy</span>      <span class="facts"><span><b>1 round</b></span><span><b>3</b> tasks</span><span><b>18m</b> elapsed</span><span><b>0.3 h</b> active</span><span>Sat Dec 19 17:23 → Sat Dec 19 17:41</span></span>
+      <a class="go onlyall" href="#s/abd-phase-g_4">Open ↗</a>
+    </div>
+<p class="desc onlys">Path text only, in the docs and records that cite the moved paths. Historical plans, .sc/ and site/ are untouched.
+
+Full spec: docs/plans/phase-g/design.md, section g-4 (integrate/phase-g). Behaviour-neutral: the six checks in the Rule section are the acceptance gate.</p>    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-dev" style="--xl:12.333%;--wl:43.667%;--xc:12.333%;--wc:43.667%"></i><i class="seg-i t-qa" style="--xl:56.061%;--wl:27.408%;--xc:56.061%;--wc:27.408%"></i><i class="seg-i t-other" style="--xl:83.537%;--wl:1.776%;--xc:83.537%;--wc:1.776%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:56.061%;--wl:27.408%;--xc:56.061%;--wc:27.408%"><span>R1</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">1</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-g_4_g-4-triage" tabindex="0" data-r="1" data-b="abd-phase-g.4.g-4-triage" style="--xl:83.537%;--wl:1.776%;--xc:83.537%;--wc:1.776%;top:4px" data-card data-id="abd-phase-g.4.g-4-triage" data-st="closed" data-ti="g-4: triage" data-de="Triage every finding filed by abd-phase-g.4.g-4-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.4.g-4-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 17:40 by ab-lead
+Started	Sat Dec 19 17:40
+Closed	Sat Dec 19 17:40
+Duration	0m
+Round	1 of 1
+Chain	abd-phase-g.4.g-4-qa
+Prev → next	abd-phase-g.4.g-4-qa → —" data-fl=""><span class="w" style="width:23.423%"></span><span class="s" style="left:23.423%"></span><span class="l">g-4-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 1</span></div><div class="tc gh g-dev"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-dev o-completed" id="t-abd-phase-g_4_g-4-dev" tabindex="0" data-r="0" data-b="abd-phase-g.4.g-4-dev" style="--xl:12.333%;--wl:43.667%;--xc:12.333%;--wc:43.667%;top:4px" data-card data-id="abd-phase-g.4.g-4-dev" data-st="closed" data-ti="g-4: dev" data-de="Dev work for sprint g-4. The deliverables and acceptance criteria are on the sprint container abd-phase-g.4." data-lb="phase-g · stack:phase-g · stage:dev" data-m="Task	abd-phase-g.4.g-4-dev
+Type	dev · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 17:23 by ab-lead
+Started	Sat Dec 19 17:23
+Closed	Sat Dec 19 17:33
+Duration	11m
+Round	before QA rounds
+Prev → next	— → abd-phase-g.4.g-4-qa" data-fl=""><span class="w" style="width:2.078%"></span><span class="s" style="left:2.078%"></span><span class="l">g-4-dev</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 1 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">1</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-g_4_g-4-qa" tabindex="0" data-r="1" data-b="abd-phase-g.4.g-4-qa" style="--xl:56.061%;--wl:27.408%;--xc:56.061%;--wc:27.408%;top:4px" data-card data-id="abd-phase-g.4.g-4-qa" data-st="closed" data-ti="g-4: QA round 1" data-de="QA round 1 of abd-phase-g.4.g-4-dev (sprint g-4), after its checked task closes." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.4.g-4-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 17:33 by ab-lead
+Started	Sat Dec 19 17:33
+Closed	Sat Dec 19 17:40
+Duration	7m
+Round	1 of 1
+Chain	abd-phase-g.4.g-4-qa
+Prev → next	abd-phase-g.4.g-4-dev → abd-phase-g.4.g-4-triage" data-fl=""><span class="w" style="width:0.911%"></span><span class="s" style="left:0.911%"></span><span class="l">g-4-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:56.061%;--wl:27.408%;--xc:56.061%;--wc:27.408%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:40.94%"><span>17:30</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:12.333%">Sat Dec 19 17:23</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:40.94%"><span>17:30</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:12.333%">Sat Dec 19 17:23</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead, ledger</div>    <section class="disc"><h3>⚠ Discrepancies — abd-phase-g.4 (1)</h3>
+<table class="tbl"><thead><tr><th>Kind</th><th>Bead</th><th class="ph">Task</th><th>Detail</th><th class="ph"></th></tr></thead><tbody>
+<tr class="lk" data-href="#s/abd-phase-g_4/"><td><b>finding-closed-no-triage-reason</b></td><td class="mono">abd-phase-g.4-records</td><td class="mono ph"></td><td>no triage_reason; Mostly not a defect: 19 of the 20 hits are Source, Amended or Ruling history lines, exempt by the architect&#x27;s g-4 ruling recorded on abd-phase-g.4 (history stays as written; only current-state text changes). The one current-state pointer, REQ-ABT-0016:36, goes to abd-phase-g.5 in phase g&#x27;s end fixes.</td><td class="ph"><a href="#s/abd-phase-g_4/">show bar →</a></td></tr>    </tbody></table></section>
+  </section>
+  <section class="panel blk" id="b-abd-phase-g_end-fixes" data-key="abd-phase-g_end-fixes">
+    <div class="nav2 onlys" style="padding:8px 12px 0;margin:0"><a href="#s/abd-phase-g_4">← abd-phase-g.4</a><a href="#all/abd-phase-g_end-fixes">all sprint Gantts</a><span></span></div>
+    <div class="bh">
+      <span class="id">abd-phase-g.end-fixes</span><span class="ttl">Triage and fix phase findings</span>
+      <span class="pill closed">closed</span>      <span class="facts"><span><b>2 rounds</b></span><span><b>6</b> tasks</span><span><b>24m</b> elapsed</span><span><b>0.4 h</b> active</span><span>Sat Dec 19 18:45 → Sat Dec 19 19:08</span></span>
+      <a class="go onlyall" href="#s/abd-phase-g_end-fixes">Open ↗</a>
+    </div>
+    <div class="mm" aria-hidden="true" title="Overview: click to jump"><i class="seg-i t-fix" style="--xl:10.131%;--wl:15.897%;--xc:10.131%;--wc:15.897%"></i><i class="seg-i t-qa" style="--xl:26.123%;--wl:13.677%;--xc:26.123%;--wc:13.677%"></i><i class="seg-i t-fix" style="--xl:30.522%;--wl:53.671%;--xc:30.522%;--wc:53.671%"></i><i class="seg-i t-other" style="--xl:39.856%;--wl:1.026%;--xc:39.856%;--wc:1.026%"></i><i class="seg-i t-qa" style="--xl:84.259%;--wl:4.435%;--xc:84.259%;--wc:4.435%"></i><i class="seg-i t-other" style="--xl:88.754%;--wl:1.054%;--xc:88.754%;--wc:1.054%"></i><span class="vp"></span></div>
+    <div class="sc">
+      <div class="grid" style="--kl-1d:1.0;--kl-6h:1.0;--kl-1h:1.0;--kc-1d:1.0;--kc-6h:1.0;--kc-1h:1.0">
+        <div class="lc ax">Agent</div><div class="tc ax"></div>
+<div class="lc rr">Rounds</div><div class="tc rr"><span class="rc" data-r="1" style="--xl:26.123%;--wl:58.07%;--xc:26.123%;--wc:58.07%"><span>R1</span></span><span class="rc alt" data-r="2" style="--xl:84.259%;--wl:4.435%;--xc:84.259%;--wc:4.435%"><span>R2</span></span></div>        <div class="lc gh g-architect" data-role="architect" role="button" tabindex="0">Architect <span class="cnt">· 1</span></div><div class="tc gh g-architect"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-architect" style="height:28px"><span class="nm" title="arch-ab">arch-ab</span><span class="n">2</span></div>
+        <div class="tc ag g-architect" style="height:28px"><div class="bar t-other o-completed" id="t-abd-phase-g_end-fixes_g-end-r1-triage" tabindex="0" data-r="1" data-b="abd-phase-g.end-fixes.g-end-r1-triage" style="--xl:39.856%;--wl:1.026%;--xc:39.856%;--wc:1.026%;top:4px" data-card data-id="abd-phase-g.end-fixes.g-end-r1-triage" data-st="closed" data-ti="phase-end: triage" data-de="Triage every finding filed by abd-phase-g.end-fixes.g-end-r1-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.end-fixes.g-end-r1-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 18:53 by ab-lead
+Started	Sat Dec 19 18:54
+Closed	Sat Dec 19 18:54
+Duration	0m
+Round	1 of 2
+Chain	abd-phase-g.end-fixes.g-end-r1-qa → abd-phase-g.end-fixes.g-end-r2-fix
+Prev → next	abd-phase-g.end-fixes.g-end-r2-fix → abd-phase-g.end-fixes.g-end-r2-qa" data-fl=""><span class="w" style="width:26.774%"></span><span class="s" style="left:26.774%"></span><span class="l">g-end-r1-triage</span></div><div class="bar t-other o-completed" id="t-abd-phase-g_end-fixes_g-end-r2-triage" tabindex="0" data-r="2" data-b="abd-phase-g.end-fixes.g-end-r2-triage" style="--xl:88.754%;--wl:1.054%;--xc:88.754%;--wc:1.054%;top:4px" data-card data-id="abd-phase-g.end-fixes.g-end-r2-triage" data-st="closed" data-ti="phase-end: triage" data-de="Triage every finding filed by abd-phase-g.end-fixes.g-end-r2-qa into as few fixes as possible." data-lb="phase-g · stack:phase-g · stage:triage" data-m="Task	abd-phase-g.end-fixes.g-end-r2-triage
+Type	other · bead task
+Agent	arch-ab (architect)
+Outcome	completed
+Assigned	Sat Dec 19 19:08 by ab-lead
+Started	Sat Dec 19 19:08
+Closed	Sat Dec 19 19:08
+Duration	0m
+Round	2 of 2
+Chain	abd-phase-g.end-fixes.g-end-r2-qa
+Prev → next	abd-phase-g.end-fixes.g-end-r2-qa → —" data-fl=""><span class="w" style="width:28.434%"></span><span class="s" style="left:28.434%"></span><span class="l">g-end-r2-triage</span></div></div>
+        <div class="lc gh g-dev" data-role="dev" role="button" tabindex="0">Dev <span class="cnt">· 2</span></div><div class="tc gh g-dev"><span class="hid">2 agents · 2 tasks hidden</span></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="ledger">ledger</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-abd-phase-g_end-fixes_g-end-r2-fix" tabindex="0" data-r="1" data-b="abd-phase-g.end-fixes.g-end-r2-fix" style="--xl:30.522%;--wl:53.671%;--xc:30.522%;--wc:53.671%;top:4px" data-card data-id="abd-phase-g.end-fixes.g-end-r2-fix" data-st="closed" data-ti="phase-end: fix abd-phase-g.6: #579 review F1-F6" data-de="Fix finding group abd-phase-g.6 (round 2), filed by ab-quality. Findings: abd-phase-g.6, abd-phase-g.7, abd-phase-g.8, abd-phase-g.9, abd-phase-g.10, abd-phase-g.11.
+
+Remedy: Stack on fix/g-end-r1-records (merge its final pushed head forward before starting; not on c3723241). Address arch-hex&#x27;s #579 review, items F1-F6 only:
+F1/F2) docs/architecture.md: one paragraph saying the flat atm_bd modules are the public import surface and compiler/, plan/ and reports/ are internal. Add the stable-module list: the 10 modules hexide imports plus the pinned names in docs/plans/phase-g/design.md. Add one test importing exactly those modules.
+F3) Fix the 6 old-root links in python/atm_bd_lite/assets/skills/atm-bd-lite/README.md, then reinstall the .claude, .codex and .cursor copies.
+F4) docs/architecture.md:15,16,19 point at the compiler/, plan/ and reports/ paths.
+F5) Delete the dead parents[4] plugins fallback in python/atm_bd_lite/__init__.py:37.
+F6) In .sc/hexide/context.md:12,18, update the roots, lite location and test paths to python/, matching ci.yml.
+Nothing else. F7 waits for Rand; F8-F10 are ruled no-change. CI green, cap at or below 8394 (F5 is a deletion), PR against fix/g-end-r1-records.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Stack on fix/g-end-r1-records (merge its final pushed head forward before starting; not on c3723241). Address arch-hex&#x27;s #579 review, items F1-F6 only:
+F1/F2) docs/architecture.md: one paragraph saying the flat atm_bd modules are the public import surface and compiler/, plan/ and reports/ are internal. Add the stable-module list: the 10 modules hexide imports plus the pinned names in docs/plans/phase-g/design.md. Add one test importing exactly those modules.
+F3) Fix the 6 old-root links in python/atm_bd_lite/assets/skills/atm-bd-lite/README.md, then reinstall the .claude, .codex and .cursor copies.
+F4) docs/architecture.md:15,16,19 point at the compiler/, plan/ and reports/ paths.
+F5) Delete the dead parents[4] plugins fallback in python/atm_bd_lite/__init__.py:37.
+F6) In .sc/hexide/context.md:12,18, update the roots, lite location and test paths to python/, matching ci.yml.
+Nothing else. F7 waits for Rand; F8-F10 are ruled no-change. CI green, cap at or below 8394 (F5 is a deletion), PR against fix/g-end-r1-records." data-lb="phase-g · stack:phase-g · stage:fix" data-m="Task	abd-phase-g.end-fixes.g-end-r2-fix
+Type	fix · bead task
+Agent	ledger (dev)
+Outcome	completed
+Assigned	Sat Dec 19 18:51 by ab-lead
+Started	Sat Dec 19 18:51
+Closed	Sat Dec 19 19:07
+Duration	16m
+Round	1 of 2
+Chain	abd-phase-g.end-fixes.g-end-r1-qa → abd-phase-g.end-fixes.g-end-r2-fix
+Prev → next	abd-phase-g.end-fixes.g-end-r1-qa → abd-phase-g.end-fixes.g-end-r1-triage" data-fl=""><span class="w" style="width:0.967%"></span><span class="s" style="left:0.967%"></span><span class="l">g-end-r2-fix</span></div></div>
+        <div class="lc ag g-dev" style="height:28px"><span class="nm" title="tally">tally</span><span class="n">1</span></div>
+        <div class="tc ag g-dev" style="height:28px"><div class="bar t-fix o-completed" id="t-abd-phase-g_end-fixes_g-end-r1-fix" tabindex="0" data-r="0" data-b="abd-phase-g.end-fixes.g-end-r1-fix" style="--xl:10.131%;--wl:15.897%;--xc:10.131%;--wc:15.897%;top:4px" data-card data-id="abd-phase-g.end-fixes.g-end-r1-fix" data-st="closed" data-ti="phase-end: fix abd-phase-g.5: record fixes and root plans/" data-de="Fix finding group abd-phase-g.5 (round 1), filed by ab-quality. Findings: abd-phase-g.5.
+
+Remedy: Cut from c3723241 (top of stack, PR #578). Three record and plan-file fixes, nothing else:
+1) ADR-ABD-0004: add a &#x27;Superseded in part&#x27; note under its status. Its statements that each cron pass calls bd ready, and that close_parents reads bd, are superseded by REQ-ABL-0044 0.2.0 (Rand 12-18 cron ruling, PR #498) and REQ-ABD-0060: ready is derived from one bd list per tick, and the rows are passed to close_parents. Keep the body as history. The record must pass judge-jev.
+2) REQ-ABT-0016:36: path text only, to the current tests/fixtures/contract/README.md and tests/python/test_stubs.py.
+3) No plans/ at the repo root (Rand 12-19): git mv plans/phase-f -&gt; docs/plans/phase-f and plans/phase-g -&gt; docs/plans/phase-g, and set plan = in .atm-bd/phase-f.toml and .atm-bd/phase-g.toml to the new paths.
+Then atm-bd verify --phase g passes from the main checkout. CI green; cap unchanged. PR against fix/g3-r2-pinned.
+
+Commit the fix on the sprint&#x27;s stack, then close this bead. The filing reviewer&#x27;s verification follows.
+
+## Deliverables
+1. Cut from c3723241 (top of stack, PR #578). Three record and plan-file fixes, nothing else:
+1) ADR-ABD-0004: add a &#x27;Superseded in part&#x27; note under its status. Its statements that each cron pass calls bd ready, and that close_parents reads bd, are superseded by REQ-ABL-0044 0.2.0 (Rand 12-18 cron ruling, PR #498) and REQ-ABD-0060: ready is derived from one bd list per tick, and the rows are passed to close_parents. Keep the body as history. The record must pass judge-jev.
+2) REQ-ABT-0016:36: path text only, to the current tests/fixtures/contract/README.md and tests/python/test_stubs.py.
+3) No plans/ at the repo root (Rand 12-19): git mv plans/phase-f -&gt; docs/plans/phase-f and plans/phase-g -&gt; docs/plans/phase-g, and set plan = in .atm-bd/phase-f.toml and .atm-bd/phase-g.toml to the new paths.
+Then atm-bd verify --phase g passes from the main checkout. CI green; cap unchanged. PR against fix/g3-r2-pinned." data-lb="phase-g · stack:phase-g · stage:fix" data-m="Task	abd-phase-g.end-fixes.g-end-r1-fix
+Type	fix · bead task
+Agent	tally (dev)
+Outcome	completed
+Assigned	Sat Dec 19 18:45 by ab-lead
+Started	Sat Dec 19 18:45
+Closed	Sat Dec 19 18:49
+Duration	5m
+Round	before QA rounds
+Prev → next	— → abd-phase-g.end-fixes.g-end-r1-qa" data-fl=""><span class="w" style="width:7.849%"></span><span class="s" style="left:7.849%"></span><span class="l">g-end-r1-fix</span></div></div>
+        <div class="lc gh g-qa" data-role="qa" role="button" tabindex="0">QA <span class="cnt">· 1</span></div><div class="tc gh g-qa"><span class="hid">1 agent · 2 tasks hidden</span></div>
+        <div class="lc ag g-qa" style="height:28px"><span class="nm" title="ab-quality">ab-quality</span><span class="n">2</span></div>
+        <div class="tc ag g-qa" style="height:28px"><div class="bar t-qa o-completed" id="t-abd-phase-g_end-fixes_g-end-r1-qa" tabindex="0" data-r="1" data-b="abd-phase-g.end-fixes.g-end-r1-qa" style="--xl:26.123%;--wl:13.677%;--xc:26.123%;--wc:13.677%;top:4px" data-card data-id="abd-phase-g.end-fixes.g-end-r1-qa" data-st="closed" data-ti="phase-end: verify the fix of abd-phase-g.5" data-de="Fix verification of abd-phase-g.end-fixes.g-end-r1-fix for finding group abd-phase-g.5, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.end-fixes.g-end-r1-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 18:49 by ab-lead
+Started	Sat Dec 19 18:49
+Closed	Sat Dec 19 18:53
+Duration	4m
+Round	1 of 2
+Chain	abd-phase-g.end-fixes.g-end-r1-qa → abd-phase-g.end-fixes.g-end-r2-fix
+Prev → next	abd-phase-g.end-fixes.g-end-r1-fix → abd-phase-g.end-fixes.g-end-r2-fix" data-fl=""><span class="w" style="width:1.819%"></span><span class="s" style="left:1.819%"></span><span class="l">g-end-r1-qa</span></div><div class="bar t-qa o-completed" id="t-abd-phase-g_end-fixes_g-end-r2-qa" tabindex="0" data-r="2" data-b="abd-phase-g.end-fixes.g-end-r2-qa" style="--xl:84.259%;--wl:4.435%;--xc:84.259%;--wc:4.435%;top:4px" data-card data-id="abd-phase-g.end-fixes.g-end-r2-qa" data-st="closed" data-ti="phase-end: verify the fix of abd-phase-g.6" data-de="Fix verification of abd-phase-g.end-fixes.g-end-r2-fix for finding group abd-phase-g.6, by its filing reviewer ab-quality only, after its checked task closes: each listed finding is closed and the fix did no damage; nothing else." data-lb="phase-g · stack:phase-g · stage:qa" data-m="Task	abd-phase-g.end-fixes.g-end-r2-qa
+Type	qa · bead task
+Agent	ab-quality (qa)
+Outcome	completed
+Assigned	Sat Dec 19 19:07 by ab-lead
+Started	Sat Dec 19 19:07
+Closed	Sat Dec 19 19:08
+Duration	1m
+Round	2 of 2
+Chain	abd-phase-g.end-fixes.g-end-r2-qa
+Prev → next	abd-phase-g.end-fixes.g-end-r1-triage → abd-phase-g.end-fixes.g-end-r2-triage" data-fl=""><span class="w" style="width:4.758%"></span><span class="s" style="left:4.758%"></span><span class="l">g-end-r2-qa</span></div></div>
+        <div class="ov">
+<div class="rb" data-r="1" style="--xl:26.123%;--wl:58.07%;--xc:26.123%;--wc:58.07%"></div><div class="rb alt" data-r="2" style="--xl:84.259%;--wl:4.435%;--xc:84.259%;--wc:4.435%"></div><div class="tk l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:60.265%"><span>19:00</span></div><div class="dt m-l l-fit-d l-fit-p l-1d-d l-1d-p l-6h-d l-6h-p l-1h-d l-1h-p" style="left:10.131%">Sat Dec 19 18:45</div><div class="tk c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:60.265%"><span>19:00</span></div><div class="dt m-c c-fit-d c-fit-p c-1d-d c-1d-p c-6h-d c-6h-p c-1h-d c-1h-p" style="left:10.131%">Sat Dec 19 18:45</div>        </div>
+      </div>
+    </div>
+<div class="idle"><b>Idle this sprint:</b> ab-lead</div>    <section class="disc ok"><h3>Discrepancies — abd-phase-g.end-fixes (0)</h3>
+<div class="none">No discrepancies.</div></section>
+  </section>
+</section>
+<div class="foot">Built by <code>python -m atm_bd.phase_report_layout phase.json index.html --tz America/Los_Angeles</code>. Source generated_at 2026-12-20T03:24:33.058346Z (UTC). Bars run assigned → closed; the dark tick marks started_at; open items run to generated_at. Collapsed gaps hide stretches of more than 60 min in which no task of that sprint was running.</div>
+</div>
+<div id="card" role="tooltip"></div>
+<script src="../../../assets/phase-report.js"></script>
+</body>
+</html>
