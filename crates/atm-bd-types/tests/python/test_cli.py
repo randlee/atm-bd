@@ -466,6 +466,7 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
 
     from atm_bd.venvs import skill_version
 
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["stop", "--phase", "lite"]) == 0
     assert cli.main(["start", "--phase", "lite"]) == 0
@@ -513,6 +514,7 @@ def test_each_command_calls_its_method_on_the_phases_profile(tmp_path, monkeypat
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     profile = StubProfile()
     sent = wire(monkeypatch, tmp_path, profile)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     (tmp_path / "profile.toml").write_text('version = "1.0"\n')
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": tmp_path})
@@ -545,6 +547,7 @@ def test_phase_naming_an_uninstalled_profile_gets_one_error_with_the_install_com
     cfg = config(tmp_path)
     cfg.plugin.profile = "absent"
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: cfg)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     for name in ("start", "verify", "console", "cron"):
         assert cli.main([name, "--phase", "sample"]) == 1
@@ -559,6 +562,7 @@ def test_default_console_says_not_implemented_and_fails(tmp_path, monkeypatch, c
     monkeypatch.setattr(cli.plugins, "resolve", lambda _name, _repo: CoreProfile())
     monkeypatch.setattr(cli.atm, "validate_phase_lead", lambda *_: None)
     monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["console", "--phase", "sample"]) == 1
     assert capsys.readouterr().out == "console: not implemented for stub\n"
@@ -686,6 +690,7 @@ def test_start_accepts_qualified_lead(tmp_path, monkeypatch):
 
 
 def test_compile_refuses_missing_profile(tmp_path, monkeypatch, capsys):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["compile", "missing"]) == 1
     assert "PLUGIN_UNAVAILABLE" in capsys.readouterr().err

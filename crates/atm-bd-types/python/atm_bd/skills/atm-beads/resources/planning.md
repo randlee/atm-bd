@@ -27,8 +27,8 @@ edit them as planning proceeds. The selected profile owns the execution graph.
 
 1. Run `bd doctor --json`, then identify the phase root, lead, integration branch,
    sprint boundaries and dependencies from the user's source and repository.
-   Write the phase intent to `docs/plans/phase-<x>/intent.md`, the file
-   plan-anchoring also reads (plan-anchoring itself is optional): the phase
+   Write the phase intent to a repository documentation file that
+   plan-anchoring can read (plan-anchoring itself is optional): the phase
    goal, every deliverable, and what is out of scope, in prose. Commit it
    with the plan.
 2. Create the phase root, stack ledger and sprint containers directly in Beads.
@@ -49,12 +49,12 @@ edit them as planning proceeds. The selected profile owns the execution graph.
 3. Run `/plan-hardening` on the phase beads before dispatch. Read `.atm-bd/phase-<x>.toml` for `[plugin].profile`; the profile's
    `.atm-bd/<profile>/resources/pour.md` documents the profile's pour hook. Follow that reference to
    attach the execution graph and inspect its receipt.
-4. Set the phase file's `plan` to `plans/phase-<x>/phase-<x>.jsonl`. Run
-   `atm-bd plan-export --phase <x>` to export the console index and DAG from
-   live beads. Commit the index, DAG and phase file to the integration branch,
-   then run `atm-bd verify --phase <x>` to compare the committed index with
-   the live graph. Re-export, commit and verify after each plan change; beads
-   remain the source of truth.
+4. Read the phase file's repository-relative `plan` path. Run
+   `atm-bd plan-export --phase <x>` to write the console index, beads export
+   and DAG beside that configured path. Commit those exports and the phase
+   file to the integration branch, then run `atm-bd verify --phase <x>` to
+   compare the committed index with the live graph. Re-export, commit and
+   verify after each plan change; beads remain the source of truth.
 
 ## Phase Root
 

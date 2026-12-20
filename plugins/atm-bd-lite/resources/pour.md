@@ -1,6 +1,6 @@
 # Profile pour hook
 
-Commit `.atm-bd/phase-<phase>.toml` when pouring the phase. Run `atm-bd plan-export --phase <phase>` and commit `plans/phase-<phase>/phase-<phase>.beads.jsonl`.
+Commit `.atm-bd/phase-<phase>.toml` when pouring the phase. Run `atm-bd plan-export --phase <phase>` and commit the configured index, its adjacent `.beads.jsonl` export, and DAG page.
 
 After the shared `/atm-beads` plan has been reviewed and its phase root, stack
 ledger and sprint containers exist, the phase lead attaches this profile's

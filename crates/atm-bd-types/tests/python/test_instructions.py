@@ -1,6 +1,7 @@
 """Deterministic role instruction resolution from controlled phase and roster state."""
 
 import io
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -62,6 +63,7 @@ DEV = "Read .claude/agents/dev.md for your directive"
 
 def test_qa_without_phase_prints_quality_mgr_directive_only(tmp_path, monkeypatch, capsys):
     setup_repo(tmp_path, monkeypatch, [config("one")], set(), {"alice": "qa"})
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.stdin", io.StringIO('{"session_id": "s-1"}'))
     assert cli.main(["instructions", "--harness", "claude", "--identity", "alice"]) == 0
@@ -87,6 +89,7 @@ def test_multiple_active_phases_add_one_line_each_after_the_directive(tmp_path, 
         {"alice": "qa"},
     )
     qa = profile_roles(tmp_path, monkeypatch, qa="roles/qa.md")["qa"]
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["instructions", "--harness", "codex", "--identity", "alice"]) == 0
     assert capsys.readouterr().out.splitlines()[1:] == [
@@ -124,6 +127,7 @@ def test_role_the_profile_does_not_register_gets_the_directive_only(tmp_path, mo
 
 def test_unknown_identity_prints_one_stderr_line_and_no_directive(tmp_path, monkeypatch, capsys):
     setup_repo(tmp_path, monkeypatch, [config("one")], {"one"})
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.stdin", io.StringIO('{"session_id": "s-0043"}'))
     assert cli.main(["instructions", "--harness", "claude", "--identity", "outsider"]) == 0
@@ -139,6 +143,7 @@ def test_unknown_identity_prints_one_stderr_line_and_no_directive(tmp_path, monk
 @pytest.mark.parametrize("harness", ["claude", "codex"])
 def test_claude_and_codex_share_the_session_line_and_differ_in_the_directive(tmp_path, monkeypatch, capsys, harness):
     setup_repo(tmp_path, monkeypatch, [], set(), {"dev": "qa"})
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.stdin", io.StringIO('{"session_id":"s-0043"}'))
     assert cli.main(["instructions", "--harness", harness, "--identity", "dev@atm-bd"]) == 0
@@ -155,6 +160,7 @@ def test_repo_without_atm_bd_directory_still_gets_the_directive(tmp_path, monkey
 
 def test_hook_input_without_a_session_id_names_it_unavailable(tmp_path, monkeypatch, capsys):
     setup_repo(tmp_path, monkeypatch, [], set(), {"alice": "dev"})
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
     assert cli.main(["instructions", "--harness", "claude", "--identity", "alice"]) == 0
@@ -198,6 +204,7 @@ def test_cron_registration_alone_marks_phase_active(tmp_path, monkeypatch):
 
 def test_phase_lead_of_a_profile_that_is_not_installed_gets_the_directive_only(tmp_path, monkeypatch, capsys):
     setup_repo(tmp_path, monkeypatch, [config("one", lead="alice", profile="other")], {"one"}, {"alice": "dev"})
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     monkeypatch.chdir(tmp_path)
     assert cli.main(["instructions", "--harness", "claude", "--identity", "alice"]) == 0
     captured = capsys.readouterr()

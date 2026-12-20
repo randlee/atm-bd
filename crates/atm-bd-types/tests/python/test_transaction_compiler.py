@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -409,6 +410,7 @@ def test_compile_refuses_missing_runtime_profile_manifest(tmp_path, monkeypatch,
     repo.mkdir()
     _install_fixture(FIXTURE, repo, monkeypatch)
     (repo / "fixture-package/assets/profile.toml").unlink()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
     monkeypatch.chdir(repo)
 
     assert cli.main(["compile", "mini"]) == 1
@@ -487,6 +489,7 @@ def test_compile_refuses_source_and_package_fallbacks(tmp_path, monkeypatch, cap
             cli.CommandFailure("PROFILE_ENVIRONMENT_INVALID: run `atm-bd install mini 1.2.3`")
         ),
     )
+    subprocess.run(["git", "init", "-q", str(source)], check=True)
     monkeypatch.chdir(source)
     assert cli.main(["compile", "mini"]) == 1
     error = capsys.readouterr().err

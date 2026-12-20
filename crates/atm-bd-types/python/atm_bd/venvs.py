@@ -1,4 +1,5 @@
 """Version-specific profile environments and the repository's selected version."""
+# REQ-ABD-0081: use the version-specific virtual environment named by the profile's SKILL.md version
 
 from __future__ import annotations
 
@@ -19,6 +20,11 @@ from packaging.utils import canonicalize_name
 from packaging.version import Version
 
 from .cron_errors import CommandFailure
+
+# ADR-ABD-0001 and REQ-ABD-0081: the one owner of the primary checkout and the profile environment, loaded once
+PROFILE_PYTHON = Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"
+_owner = runpy.run_path(str(PROFILE_PYTHON))
+repo_root, selected = _owner["repo_root"], _owner["selected"]
 
 
 def distribution(profile: str):
@@ -170,8 +176,7 @@ def ensure(dist, version: str, *, wheel: Path | None = None, pyproject: Path | N
 
 
 def floor_warning(repo: Path, profile: str, dist) -> str | None:
-    helper = Path(__file__).parent / "skills/atm-beads/scripts/profile-python.py"
-    python = runpy.run_path(str(helper))["selected"](repo, profile)
+    python = selected(repo, profile)  # REQ-ABD-0081: use the environment named by the profile version
     script = (
         "import importlib.metadata as m,json,sys; "
         "print(json.dumps([m.version('atm-bd'),m.requires(sys.argv[1]) or []]))"
