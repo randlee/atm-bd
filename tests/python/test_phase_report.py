@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from atm_bd import phase_report
 
-REPO = Path(__file__).resolve().parents[4]
+REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "plugins/atm-bd-lite/tests/fixtures/phase-report"
 
 

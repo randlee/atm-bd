@@ -220,7 +220,6 @@ def test_lite_references_installed_finding_template_without_dangling_paths():
         ).read_text()
         assert ".atm/policy.toml" not in formula
     hook = (
-        TEMPLATE.parent.parent.parent.parent
-        / "crates/atm-bd-types/python/atm_bd/routes.py"
+        TEMPLATE.parent.parent.parent.parent / "python/atm_bd/routes.py"
     ).read_text()
     assert "diagrams/task-close.yaml" not in hook

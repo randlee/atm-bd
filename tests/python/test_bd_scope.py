@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def test_no_bd_lists_outside_shared_module():
-    repo = Path(__file__).resolve().parents[4]
+    repo = Path(__file__).resolve().parents[2]
     names = subprocess.check_output(["git", "ls-files", "crates/**/*.py", "plugins/**/*.py"], cwd=repo, text=True)
     for name in names.splitlines():
         if any(part in {"test", "tests", "fixtures"} for part in Path(name).parts) or name.endswith("/atm_bd/bd.py"):

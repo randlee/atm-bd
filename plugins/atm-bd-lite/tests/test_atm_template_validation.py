@@ -10,9 +10,7 @@ import pytest
 import yaml
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
-SHARED = (
-    TEMPLATES.parents[2] / "crates/atm-bd-types/python/atm_bd/templates/pr-create.md.j2"
-)
+SHARED = TEMPLATES.parents[2] / "python/atm_bd/templates/pr-create.md.j2"
 
 
 def isolated_env(tmp_path):

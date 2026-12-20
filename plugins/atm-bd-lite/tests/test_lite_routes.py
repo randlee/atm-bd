@@ -15,7 +15,7 @@ from .hook_support import request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT.parents[1] / "crates/atm-bd-types/tests/python"))
+sys.path.insert(0, str(ROOT.parents[1] / "tests/python"))
 from route_double import BEADS
 
 

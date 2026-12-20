@@ -2,8 +2,9 @@
 name = "atm-bd"
 version = "0.25.54"
 description = "atm-bd framework contract: hook and monitor types, ATM hook wire (pyo3 bindings)"
-readme = "../../README.md"
+readme = "README.md"
 license = "MIT"
+license-files = []
 authors = [{ name = "Rand Lee" }]
 requires-python = ">=3.11"
 dependencies = [
@@ -36,7 +37,7 @@ build-backend = "maturin"
 
 [tool.maturin]
 # One abi3 extension (pyo3 feature abi3-py311) for the atm_bd_types surface.
-manifest-path = "Cargo.toml"
+manifest-path = "crates/atm-bd-types/Cargo.toml"
 features = ["python"]
 module-name = "atm_bd_types._native"
 python-source = "python"
@@ -54,25 +55,21 @@ include = [
     { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles.toml", from = "out-dir", to = "atm_bd_lite/" },
     { path = "assets/roles/**/*", from = "out-dir", to = "atm_bd_lite/" },
-    { path = "lite-source/**/*", format = "sdist" },
+    { path = "crates/atm-bd-types/lite-source/**/*", format = "sdist" },
 ]
 
 [tool.uv]
 # Rebuild the wheel when the Rust or the Python package changes, not only pyproject.toml.
 cache-keys = [
     { file = "pyproject.toml" },
-    { file = "Cargo.toml" },
-    { file = "src/**/*.rs" },
+    { file = "crates/atm-bd-types/Cargo.toml" },
+    { file = "crates/atm-bd-types/src/**/*.rs" },
     { file = "python/**/*.py" },
-    { file = "build.rs" },
-    { file = "../../plugins/atm-bd-lite/**/*" },
-    { file = "../../Cargo.lock" },
+    { file = "crates/atm-bd-types/build.rs" },
+    { file = "plugins/atm-bd-lite/**/*" },
+    { file = "Cargo.lock" },
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/python"]
 markers = ["records(*ids): governing requirement or ADR identifiers"]
-
-[tool.ruff]
-line-length = 120
-extend-exclude = ["tests/fixtures", "stubs", "python/atm_bd/orchestration"]  # copied contract files, generated stubs, atm-bd-orchestration queues copy

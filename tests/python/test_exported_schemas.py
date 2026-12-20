@@ -5,12 +5,12 @@ from pathlib import Path
 import pytest
 from atm_bd.models.beads import export_schemas
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[2]
 MIRRORS = (
     ".claude/skills/atm-beads/schemas",
     ".codex/skills/atm-beads/schemas",
     ".cursor/skills/atm-beads/schemas",
-    "crates/atm-bd-types/python/atm_bd/skills/atm-beads/schemas",
+    "python/atm_bd/skills/atm-beads/schemas",
 )
 
 
@@ -21,7 +21,7 @@ def test_shipped_schemas_match_export(tmp_path, mirror):
     directory = ROOT / mirror
     actual = {path.name for path in directory.glob("*.schema.json")}
     command = (
-        "uv run --project crates/atm-bd-types --frozen --no-sync python -c "
+        "uv run --frozen --no-sync python -c "
         f"'from pathlib import Path; from atm_bd.models.beads import export_schemas; export_schemas(Path(\"{mirror}\"))'"
     )
     assert actual == expected, (

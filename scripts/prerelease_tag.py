@@ -40,8 +40,8 @@ def replace_version(text, pattern, version, label):
 
 def bump_files(root, cargo_text, match, old_wheel_version, version, wheel_version):
     cargo_lock = root / "Cargo.lock"
-    pyproject = root / "crates/atm-bd-types/pyproject.toml"
-    uv_lock = root / "crates/atm-bd-types/uv.lock"
+    pyproject = root / "pyproject.toml"
+    uv_lock = root / "uv.lock"
     skill = root / "plugins/atm-bd-lite/SKILL.md"
     old_version = ".".join(match.groups())
     package = lambda name, old: (
@@ -87,7 +87,7 @@ def main():
     args = parser.parse_args()
     root = Path(run("git", "rev-parse", "--show-toplevel"))
     cargo = root / "Cargo.toml"
-    pyproject = root / "crates/atm-bd-types/pyproject.toml"
+    pyproject = root / "pyproject.toml"
     cargo_text = cargo.read_text()
     match = re.search(
         r'(?ms)^\[workspace\.package\]\n.*?^version = "(\d+)\.(\d+)\.(\d+)"', cargo_text

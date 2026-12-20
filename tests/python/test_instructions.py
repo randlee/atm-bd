@@ -172,7 +172,7 @@ def test_real_phase_file_and_registration_rows(tmp_path, monkeypatch):
 
     phase_dir = tmp_path / ".atm-bd"
     phase_dir.mkdir()
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[2]
     fixture = root / "plugins/atm-bd-lite/tests/fixtures/phase-lite.toml"
     (phase_dir / "phase-lite.toml").write_text(fixture.read_text())
     monkeypatch.setattr(
@@ -355,7 +355,7 @@ def test_real_loader_skips_other_teams_legacy_phase_before_full_validation(tmp_p
     directory = tmp_path / ".atm-bd"
     directory.mkdir()
     (directory / "phase-stale.toml").write_text('phase = "stale"\nteam = "deleted-team"\n')
-    fixture = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/tests/fixtures/phase-lite.toml"
+    fixture = Path(__file__).resolve().parents[2] / "plugins/atm-bd-lite/tests/fixtures/phase-lite.toml"
     (directory / "phase-lite.toml").write_text(fixture.read_text())
     monkeypatch.setattr(instructions.atm, "read_team_roles", lambda team, *_args, **_kw: {"alice": "qa"})
     monkeypatch.setattr(

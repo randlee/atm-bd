@@ -103,7 +103,7 @@ def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
 
     from atm_bd import plugins
 
-    source = CRATE.parents[1] / "plugins" / "atm-bd-lite"
+    source = CRATE / "plugins" / "atm-bd-lite"
     assets = tmp_path / "atm-bd-lite-assets"
     assets.mkdir()
     shutil.copy2(source / "roles.toml", assets / "roles.toml")

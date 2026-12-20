@@ -9,7 +9,7 @@ import yaml
 from atm_bd import hook_check
 from atm_bd_lite import PhaseProfile
 
-ROOT = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite"
+ROOT = Path(__file__).resolve().parents[2] / "plugins/atm-bd-lite"
 
 
 def test_lite_profile_adapts_every_diagram_spec():

@@ -9,7 +9,7 @@ Hotfix phase (/atm-bd-hotfix). Base: develop at f3c9a337, with develop merged fo
 **P1 (Rand 2026-12-19): the plan folder is hard-coded.** The plan location is repository configuration (the phase file's `plan`), but atm-bd forces a top-level `plans/` folder.
 
 ## Where it is hard-coded (develop f3c9a337)
-- Code: `crates/atm-bd-types/python/atm_bd/plan_graph.py:106` refuses any plan not at `plans/phase-<x>/phase-<x>.jsonl`.
+- Code: `python/atm_bd/plan_graph.py:106` refuses any plan not at `plans/phase-<x>/phase-<x>.jsonl`.
 - CI: `.github/workflows/ci.yml:182` builds `plans/phase-${phase}/phase-${phase}.beads.jsonl`; `.github/scripts/tests/test_plan_verify_ci.py` asserts that path.
 - Shipped kit docs (and their .claude/.codex/.cursor copies): `atm-beads/resources/planning.md:52`, `atm-bd-lite/resources/pour.md:3`, `atm-bd-lite/SKILL.md:21`.
 - This repo: `plans/phase-{c,d,r2,r35,rp}/` (15 files), `plan = "plans/..."` in `.atm-bd/phase-*.toml`, `.claude/project/quality-policy.md` lines 12 and 40, `docs/atm-bd/phase-template.toml`.
