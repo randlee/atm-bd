@@ -25,5 +25,5 @@ designs in `design/`.
 
 Each profile lives in `plugins/<profile>/` (`profile.toml`, `SKILL.md`,
 `templates/`, `formulas/`, `scripts/`, `roles/`, `tests/`). The shipped profile
-is `plugins/atm-bd-lite`. The engine never names a profile; a profile extends it
+is `python/atm_bd_lite`. The engine never names a profile; a profile extends it
 through the plugin contract and its own templates.

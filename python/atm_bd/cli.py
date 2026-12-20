@@ -30,8 +30,7 @@ from . import (
 from .bd import Bd
 from .compiler import transaction_compiler
 from .cron_errors import CommandFailure
-from .models.beads import Bead, validate_phase
-from .models.route_contract import load_model, profile_modules
+from .models import beads, route_contract
 from .plan.plan_graph import build_graph, export_graph
 from .profile import CoreProfile, _load_profile, _Loaded, context
 
@@ -219,9 +218,9 @@ def verify(
 
 
 def _validate_bead_models(
-    beads: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
+    rows: list[dict], *, root: str, profile: str = "", match: list[str] | None = None, phase: str = ""
 ) -> None:
-    if next((b for b in beads if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
+    if next((b for b in rows if isinstance(b, dict) and b.get("id") == root), {}).get("status") == "closed":
         return
     try:
         models = {}
@@ -232,9 +231,9 @@ def _validate_bead_models(
             if not skill.is_dir():
                 skill = root_path / "skills" / profile / "scripts"
             declarations = manifest.get("bead_models", {})
-            with profile_modules(skill, declarations.values()):
-                models = {stage: load_model(spec, Bead) for stage, spec in declarations.items()}
-        issues = validate_phase(beads, root=root, models=models, match=match, phase=phase)
+            with route_contract.profile_modules(skill, declarations.values()):
+                models = {stage: route_contract.load_model(spec, beads.Bead) for stage, spec in declarations.items()}
+        issues = beads.validate_phase(rows, root=root, models=models, match=match, phase=phase)
     except (AttributeError, ImportError, KeyError, OSError, TypeError, ValueError) as error:
         raise CommandFailure(f"PHASE_BEADS_INVALID: {error}") from error
     if issues:

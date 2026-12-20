@@ -30,7 +30,7 @@ A profile depends on the framework's interfaces; the shared contracts do not
 require a particular profile's process. The Python distribution also bundles
 the lite reference profile. Other installed profiles are discovered through
 Python entry points. See the [profile interface](https://github.com/randlee/atm-bd/blob/develop/crates/atm-bd-types/src/plugin.rs)
-and [profile discovery](https://github.com/randlee/atm-bd/blob/develop/crates/atm-bd-types/python/atm_bd/plugins.py).
+and [profile discovery](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd/plugins.py).
 
 ## Framework capabilities
 
@@ -38,7 +38,7 @@ and [profile discovery](https://github.com/randlee/atm-bd/blob/develop/crates/at
 
 Profiles can describe planned work as [sc-compose](https://github.com/randlee/sc-compose)
 formulas and pour it into Beads. The lite profile's
-[workflow graph](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/GRAPH.md) shows one such process. The
+[workflow graph](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/GRAPH.md) shows one such process. The
 [plan-anchoring skill](https://github.com/randlee/atm-bd/blob/develop/.claude/skills/plan-anchoring/SKILL.md) helps preserve
 and check stated planning requirements across a plan and its development.
 
@@ -52,13 +52,13 @@ See also [ADR-ABD-0001](https://github.com/randlee/atm-bd/blob/develop/docs/atm-
 
 ### Cron integration
 
-Shared [`close_parents` and `assign_actions`](https://github.com/randlee/atm-bd/blob/develop/crates/atm-bd-types/python/atm_bd/cron_collect.py)
+Shared [`close_parents` and `assign_actions`](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd/cron_collect.py)
 help a profile close eligible parents and build ATM assignments. Lite uses one
 28-second deadline for the tick. It reports individual bead problems as skips
 and continues with other beads; a failed shared read or expired deadline refuses
 the tick with a visible error. See [REQ-ABD-0060](https://github.com/randlee/atm-bd/blob/develop/docs/atm-bd/requirements/REQ-ABD-0060.md),
 the
-[lite cron](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/scripts/atm-bd-cron-impl.py).
+[lite cron](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm-bd-cron-impl.py).
 
 ### Compiler
 
@@ -93,7 +93,7 @@ See the [hook contract](https://github.com/randlee/atm-bd/blob/develop/crates/at
 
 | Profile | Purpose | Details |
 | --- | --- | --- |
-| atm-bd-lite | Basic reference profile for a dev/QA workflow | [Lite profile](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/README.md) |
+| atm-bd-lite | Basic reference profile for a dev/QA workflow | [Lite profile](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/README.md) |
 | hexide-bd | Hexide's profile | [hexide-bd](https://github.com/randlee/hexide-bd) |
 | atm-bd-orchestration | Orchestration profile and tooling | [atm-bd-orchestration](https://github.com/randlee/atm-bd-orchestration) |
 
@@ -102,10 +102,10 @@ See the [hook contract](https://github.com/randlee/atm-bd/blob/develop/crates/at
 A profile package supplies a `PhaseProfile` implementation and its assets:
 a manifest, role definitions and files, workflow formulas, templates, and
 the hooks or cron its process needs. Every profile must include a `README.md`
-shipped in its package, as the [lite profile](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/README.md) does. See the
+shipped in its package, as the [lite profile](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/README.md) does. See the
 [profile contract](https://github.com/randlee/atm-bd/blob/develop/crates/atm-bd-types/src/plugin.rs),
-[lite manifest](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/profile.toml), and
-[lite roles](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/roles.toml) for concrete examples.
+[lite manifest](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/profile.toml), and
+[lite roles](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/roles.toml) for concrete examples.
 
 The framework handles profile discovery and installation, provides shared
 contracts and cron helpers, and can register a profile's hooks and cron when a
@@ -141,9 +141,9 @@ atm-bd install atm-bd-lite
 atm-bd compile atm-bd-lite
 ```
 
-See the [lite quick start](https://github.com/randlee/atm-bd/blob/develop/plugins/atm-bd-lite/README.md) for phase configuration.
+See the [lite quick start](https://github.com/randlee/atm-bd/blob/develop/python/atm_bd_lite/assets/skills/atm-bd-lite/README.md) for phase configuration.
 Runtime Python dependencies use compatible version ranges and minimum versions
-rather than exact pins; consult [pyproject.toml](https://github.com/randlee/atm-bd/blob/develop/crates/atm-bd-types/pyproject.toml)
+rather than exact pins; consult [pyproject.toml](https://github.com/randlee/atm-bd/blob/develop/pyproject.toml)
 and a profile's own requirements when packaging an extension.
 
 ## Design records and guarantees
