@@ -357,7 +357,7 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda _repo: "test")
     """Use the shipped lite profile, phase file and hook scripts with controlled command inputs."""
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[2]
     phase_fixture = root / "plugins" / "atm-bd-lite" / "tests" / "fixtures" / "phase-lite.toml"
     monkeypatch.setattr("atm_bd.session_start.install.install", lambda *_args, **_kwargs: None)
     install_sc_gh_stack(tmp_path)
@@ -676,7 +676,7 @@ def test_old_format_phase_file_is_refused_with_the_exact_remedy(tmp_path, old):
 
 
 def test_phase_file_template_is_accepted_by_shared_parser():
-    root = Path(__file__).resolve().parents[4]
+    root = Path(__file__).resolve().parents[2]
     loaded = load_phase_config(str(root / "docs/atm-bd/phase-template.toml"))
     assert isinstance(loaded, PhaseConfig)
     assert loaded.plugin.profile == "example-profile"

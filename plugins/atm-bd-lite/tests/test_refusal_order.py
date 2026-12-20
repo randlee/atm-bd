@@ -4,11 +4,11 @@ import json
 import os
 import shutil
 import subprocess
-from pathlib import Path
-
 import pytest
 
-PROFILE = Path(__file__).resolve().parents[1]
+from .hook_support import ASSETS, ROOT
+
+PROFILE = ROOT
 
 
 def render(tmp_path, name):
@@ -50,7 +50,7 @@ def test_return_claim_before_refused_or_cancelled_close(tmp_path):
     assert rendered.index("bd update <task> --status open") < rendered.index(
         "close the ATM task as `refused` or `cancelled`"
     )
-    for path in (PROFILE / "SKILL.md", PROFILE / "roles/lead.md"):
+    for path in (PROFILE / "SKILL.md", ASSETS / "roles/lead.md"):
         guidance = path.read_text()
         assert guidance.index("reopen and unassign") < guidance.index(
             "close the current ATM task"

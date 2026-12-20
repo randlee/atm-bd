@@ -112,7 +112,7 @@ def test_plain_close_slow_bd_refuses_at_shared_deadline(monkeypatch):
         observed.append(kwargs["timeout"])
         raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
 
-    scripts = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts"
+    scripts = Path(__file__).resolve().parents[2] / "python/atm_bd_lite/assets/skills/atm-bd-lite/scripts"
     monkeypatch.syspath_prepend(str(scripts))
     import route_owner
 
@@ -176,7 +176,7 @@ def test_router_spec_covers_every_decision(environment):
     from pathlib import Path
 
     import yaml
-    from atm_bd import hook_check
+    from atm_bd.compiler import hook_check
 
     repo, _ = environment
     spec = yaml.safe_load((Path(routes.__file__).parent / "diagrams/router.yaml").read_text())
@@ -205,7 +205,7 @@ def test_shipped_template_examples_match_declared_route_models():
     import sc_compose
     from atm_bd.models.route_contract import load_model
 
-    profile = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite"
+    profile = Path(__file__).resolve().parents[2] / "python/atm_bd_lite/assets/skills/atm-bd-lite"
     table = tomllib.loads((profile / "profile.toml").read_text()).get("routes", [])
     if not table:
         pytest.skip("lite routes are introduced on the separate d-3 branch")
@@ -346,7 +346,7 @@ def test_atm_hook_argument_is_not_a_cron_module(tmp_path, hook):
 def test_missing_bd_show_result_is_not_a_cache_failure(monkeypatch):
     from pathlib import Path
 
-    scripts = Path(__file__).resolve().parents[4] / "plugins/atm-bd-lite/scripts"
+    scripts = Path(__file__).resolve().parents[2] / "python/atm_bd_lite/assets/skills/atm-bd-lite/scripts"
     monkeypatch.syspath_prepend(str(scripts))
     import route_owner
 

@@ -12,9 +12,9 @@ from pathlib import Path
 import sc_compose
 import yaml
 
+from ..models.route_contract import load_model
 from . import hook_check
 from .hook_contract import timeout_issues
-from .models.route_contract import load_model
 
 _RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
 
@@ -69,7 +69,7 @@ def _render(root: Path, path: Path, values: dict, scratch: Path, text: str) -> s
 
 def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
     """Check the profile's hook specs against controlled adapters."""
-    from .profile import CoreProfile
+    from ..profile import CoreProfile
 
     graphs, issues = [], []
     for relative, adapter in (getattr(profile, "hook_adapters", None) or CoreProfile().hook_adapters)().items():
@@ -105,7 +105,7 @@ def hook_stage(profile, root: Path) -> tuple[list[dict], list[dict]]:
 
 
 def module_contract_issues(profile: dict, root: Path, sources: dict[str, Path]) -> list[dict]:
-    from .profile import TASK_HOOKS
+    from ..profile import TASK_HOOKS
 
     registered = [(path, "hook") for path in profile.get("hooks", {}).values()]
     if profile.get("routes"):
@@ -119,7 +119,7 @@ def module_contract_issues(profile: dict, root: Path, sources: dict[str, Path]) 
     issues = []
     for module, kind in dict.fromkeys(registered):
         path = (
-            Path(__file__).with_name("route_hook.py")
+            Path(__file__).parent.parent / "route_hook.py"
             if module == "atm_bd/route_hook.py"
             else (sources.get(module) or root / module)
         )
@@ -134,9 +134,9 @@ def module_contract_issues(profile: dict, root: Path, sources: dict[str, Path]) 
 
 
 def verify_hook_contract(config, repo):
-    from . import plugins
-    from .cron_errors import CommandFailure
-    from .profile import profile_manifest
+    from .. import plugins
+    from ..cron_errors import CommandFailure
+    from ..profile import profile_manifest
 
     assets = plugins.registry().get(config.plugin.profile)
     if assets:

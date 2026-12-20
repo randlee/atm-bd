@@ -5,7 +5,7 @@ on:
     branches: [develop]
     paths:
       - "site/**"
-      - "crates/atm-bd-types/python/atm_bd/site_build.py"
+      - "python/atm_bd/site_build.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install report tools
-        run: python3 -m pip install ./crates/atm-bd-types
+        run: python3 -m pip install .
       # Derived pages are build artifacts: generated here from the committed
       # sources, never committed, so the deployed site cannot go stale.
       - name: Build site indexes

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -103,22 +102,8 @@ def source_profile_assets_for_install_tests(request, monkeypatch, tmp_path):
 
     from atm_bd import plugins
 
-    source = CRATE.parents[1] / "plugins" / "atm-bd-lite"
+    source = CRATE / "python" / "atm_bd_lite" / "assets"
     assets = tmp_path / "atm-bd-lite-assets"
-    assets.mkdir()
-    shutil.copy2(source / "roles.toml", assets / "roles.toml")
-    version = re.search(r"(?m)^version:\s*([^\s]+)", (source / "SKILL.md").read_text()).group(1)
-    profile = (source / "profile.toml").read_text()
-    profile = re.sub(r"(?m)^(name = [^\n]+\n)", rf'\1version = "{version}"\n', profile)
-    (assets / "profile.toml").write_text(profile)
-    for name in ("roles", "formulas", "templates"):
-        shutil.copytree(source / name, assets / name)
-    skill = assets / "skills/atm-bd-lite"
-    skill.mkdir(parents=True)
-    for name in ("SKILL.md", "README.md", "GRAPH.md", "policy.toml"):
-        shutil.copy2(source / name, skill / name)
-    (skill / "profile.toml").write_text(profile)
-    for name in ("scripts", "resources"):
-        shutil.copytree(source / name, skill / name)
+    shutil.copytree(source, assets)
     registry = plugins.registry()
     monkeypatch.setattr(plugins, "registry", lambda: {**registry, "atm-bd-lite": assets})

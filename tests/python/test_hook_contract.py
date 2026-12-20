@@ -5,7 +5,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from atm_bd import route_hook, transaction_compiler
+from atm_bd import route_hook
+from atm_bd.compiler import transaction_compiler
 from route_double import exercise
 
 

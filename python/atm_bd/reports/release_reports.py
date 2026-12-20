@@ -11,7 +11,7 @@ from pathlib import Path
 
 from atm_bd import __version__, cli
 
-from .cron_errors import CommandFailure
+from ..cron_errors import CommandFailure
 
 
 def failure_report(root: Path, version: str, profile: str, kind: str, error: object) -> None:

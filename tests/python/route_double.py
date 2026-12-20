@@ -4,7 +4,7 @@ import json
 import subprocess
 import sys
 
-from atm_bd.hook_contract import ATM_HOOK_MODULE_CONTRACT as _PRODUCTION_CONTRACT
+from atm_bd.compiler.hook_contract import ATM_HOOK_MODULE_CONTRACT as _PRODUCTION_CONTRACT
 from atm_bd.models import PhaseVars
 from atm_bd_types import HookReply
 

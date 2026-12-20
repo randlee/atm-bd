@@ -2,19 +2,15 @@ from __future__ import annotations
 
 import json
 import sys
-from pathlib import Path
-
 import pytest
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 from atm_bd_types import Refusal as RequestRefusal
 
-from .hook_support import request
+from .hook_support import ROOT, request
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 
 def close(

@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 from atm_bd import route_hook
 
+from .hook_support import ROOT
+
 
 @pytest.mark.parametrize("stage", ["dev", "qa"])
 def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
@@ -113,11 +115,7 @@ def test_real_close_timeout_then_self_certify_without_bd(tmp_path, stage):
         )
         template_name = "dev-close.md.j2" if stage == "dev" else "qa-pass.md.j2"
         template = repo / ".atm-bd/atm-bd-lite/templates" / template_name
-        template.write_text(
-            (
-                Path(__file__).resolve().parents[1] / "templates" / template_name
-            ).read_text()
-        )
+        template.write_text((ROOT / "templates" / template_name).read_text())
         stub_dir = tmp_path / "stub-bin"
         stub_dir.mkdir()
         os.mkfifo(fifo)

@@ -30,6 +30,7 @@ A refactor changes structure only. Every sprint proves no behaviour change:
 ## Pinned names (do not move)
 
 Consumers' installed files name these by dotted name or path, so moving them is a visible change:
+- `site_build` and `plan_graph` (hexide-bd imports them, #577).
 - `route_hook` and everything it imports: `phase`, `plugins`, `profile`, `routes`, `models`. Its bytes are part of the launcher hash (profile.py:243-245).
 - `skills/atm-beads/scripts/profile-python.py`
 - `bd`, `models`, `venvs`, `phase`, `nag`, `cron_errors`, `cron_collect`, `phase_report`, `phase_report_layout`, `atm`

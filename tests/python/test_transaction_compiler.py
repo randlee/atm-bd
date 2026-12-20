@@ -11,7 +11,8 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from atm_bd import cli, transaction_compiler
+from atm_bd import cli
+from atm_bd.compiler import transaction_compiler
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "transaction-profile"
 ALWAYS = {
@@ -591,7 +592,7 @@ def test_kit_bead_render_produces_its_bead_type(tmp_path, template):
 
 
 def test_declared_routes_report_invalid_models_scripts_and_duplicate_keys(tmp_path):
-    from atm_bd.transaction_compiler import compile_transactions
+    from atm_bd.compiler.transaction_compiler import compile_transactions
 
     (tmp_path / "roles.toml").write_text("[roles]\n")
     (tmp_path / "profile.toml").write_text("""name = "test"

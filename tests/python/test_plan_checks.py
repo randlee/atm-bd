@@ -18,7 +18,7 @@ def complete_rows(rows):
     return rows
 
 
-from atm_bd.plan_checks import PlanChecks
+from atm_bd.plan.plan_checks import PlanChecks
 from atm_bd.profile import CoreProfile
 
 

@@ -10,7 +10,7 @@ from atm_bd.bd import Bd
 from atm_bd.routes import route
 from atm_bd_types import HookReply, HookRequest, Refusal
 
-ROOT = Path(__file__).resolve().parents[1]
+from .hook_support import ASSETS, REPO, ROOT
 
 
 class FakeBd:
@@ -196,11 +196,12 @@ def test_phase_review_close_routes_from_phase_end_formula_metadata(
     import json
 
     profile = ROOT
-    request = json.loads((profile / "tests/phase-end-examples.json").read_text())
+    examples = REPO / "plugins/atm-bd-lite/tests/phase-end-examples.json"
+    request = json.loads(examples.read_text())
     rendered = compose_render(
         profile,
         "formulas/phase-end.formula.toml.j2",
-        profile / "tests/phase-end-examples.json",
+        examples,
     )
     formula = tomllib.loads(rendered.stdout)
     review = next(step for step in formula["steps"] if step["id"] == "phase_review")
@@ -280,7 +281,7 @@ def test_lite_start_registers_one_core_router_per_hook_and_phase(tmp_path, monke
         'phase="lite"\n[plugin]\nprofile="atm-bd-lite"\n'
     )
     ctx = context("atm-bd-lite", tmp_path, config)
-    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ROOT})
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ASSETS})
     commands = [*PhaseProfile().start(ctx)]
     config.phase = "other"
     commands.extend(PhaseProfile().start(ctx))
@@ -316,7 +317,7 @@ def test_lite_cron_uses_registered_args_from_atm_envelope(
     phase = tmp_path / ".atm-bd/phase-lite.toml"
     phase.parent.mkdir()
     phase.write_text('phase="lite"\n[plugin]\nprofile="atm-bd-lite"\n')
-    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ROOT})
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ASSETS})
     ctx = context("atm-bd-lite", tmp_path, config)
     registration = next(
         command
