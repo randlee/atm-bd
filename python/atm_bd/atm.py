@@ -15,21 +15,11 @@ from .command import CommandRunner
 from .command import run as run_command
 
 
-def _run(
-    args: list[str], team: str, phase: str, cwd: Path, *, identity: str | None = None
-) -> subprocess.CompletedProcess[str] | Refusal:
-    env = os.environ.copy()
-    env["ATM_TEAM"] = team
-    if identity is not None:
-        env["ATM_IDENTITY"] = identity
-    return run_command(
-        args,
-        cwd=cwd,
-        phase=phase,
-        error_id=ErrorId.ATM_UNAVAILABLE,
-        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-        env=env,
-    )
+def _run(args, team: str | None, phase: str, cwd: Path, *, identity=None, runner=None, timeout=None):
+    env = {**os.environ, **({} if team is None else {"ATM_TEAM": team})}
+    env |= {} if identity is None else {"ATM_IDENTITY": identity}
+    timeout = START_STOP_COMMAND_TIMEOUT_SECONDS if timeout is None else timeout
+    return run_command(args, cwd=cwd, phase=phase, error_id=ErrorId.ATM_UNAVAILABLE, timeout=timeout, env=env, runner=runner)  # fmt: skip
 
 
 def _command_failure(args: list[str], result: subprocess.CompletedProcess[str]) -> Refusal:
@@ -42,39 +32,32 @@ def _rows(
 ) -> list[dict[str, Any]] | Refusal:
     args = ["atm", kind, "list", "--phase", phase, "--json"]
     result = _run(args, team, phase, cwd, identity=identity) if identity is not None else _run(args, team, phase, cwd)
+    return _objects(result, args, f"atm {kind} list", "a JSON array")
+
+
+def _objects(result, args: list[str], label: str, noun: str, key: str | None = None):
     if isinstance(result, Refusal):
         return result
     if result.returncode:
         return _command_failure(args, result)
     try:
         value = json.loads(result.stdout)
-        if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
-            raise TypeError(f"atm {kind} list did not return a JSON array")
+        value = value[key] if key else value
+        if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+            raise TypeError(f"{label} did not return {noun}")
         return value
-    except (json.JSONDecodeError, TypeError) as error:
-        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm {kind} list: {error}")
+    except (KeyError, json.JSONDecodeError, TypeError) as error:
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"{label}: {error}")
 
 
 def _members(team: str | None, phase: str, cwd: Path, runner: CommandRunner | None, identity: str | None):
     """The team's roster rows from one bounded `atm members --json`."""
     args = ["atm", "members", *(("--team", team) if team else ()), "--json"]
-    env = {**os.environ, **({"ATM_TEAM": team} if team else {}), **({"ATM_IDENTITY": identity} if identity else {})}
     # Workaround for https://github.com/randlee/atm-core/issues/2712: team roster reads take 2.77s.
-    result = run_command(
-        args, cwd=cwd, phase=phase, error_id=ErrorId.ATM_UNAVAILABLE, timeout=COMMAND_TIMEOUT_SECONDS,
-        runner=runner, env=env,
-    )  # fmt: skip
-    if isinstance(result, Refusal):
-        return result
-    if result.returncode:
-        return _command_failure(args, result)
-    try:
-        members = json.loads(result.stdout)["members"]
-        if not isinstance(members, list) or any(not isinstance(member, dict) for member in members):
-            raise TypeError("atm members did not return an array of member objects")
-        return members
-    except (KeyError, json.JSONDecodeError, TypeError) as error:
-        return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"atm members: {error}")
+    result = _run(
+        args, team or None, phase, cwd, identity=identity or None, runner=runner, timeout=COMMAND_TIMEOUT_SECONDS
+    )
+    return _objects(result, args, "atm members", "an array of member objects", "members")
 
 
 def read_team_roles(
