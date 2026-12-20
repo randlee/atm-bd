@@ -1,27 +1,23 @@
-"""The one subprocess runner for the source modules: a timeout on every call and one failure shape."""
+"""The one subprocess runner for the source modules: a timeout on every call, and a result value, never a raise."""
 
 from __future__ import annotations
 
 import os
 import signal
 import subprocess
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-
-from .result import CommandFailed, Err, Ok, Result, Timeout
 
 DEFAULT_TIMEOUT_S = 20
 # Exit status a shell uses for "program not found"; a missing or unexecutable program is reported with it.
 MISSING_PROGRAM_CODE = 127
-# Output that is not text has no exit status either; the decode failure is reported with this code.
-NO_EXIT_CODE = -1
 
 
 @dataclass(frozen=True)
 class Output:
-    code: int
+    code: int | None  # None: the call timed out
     stdout: str
+    stderr: str = ""  # a failed call's stderr, else its stdout, stripped; or what stopped it
 
 
 def repo_env(**overrides: str) -> dict[str, str]:
@@ -32,38 +28,21 @@ def repo_env(**overrides: str) -> dict[str, str]:
 
 
 def run(
-    argv: Sequence[str],
-    fix: str,
+    argv: list[str],
     *,
     cwd: str | Path | None = None,
     timeout_s: float = DEFAULT_TIMEOUT_S,
-    ok_codes: tuple[int, ...] = (0,),
-    stdin: str | None = None,
-    env: Mapping[str, str] | None = None,
+    env=None,
     popen=subprocess.Popen,
     killpg=os.killpg,
-) -> Result[Output]:
-    """Run `argv`; an exit code outside `ok_codes` is CommandFailed carrying stderr (stdout when stderr is empty),
-    stripped; an expired timeout is Timeout; a missing program is CommandFailed with code 127; output that does
-    not decode is CommandFailed with code -1. `stdin` is sent as text; `env` replaces the child's environment.
-    `fix` is the caller's own advice for every failure."""
-    command = tuple(argv)
+) -> Output:
     pipe = subprocess.PIPE
-    try:
-        child = popen(
-            command,
-            cwd=cwd,
-            env=env,
-            stdin=pipe if stdin is not None else None,
-            stdout=pipe,
-            stderr=pipe,
-            text=True,
-            start_new_session=True,
-        )
+    try:  # a missing program, or output that is not text, is code 127
+        child = popen(argv, cwd=cwd, env=env, stdout=pipe, stderr=pipe, text=True, start_new_session=True)
     except OSError as error:
-        return Err(CommandFailed("command_failed", command, MISSING_PROGRAM_CODE, str(error), fix))
+        return Output(MISSING_PROGRAM_CODE, "", str(error))
     try:
-        out, err = child.communicate(stdin, timeout=timeout_s)
+        out, err = child.communicate(timeout=timeout_s)
     except subprocess.TimeoutExpired:
         # The child leads its own session: kill the whole group (bd's dolt helpers too) and return at once, never
         # waiting on pipes a grandchild may still hold open.
@@ -71,25 +50,7 @@ def run(
             killpg(child.pid, signal.SIGKILL)
         except OSError:
             pass
-        return Err(Timeout("timeout", command, timeout_s, fix))
-    except UnicodeDecodeError as error:
-        return Err(CommandFailed("command_failed", command, NO_EXIT_CODE, str(error), fix))
-    code = child.returncode
-    if code < 0:
-        number = -code
-        try:
-            name = f"{signal.Signals(number).name} ({number})"
-        except ValueError:
-            name = str(number)
-        return Err(
-            CommandFailed(
-                "command_failed",
-                command,
-                code,
-                (err or out).strip(),
-                f"interrupted by signal {name}; rerun the command",
-            )
-        )
-    if code not in ok_codes:
-        return Err(CommandFailed("command_failed", command, code, (err or out).strip(), fix))
-    return Ok(Output(code, out))
+        return Output(None, "", f"timed out after {timeout_s:g}s")
+    except (OSError, UnicodeDecodeError) as error:
+        return Output(MISSING_PROGRAM_CODE, "", str(error))
+    return Output(child.returncode, out, (err or out).strip())

@@ -13,6 +13,12 @@ in `.atm-bd/bead-queues/<root>.beads.json` as {rows, read_at}, rewritten whole a
 | timeout | ok       | the cache file (stale) | bd                                  | unchanged  |
 | timeout | timeout  | the cache file (stale) | ready_ids(cached rows), computed    | unchanged  |
 With no cache file and a failed list, rows are None and the caller shows `?` for bead-state queues.
+
+Root check (data["root"]: present, missing, unlabeled, unknown or undetermined): with no cache file,
+`bd --readonly show <root> --json` runs in parallel with list and ready, under the same deadline, so a missing or
+unlabeled root is reported first even when list times out. With a cache file, show runs only when list succeeded
+without the root, and only within the time left before the deadline (none left: undetermined). Every call gets
+the time remaining before `deadline` (a time.monotonic() value); no call starts after it.
 """
 
 from __future__ import annotations
@@ -26,9 +32,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from atm_bd.collectors import Failure, Result
+from atm_bd.collectors import Fail, Failure, Result, json_rows
 from atm_bd.orchestration import command
-from atm_bd.orchestration.result import Err
 from atm_bd.ready import ready_ids
 
 SOURCE = "bd"
@@ -43,16 +48,10 @@ def _read(argv: list[str], repo: Path, runner, timeout_s: float) -> list[dict[st
     fix = "bd did not answer in time: check the dolt server (bd doctor) and host load, then rerun"
     if timeout_s <= 0:
         return Failure(SOURCE, f"{' '.join(argv)}: not started, the deadline had passed", fix)
-    done = runner(argv, fix, cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
-    if isinstance(done, Err):
-        return Failure(SOURCE, f"{' '.join(argv)}: {done.error.kind} {getattr(done.error, 'stderr', '')}".strip(), fix)
     try:
-        rows = json.loads(done.value.stdout or "[]")
-    except ValueError as error:
-        return Failure(SOURCE, f"{' '.join(argv)}: invalid JSON ({error})", fix)
-    if not isinstance(rows, list) or any(not isinstance(row, dict) or not row.get("id") for row in rows):
-        return Failure(SOURCE, f"{' '.join(argv)}: expected a JSON array of beads with ids", fix)
-    return rows
+        return json_rows(runner, SOURCE, argv, fix, "id", cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
+    except Fail as fail:
+        return fail.failure
 
 
 def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | None:
@@ -68,6 +67,22 @@ def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | No
     except OSError as error:
         return Failure(SOURCE, f"{path}: {error}", f"make {path.parent} writable, then rerun")
     return None
+
+
+def _show(root: str, phase: str, repo: Path, runner, timeout_s: float) -> str:
+    if timeout_s <= 0:
+        return "undetermined"
+    done = runner(["bd", "--readonly", "show", root, "--json"], cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
+    if done.code != 0:
+        return "missing" if "not found" in done.stderr else "unknown"
+    try:
+        found = json.loads(done.stdout or "[]")
+    except ValueError:
+        return "unknown"
+    row = (found or [{}])[0] if isinstance(found, list) else found
+    if not isinstance(row, dict) or not row:
+        return "missing"
+    return "present" if f"phase-{phase}" in (row.get("labels") or []) else "unlabeled"
 
 
 def _cached(path: Path) -> dict[str, Any] | None:
@@ -88,17 +103,26 @@ def collect(
     deadline: float | None = None,
     clock=time.monotonic,
 ) -> Result:
-    """data = {rows, ready, read_at, stale, ready_source}; failures go in data["failures"] (Result.failure holds
-    the first, for callers that only check one)."""
+    """data = {rows, ready, read_at, stale, ready_source, root}; failures go in data["failures"] (Result.failure
+    holds the first, for callers that only check one)."""
     now = now or datetime.now(UTC)
     scope = ["-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"]
-    timeout_s = remaining(timeout_s, deadline, clock)  # both reads start now, so they share one budget
-    with ThreadPoolExecutor(2) as pool:
-        listed = pool.submit(_read, ["bd", "--readonly", "list", "--all", *scope], repo, runner, timeout_s)
-        readied = pool.submit(_read, ["bd", "--readonly", "ready", *scope], repo, runner, timeout_s)
-    rows, ready = listed.result(), readied.result()
-    failures = [value for value in (rows, ready) if isinstance(value, Failure)]
     path = repo / ".atm-bd" / "bead-queues" / f"{root}.beads.json"
+    budget, no_cache = remaining(timeout_s, deadline, clock), not path.exists()  # the parallel calls share it
+    with ThreadPoolExecutor(3) as pool:
+        listed = pool.submit(_read, ["bd", "--readonly", "list", "--all", *scope], repo, runner, budget)
+        readied = pool.submit(_read, ["bd", "--readonly", "ready", *scope], repo, runner, budget)
+        shown = pool.submit(_show, root, phase, repo, runner, budget) if no_cache else None
+    rows, ready = listed.result(), readied.result()
+    if isinstance(rows, list) and any(row["id"] == root for row in rows):
+        root_state = "present"
+    elif shown:
+        root_state = shown.result()
+    elif isinstance(rows, list):
+        root_state = _show(root, phase, repo, runner, remaining(timeout_s, deadline, clock))
+    else:
+        root_state = "unknown"
+    failures = [value for value in (rows, ready) if isinstance(value, Failure)]
     read_at, stale = now.isoformat(timespec="seconds"), False
     if isinstance(rows, list):
         if written := _write(path, rows, read_at):
@@ -118,5 +142,6 @@ def collect(
         "stale": stale,
         "ready_source": source,
         "failures": failures,
+        "root": root_state,
     }
     return Result(SOURCE, data, failures[0] if failures else None)

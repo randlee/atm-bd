@@ -15,10 +15,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from atm_bd.collectors import Failure, atm, bd, git, github, host
+from atm_bd.collectors import Failure, Result, atm, bd, git, github, host
 
-from . import command, config
-from .result import Err
+from . import command
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
 COMPLETE, FAILED, PARTIAL = 0, 2, 3
@@ -54,6 +53,14 @@ NOT_READY_KINDS = {
     "qa": "qa",
     "plan-review": "review",
     "review": "review",
+}
+
+
+ROOT_ERRORS = {
+    "missing": "phase {phase} has no root bead {root}: pour it, or restore it if it was removed",
+    "unlabeled": "root {root} lacks label phase-{phase}: run bd update {root} --add-label phase-{phase}",
+    "undetermined": "root {root} is not in the phase-{phase} rows and no time remained to ask bd why: if it was never "
+    "poured, pour it; if it lacks the label, run bd update {root} --add-label phase-{phase}",
 }
 
 
@@ -96,24 +103,32 @@ def _not_ready_kind(bead: dict[str, Any]) -> str:
     return "other"
 
 
-def _phase(repo_root: Path, phase: str) -> dict[str, Any]:
-    """The phase file's root, ATM caller, integration and base branches, and code checkout."""
-    path = repo_root / ".atm-bd" / f"phase-{phase}.toml"
+def _toml(path: Path) -> dict[str, Any]:
     try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
+        return tomllib.loads(path.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as error:
-        raise QueueFailure(f"{path}: {error}: commit a valid phase file, or pass the right phase") from error
-    root = raw.get("root")
+        raise QueueFailure(f"{path}: {error}: commit a valid {path.name}, or pass the right phase") from error
+
+
+def _phase(repo_root: Path, phase: str) -> dict[str, Any]:
+    """The phase file's root, ATM caller (REQ-ABD-0091: its team, else .atm.toml atm.default_team, and its lead),
+    integration and base branches, and code checkout."""
+    path = repo_root / ".atm-bd" / f"phase-{phase}.toml"
+    raw = _toml(path)
+    root, lead = raw.get("root"), raw.get("phase-lead")
     if not isinstance(root, str) or not root.endswith(f"-phase-{phase}"):
         raise QueueFailure(f"{path}: root {root!r}: set root to <prefix>-phase-{phase}")
-    caller = config.phase_caller(repo_root, phase)
-    if isinstance(caller, Err):
-        raise QueueFailure(f"{path}: {caller.error.kind}: {caller.error.fix}")
+    team = raw["team"] if "team" in raw else (_toml(repo_root / ".atm.toml").get("atm") or {}).get("default_team")
+    for key, value in (("phase-lead", lead), ("team", team)):
+        if not isinstance(value, str) or not value.strip():
+            raise QueueFailure(
+                f"{path}: {key} {value!r}: set {key} to a nonempty name (team: or atm.default_team in .atm.toml)"
+            )
     checkout = raw.get("code_checkout")
     return {
         "root": root,
-        "team": caller.value.team,
-        "lead": caller.value.lead,
+        "team": team,
+        "lead": lead,
         "integration_branch": raw.get("integration_branch"),
         "base_branch": raw.get("base_branch") or "origin/develop",
         "code_root": repo_root / checkout if isinstance(checkout, str) and checkout else repo_root,
@@ -128,25 +143,12 @@ def _start(rows: list[dict[str, Any]] | None, root: str) -> str | None:
     return base or next((value for value in ends if value), None)
 
 
-def _root_state(root: str, beads: dict[str, Any], repo: Path, runner, timeout_s: float):
-    """open, closed (with title, closed_at, close_reason), missing, unlabeled or undetermined; unknown without fresh
-    rows. A root absent from a fresh bd list costs one `bd show` (the only way to tell missing from unlabeled),
-    started only if time remains before the overall deadline."""
-    rows = beads["rows"]
-    row = next((row for row in rows or [] if row["id"] == root), None)
-    if row is None and (rows is None or beads["stale"]):
-        return {"state": "unknown"}
-    if row is None and timeout_s <= 0:
-        return {"state": "undetermined"}
+def _root_state(root: str, beads: dict[str, Any]) -> dict[str, Any]:
+    """open or closed (with title, closed_at, close_reason) from the root row; else the bd collector's root check
+    (missing, unlabeled, undetermined or unknown)."""
+    row = next((row for row in beads["rows"] or [] if row["id"] == root), None)
     if row is None:
-        argv = ["bd", "--readonly", "show", root, "--json"]
-        done = runner(argv, "check bd doctor", cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
-        if isinstance(done, Err):
-            return {"state": "missing" if "not found" in getattr(done.error, "stderr", "") else "unknown"}
-        try:
-            return {"state": "unlabeled" if json.loads(done.value.stdout or "[]") else "missing"}
-        except ValueError:
-            return {"state": "unknown"}
+        return {"state": "unknown" if beads["root"] == "present" else beads["root"]}
     keys = ("title", "closed_at", "close_reason")
     return {"state": "closed" if row.get("status") == "closed" else "open"} | {key: row.get(key) for key in keys}
 
@@ -241,9 +243,8 @@ def build(
     collect_host=host.collect,
     clock=time.monotonic,
 ):
-    """Run the collectors (git waits only for bd, which records the phase's start commit) and classify."""
-    now = now or datetime.now(UTC)
-    deadline = clock() + args.timeout
+    """Run the collectors in parallel and classify. Only a landed trunk's git classification waits for bd's rows."""
+    now, deadline = now or datetime.now(UTC), clock() + args.timeout
     phase = _phase(repo_root, args.phase)
     root, code_root = phase["root"], phase["code_root"]
     trunk = phase["integration_branch"]
@@ -251,15 +252,14 @@ def build(
 
     def stack(beads):
         if not trunk:
-            return Failure("git", "no integration_branch in the phase file", "add integration_branch to it"), None
-        # The git reads run now; only a landed trunk's classification waits for bd's rows (fresh, else cached).
+            return Result(
+                "git", failure=Failure("git", "no integration_branch in the phase file", "add integration_branch to it")
+            ), None
         found = git.collect(
             trunk, phase["base_branch"], code_root, runner, start=lambda: _start(beads.result().data["rows"], root)
         )
-        if found.failure:
-            return found, None
-        names = [layer["branch"] for layer in found.data["layers"]]
-        return found, github.collect(trunk, names, code_root, runner)
+        names = [layer["branch"] for layer in (found.data or {"layers": []})["layers"]]
+        return found, github.collect(trunk, names, code_root, runner) if found.data else None
 
     with ThreadPoolExecutor(4) as pool:
         beads = pool.submit(bd.collect, args.phase, root, repo_root, args.timeout, runner, now, deadline, clock)
@@ -267,15 +267,11 @@ def build(
         hosted = pool.submit(collect_host, list(dict.fromkeys([repo_root, code_root])))
         stacked = pool.submit(stack, beads)
     beads, tasks, hosted, (stacked, hub) = beads.result(), tasks.result(), hosted.result(), stacked.result()
-    failures = beads.data["failures"] + [r.failure for r in (tasks, hosted, hub) if r and r.failure]
-    if isinstance(stacked, Failure):
-        failures.append(stacked)
-    elif stacked.failure:
-        failures.append(stacked.failure)
+    failures = beads.data["failures"] + [r.failure for r in (tasks, hosted, stacked, hub) if r and r.failure]
     rows = beads.data["rows"]
     task_rows = tasks.data["tasks"] if tasks.data else None
     queues = classify(rows, beads.data["ready"] or set(), task_rows, root, now)
-    git_data = getattr(stacked, "data", None)
+    git_data = stacked.data
     hub_data = hub.data if hub and hub.data and hub.data["mode"] == "github" else None
     issues = (git_data or {}).get("issues", []) + (hub_data or {}).get("issues", [])
     if issues:
@@ -288,7 +284,7 @@ def build(
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "phase": args.phase,
         "root": root,
-        "root_state": _root_state(root, beads.data, repo_root, runner, bd.remaining(args.timeout, deadline, clock)),
+        "root_state": _root_state(root, beads.data),
         "integration_branch": trunk,
         "read_at": beads.data["read_at"],
         "stale": beads.data["stale"],
@@ -303,7 +299,7 @@ def build(
 
 
 def exit_code(report: dict[str, Any]) -> int:
-    if report["root_state"]["state"] in ("missing", "unlabeled", "undetermined"):
+    if report["root_state"]["state"] in ROOT_ERRORS:
         return FAILED
     if report["queues"]["needs_dev"] is None and report["queues"]["in_flight"] is None:
         return FAILED
@@ -352,9 +348,16 @@ def _short(text: str, size: int) -> str:
     return text if len(text) <= size else text[: size - 1] + "…"
 
 
+def _alerts(report: dict[str, Any]) -> list[str]:
+    return [f"  ! {f['source']}: {f['error']} -> {f['fix']}" for f in report["unavailable"]]
+
+
 def render(report: dict[str, Any], show_all: bool) -> str:
     queues, phase, root, state = report["queues"], report["phase"], report["root"], report["root_state"]
     lines = [f"Bead queues · descendants of {root} · {report['generated_at']}"]
+    if state["state"] in ROOT_ERRORS:  # the primary error: printed first, then the host line and alerts
+        why = ROOT_ERRORS[state["state"]].format(phase=phase, root=root)
+        return "\n".join([*lines, why, host.render(report["host"]), *_alerts(report)])
     if report["stale"]:
         lines.append(f"STALE: rows as of {report['read_at']}")
     if report["ready_source"] == "computed":
@@ -366,19 +369,7 @@ def render(report: dict[str, Any], show_all: bool) -> str:
             lines.append(f"hooks/cron still active: atm-bd stop --phase {phase}")
     # bd timeouts in practice come from host CPU load, so every alert prints directly under the host line.
     lines.append(host.render(report["host"]))
-    lines += [f"  ! {f['source']}: {f['error']} -> {f['fix']}" for f in report["unavailable"]]
-    if state["state"] == "missing":
-        return "\n".join([*lines, f"phase {phase} has no root bead {root}: pour it, or restore it if it was removed"])
-    if state["state"] == "undetermined":
-        why = f"root {root} is not in the phase-{phase} rows and no time remained to ask bd why"
-        fixes = (
-            f"if it was never poured, pour it; if it lacks the label, run bd update {root} --add-label phase-{phase}"
-        )
-        return "\n".join([*lines, f"{why}: {fixes}"])
-    if state["state"] == "unlabeled":
-        return "\n".join(
-            [*lines, f"root {root} lacks label phase-{phase}: run bd update {root} --add-label phase-{phase}"]
-        )
+    lines += _alerts(report)
     lines.append(git.render(report["stack"]) if report["stack"] else "stack: ? (git unavailable)")
     if report["github"]:
         lines.append(github.render(report["github"]))

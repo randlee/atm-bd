@@ -4,42 +4,39 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path
 
 from ..orchestration import command
-from ..orchestration.result import Err
-from . import Failure, Result
+from . import Fail, Failure, Result, call
 
 SOURCE = "github"
 _ORIGIN = re.compile(r"github\.com[:/]([^/]+)/(.+?)(?:\.git)?/?$")
 
 
-def _fix(error) -> str:
-    text = getattr(error, "stderr", "") or ""
-    if getattr(error, "code", None) == command.MISSING_PROGRAM_CODE:
+def _fix(done: command.Output | None) -> str:
+    done = done or command.Output(None, "")
+    text = done.stderr.lower()
+    if done.code == command.MISSING_PROGRAM_CODE:
         return "install gh (https://cli.github.com), then rerun"
-    if "auth" in text.lower() or "login" in text.lower():
-        return "run gh auth login, then rerun"
-    if not text:
-        return "check the network connection to github.com, then rerun"
-    return error.fix
+    return "run gh auth login, then rerun" if "auth" in text or "login" in text else "check the network, then rerun"
 
 
 def collect(trunk: str, layers: list[str], repo: Path, runner=command.run, timeout_s: int = 20) -> Result:
-    origin = runner(
-        ["git", "remote", "get-url", "origin"], "add an origin remote, then rerun", cwd=repo, timeout_s=timeout_s
-    )
-    match = None if isinstance(origin, Err) else _ORIGIN.search(origin.value.stdout.strip())
+    options = {"cwd": repo, "timeout_s": timeout_s}
+    try:
+        origin = call(runner, SOURCE, ["git", "remote", "get-url", "origin"], "add an origin remote", **options)
+    except Fail:
+        origin = None
+    match = origin and _ORIGIN.search(origin.stdout.strip())
     if not match:
         return Result(SOURCE, {"mode": "not-github"})
     argv = ["gh", "api", "--paginate", f"repos/{match[1]}/{match[2]}/pulls?state=open&per_page=100"]
-    out = runner(argv, "check gh api output, then rerun", cwd=repo, timeout_s=timeout_s)
-    if isinstance(out, Err):
-        error = out.error
-        detail = getattr(error, "stderr", "") or f"timed out after {timeout_s}s"
-        return Result(SOURCE, failure=Failure(SOURCE, f"gh api: {detail}", _fix(error)))
     try:
-        pulls = {p["head"]["ref"]: p for p in json.loads(out.value.stdout.replace("][", ","))}
+        out = call(runner, SOURCE, argv, "check gh api output, then rerun", "gh api", **options)
+        pulls = {p["head"]["ref"]: p for p in json.loads(out.stdout.replace("][", ","))}
+    except Fail as fail:
+        return Result(SOURCE, failure=replace(fail.failure, fix=_fix(fail.done)))
     except (ValueError, KeyError, TypeError) as error:
         return Result(
             SOURCE, failure=Failure(SOURCE, f"unreadable gh api pulls: {error}", "rerun; check gh api output")

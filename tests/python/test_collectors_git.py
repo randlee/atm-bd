@@ -6,7 +6,6 @@ from pathlib import Path
 
 from atm_bd.collectors import git
 from atm_bd.orchestration.command import Output
-from atm_bd.orchestration.result import CommandFailed, Err, Ok
 
 TRUNK, BASE = "integrate/phase-f", "origin/develop"
 
@@ -35,17 +34,17 @@ def fake(refs: dict[str, tuple[str, str, str]], parents: dict[str, str], tips: d
             "--no-merged": not anc(sha, rev),
         }[flag]
 
-    def runner(argv, fix, *, cwd, timeout_s, ok_codes=(0,)):
+    def runner(argv, *, cwd, timeout_s):
         calls.append(argv)
         sub = argv[1]
         if sub == "rev-parse":
-            return Ok(Output(0, "".join(tips[n] + "\n" for n in argv[2:])))
+            return Output(0, "".join(tips[n] + "\n" for n in argv[2:]))
         if sub == "merge-base":
-            return Ok(Output(0 if anc(argv[3], argv[4]) else 1, ""))
+            return Output(0 if anc(argv[3], argv[4]) else 1, "")
         if sub == "rev-list":
             low, _, high = argv[-1].partition("..")
             shas = [x for x in first_parents(high or low) if not high or (anc(low, x) and x != low)]
-            return Ok(Output(0, "\n".join(shas) + "\n"))
+            return Output(0, "\n".join(shas) + "\n")
         if sub == "for-each-ref":
             pairs = [(argv[i], argv[i + 1]) for i in range(2, len(argv) - 3, 2)]
             rows = [
@@ -53,9 +52,9 @@ def fake(refs: dict[str, tuple[str, str, str]], parents: dict[str, str], tips: d
                 for ref, (sha, up, tr) in refs.items()
                 if all(keep(sha, f, rev) for f, rev in pairs)
             ]
-            return Ok(Output(0, "\n".join(rows) + "\n"))
+            return Output(0, "\n".join(rows) + "\n")
         if sub == "worktree":
-            return Ok(Output(0, worktrees))
+            return Output(0, worktrees)
         raise AssertionError(argv)
 
     return runner, calls
@@ -163,8 +162,8 @@ def test_trunk_without_own_commits_finds_sprint_not_merged_branch():
 
 
 def test_git_failure_is_a_failure_with_fix():
-    def runner(argv, fix, **_):
-        return Err(CommandFailed("command_failed", tuple(argv), 128, "fatal: bad revision", fix))
+    def runner(argv, **_):
+        return Output(128, "", "fatal: bad revision")
 
     result = git.collect(TRUNK, BASE, Path("/repo"), runner=runner)
     assert result.data is None and result.failure.source == "git"
@@ -191,3 +190,13 @@ def test_start_limits_phase_to_its_own_commits():
     assert [x["branch"] for x in result.data["merged"]] == ["s/1"]
     assert result.data["layers"] == result.data["issues"] == []
     assert ["git", "rev-list", "--first-parent", "E2..F2"] in calls
+
+
+def test_a_callable_start_is_asked_only_for_a_landed_trunk_after_the_reads_it_does_not_need():
+    asked: list[int] = []
+    runner, calls = fake(heads(e__1="EA", s__1="A", e__2="W"), STACKED, STACKED_TIPS)
+    result = git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start=lambda: asked.append(len(calls)) or "E2")
+    assert [x["branch"] for x in result.data["merged"]] == ["s/1"] and asked == [3]  # rev-parse, is-ancestor, rev-list
+    open_runner, _ = fake(heads(s__1="A"), GRAPH, TIPS)
+    git.collect(TRUNK, BASE, Path("/repo"), runner=open_runner, start=lambda: asked.append(-1) or None)
+    assert asked == [3]  # an open trunk never waits for start

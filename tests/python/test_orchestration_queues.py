@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from atm_bd.collectors import Result
 from atm_bd.orchestration import queues
 from atm_bd.orchestration.command import Output
-from atm_bd.orchestration.result import CommandFailed, Err, Ok, Timeout
 
 NOW = datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
 ROOT = "atm-phase-bj"
@@ -108,7 +107,7 @@ def phase_repo(tmp_path: Path, branch: str = 'integration_branch = "integrate/ph
 def runner(listed=None, ready=None, tasks=None, show=None, seen=None):
     """None means that source times out; git always fails (stack tests live with the git collector)."""
 
-    def run(argv, fix, *, env=None, timeout_s=20, **_):
+    def run(argv, *, env=None, timeout_s=20, **_):
         if seen is not None:
             seen.append((list(argv), env))
         value = {"list": listed, "ready": ready, "show": show}.get(argv[2]) if argv[0] == "bd" else None
@@ -117,10 +116,10 @@ def runner(listed=None, ready=None, tasks=None, show=None, seen=None):
         elif argv[:3] == ["atm", "cron", "list"]:
             value = []
         elif argv[0] == "git":
-            return Err(CommandFailed("command_failed", tuple(argv), 128, "fatal: not a git repository", fix))
+            return Output(128, "", "fatal: not a git repository")
         if value is None:
-            return Err(Timeout("timeout", tuple(argv), timeout_s, fix))
-        return Ok(Output(0, json.dumps(value)))
+            return Output(None, "", f"timed out after {timeout_s}s")
+        return Output(0, json.dumps(value))
 
     return run
 
@@ -177,7 +176,9 @@ def test_closed_phase_shows_the_same_table_under_its_close_facts(tmp_path, capsy
 def test_missing_and_unlabeled_roots_name_their_fix(tmp_path, capsys):
     repo = phase_repo(tmp_path)
     code, out = main(repo, runner(rows()[1:], [], [], show=[]), capsys)
-    assert code == 2 and out.endswith(f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed\n")
+    assert code == 2 and out.splitlines()[1] == (
+        f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed"
+    )
     code, out = main(repo, runner(rows()[1:], [], [], show=[{"id": ROOT}]), capsys)
     assert code == 2 and f"bd update {ROOT} --add-label phase-bj" in out
 
@@ -206,3 +207,16 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
     assert (atm[1]["ATM_TEAM"], atm[1]["ATM_IDENTITY"]) == ("sc-compose", "comps")
     assert all("BEADS_DIR" not in env for argv, env in seen if argv[0] == "bd")
     assert any(argv[:6] == ["bd", "--readonly", "list", "--all", "-l", "phase-bj"] for argv, _ in seen)
+
+
+def test_no_time_left_for_the_root_check_names_both_causes_and_fixes(tmp_path, capsys):
+    repo = phase_repo(tmp_path)
+    main(repo, runner([*rows()], [], []), capsys)  # writes the cache file
+    clock = iter([100.0, 100.0, 104.0]).__next__  # build, bd's parallel calls, then the show: past the deadline
+    args = SimpleNamespace(phase="bj", all=False, json=False, min_age=0, state_file=None, timeout=3)
+    code = queues.main(
+        args, repo_root=repo, runner=runner(rows()[1:], [], []), now=NOW, collect_host=lambda p: HOST, clock=clock
+    )
+    out = capsys.readouterr().out.splitlines()
+    assert code == 2 and out[1].startswith(f"root {ROOT} is not in the phase-bj rows and no time remained")
+    assert "pour it" in out[1] and f"bd update {ROOT} --add-label phase-bj" in out[1]
