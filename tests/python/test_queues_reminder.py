@@ -31,7 +31,11 @@ def test_start_registers_queues_reminder_cron_for_every_profile(tmp_path, monkey
     assert commands[-2:] == [
         atm.cron_command("plain", "0 * * * * *", scripts / "cron.py", "sample", repo),
         atm.cron_command(
-            "queues-reminder", "0 */15 * * * *", Path(atm.__file__).with_name("queues_reminder.py"), "sample", repo
+            "queues-reminder",
+            "0 */15 * * * *",
+            Path(atm.__file__).with_name("queues_reminder.py"),
+            "sample-queues",
+            repo,
         ),
     ]
 
@@ -40,6 +44,7 @@ def test_stop_ends_every_cron_for_the_phase():
     assert atm.stop_commands("sample") == [
         ["atm", "hook", "disable", "--phase", "sample"],
         ["atm", "cron", "end", "--phase", "sample"],
+        ["atm", "cron", "end", "--phase", "sample-queues"],
     ]
 
 
@@ -53,7 +58,7 @@ def test_reminder_sends_one_exact_message_to_the_phase_lead(tmp_path):
         calls.append((args, kwargs))
         return subprocess.CompletedProcess(args, 0, "Sent", "")
 
-    assert queues_reminder.reply({"hook": "cron.tick", "phase": "sample"}, tmp_path, runner) == {
+    assert queues_reminder.reply({"hook": "cron.tick", "phase": "sample-queues"}, tmp_path, runner) == {
         "result": "pass-through"
     }
 
