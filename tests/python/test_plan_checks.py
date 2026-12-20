@@ -507,8 +507,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
     from types import SimpleNamespace
 
     import pytest
-    from atm_bd import cli
-    from atm_bd.plan import plan_graph
+    from atm_bd import cli, plan_graph
 
     monkeypatch.setattr(
         plan_graph.subprocess, "run", lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, "", "")
@@ -551,7 +550,7 @@ def test_preflight_reads_live_beads_and_reports_invalid_reviewer(tmp_path, monke
 
 
 def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
-    from atm_bd.plan.plan_graph import build_graph, export_graph, read_index
+    from atm_bd.plan_graph import build_graph, export_graph, read_index
 
     beads = [
         {"id": "x-phase-p", "title": "Phase"},
@@ -572,7 +571,7 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
 
 
 def test_graph_export_uses_configured_plan_location(tmp_path):
-    from atm_bd.plan.plan_graph import build_graph, export_graph
+    from atm_bd.plan_graph import build_graph, export_graph
 
     beads = [
         {"id": "x-phase-p", "title": "Phase"},
@@ -590,7 +589,7 @@ def test_graph_export_uses_configured_plan_location(tmp_path):
 
 def test_graph_export_refuses_plan_outside_repository(tmp_path):
     import pytest
-    from atm_bd.plan.plan_graph import build_graph, export_graph
+    from atm_bd.plan_graph import build_graph, export_graph
 
     graph = build_graph("x-phase-p", "sprint", [{"id": "x-phase-p"}])
 
@@ -600,7 +599,7 @@ def test_graph_export_refuses_plan_outside_repository(tmp_path):
 
 def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
     import pytest
-    from atm_bd.plan.plan_graph import build_graph, export_graph
+    from atm_bd.plan_graph import build_graph, export_graph
 
     graph = build_graph(
         "x-phase-p",
@@ -625,7 +624,7 @@ def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
 def test_comparison_reads_committed_index_not_worktree(tmp_path):
     import subprocess
 
-    from atm_bd.plan.plan_graph import build_graph, export_graph, read_index
+    from atm_bd.plan_graph import build_graph, export_graph, read_index
 
     def git(*args):
         return subprocess.run(["git", *args], cwd=tmp_path, capture_output=True, text=True, check=True)
@@ -651,8 +650,7 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
 def test_profile_overrides_named_plan_checks_and_container_stage(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from atm_bd import cli
-    from atm_bd.plan import plan_graph
+    from atm_bd import cli, plan_graph
 
     called = []
     overrides = {}
@@ -733,7 +731,7 @@ def test_phase_bead_snapshot_excludes_unrelated_database(monkeypatch, tmp_path):
     import json
     import subprocess
 
-    from atm_bd.plan.plan_graph import build_graph
+    from atm_bd.plan_graph import build_graph
 
     phase = [
         {"id": "phase", "title": "Phase"},
@@ -869,8 +867,7 @@ def test_verify_reads_closed_phase_beads_and_validates_stack_model(tmp_path, mon
     import subprocess
     from types import SimpleNamespace
 
-    from atm_bd import cli
-    from atm_bd.plan import plan_graph
+    from atm_bd import cli, plan_graph
 
     config = SimpleNamespace(
         phase="p", team="team", phase_lead="lead", integration_branch="main", plugin=SimpleNamespace(profile="test")
