@@ -15,7 +15,7 @@ from atm_bd_lite import PhaseProfile
 from atm_bd_types import HookReply
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "crates/atm-bd-types/tests/python"))
+sys.path.insert(0, str(ROOT / "tests/python"))
 from route_double import ATM_HOOK_MODULE_CONTRACT, atm_envelope, exercise
 
 

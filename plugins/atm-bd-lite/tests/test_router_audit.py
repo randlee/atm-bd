@@ -1,15 +1,11 @@
 """Regression cases from the locked lite hook audit, through the real worker."""
 
 import json
-from pathlib import Path
-
 import pytest
 from atm_bd import plugins, route_hook
 from atm_bd.bd import Bd
 
-from .hook_support import request
-
-ROOT = Path(__file__).resolve().parents[1]
+from .hook_support import ASSETS, ROOT, request
 
 
 @pytest.fixture
@@ -19,7 +15,7 @@ def harness(tmp_path, monkeypatch):
     (tmp_path / ".atm-bd/phase-lite.toml").write_text(
         '[plugin]\nprofile="atm-bd-lite"\n'
     )
-    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ROOT})
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ASSETS})
     rows = {
         "t1": {
             "id": "t1",

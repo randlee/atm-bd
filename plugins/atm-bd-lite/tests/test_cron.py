@@ -7,7 +7,7 @@ from subprocess import TimeoutExpired
 import pytest
 from atm_bd import cron_collect
 
-from .hook_support import load
+from .hook_support import ROOT, load
 
 cron = load("atm-bd-cron-impl.py")
 
@@ -206,7 +206,7 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
     import subprocess
     import tomllib
 
-    path = Path(__file__).resolve().parents[1] / "formulas/phase-end.formula.toml.j2"
+    path = ROOT / "formulas/phase-end.formula.toml.j2"
     result = subprocess.run(
         [
             "sc-compose",
@@ -216,7 +216,7 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
             "--file",
             "formulas/phase-end.formula.toml.j2",
             "--var-file",
-            str(path.parents[1] / "tests/phase-end-examples.json"),
+            str(Path(__file__).parent / "phase-end-examples.json"),
         ],
         capture_output=True,
         text=True,

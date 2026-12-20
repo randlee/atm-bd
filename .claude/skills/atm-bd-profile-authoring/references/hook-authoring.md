@@ -5,20 +5,20 @@
 ATM task hooks filter `task.assign`, `task.start`, and `task.close`; a cron
 entry serves scheduled `cron.tick` and optional `cron.stop` calls. The
 atm-bd-lite manifest declares its three task hooks and cron script in
-`[hooks]` and `cron` (`plugins/atm-bd-lite/profile.toml:5-11`; ATM Task Hooks,
+`[hooks]` and `cron` (`python/atm_bd_lite/assets/skills/atm-bd-lite/profile.toml:5-11`; ATM Task Hooks,
 “Overview”; ATM Cron Schedules, “Module request and replies”). The Lite test
 reads those declarations to enumerate its launcher fixtures
 (`plugins/atm-bd-lite/tests/test_entry_failures.py:15-21`).
 
 `atm-bd install` copies the profile skill into the repository's harness skill
-directories (`crates/atm-bd-types/python/atm_bd/plugins.py:434-478,699`). A
+directories (`python/atm_bd/plugins.py:434-478,699`). A
 profile's own start implementation supplies the script names it registers. For
 atm-bd-lite, `HOOK_SCRIPTS` maps each task event to its launcher filename, and
 `PhaseProfile.start` registers those launchers plus `atm-bd-cron.py`
-(`crates/atm-bd-types/python/atm_bd_lite/__init__.py:14-18,91-96`). The base
+(`python/atm_bd_lite/__init__.py:14-18,91-96`). The base
 `CoreProfile.start` instead looks for generic `<hook>.py` files and `cron.py`;
 that naming applies when a profile uses the base implementation
-(`crates/atm-bd-types/python/atm_bd/profile.py:104-113`). ATM stores each
+(`python/atm_bd/profile.py:104-113`). ATM stores each
 registration's `module_path`, phase, cwd, timeout, and custom data; cwd is the
 registered process working directory (ATM Task Hooks, “Configuring task hooks”
 and “Registering and disabling”; ATM Cron Schedules, “Start, inspect, and stop
@@ -41,7 +41,7 @@ task for `pass-through`, tries the next hook for `not-applicable`, executes
 actions for `handled`, and blocks the command for `refused` (ATM Task Hooks,
 “The reply”). A refusal should identify the typed error and remedy; the Lite
 fallback emits `result: refused` with that message (for example,
-`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`). Cron tick uses the same
+`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`). Cron tick uses the same
 result forms; cron stop returns a `stop` boolean (ATM Cron Schedules, “Module
 request and replies” and “Stop and lifecycle notices”).
 
@@ -52,37 +52,37 @@ the hook and enforces a maximum of 2,500 ms; the cron may declare
 `CRON_TIMEOUT_MS`, which ATM caps at 30,000 ms (ATM Task Hooks, “The module”;
 ATM Cron Schedules, “Start, inspect, and stop schedules”). The atm-bd-lite
 launchers set those values to 2,500 ms and 30,000 ms respectively
-(`plugins/atm-bd-lite/scripts/atm-bd-task-hook.py:7`;
-`plugins/atm-bd-lite/scripts/atm-bd-cron.py:7`). Doctor uses the registered
+(`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm-bd-task-hook.py:7`;
+`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm-bd-cron.py:7`). Doctor uses the registered
 module's deadline too. ATM's daemon enforces the configured cap, while the
 task-hook chain also shares the command's request deadline; a late or missing
 response is `ATM_HOOK_TIMEOUT` (ATM Task Hooks, “The module”, “Scope and
 precedence”, “Doctor”, and “Errors”).
 
 The atm-bd-lite entry scripts call `atm_bd_bootstrap.launch` and use the
-refusal helper if launch fails (`plugins/atm-bd-lite/scripts/atm-bd-task-hook.py:9-19`,
-`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`). The launcher calls the
+refusal helper if launch fails (`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm-bd-task-hook.py:9-19`,
+`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`). The launcher calls the
 shared profile resolver, which reads the installed skill's version and finds
 exactly one versioned environment with a matching profile entry point. It
 executes that environment's interpreter in `--worker` mode
-(`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:72-88`;
-`crates/atm-bd-types/python/atm_bd/skills/atm-beads/scripts/profile-python.py:11-51`).
+(`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py:72-88`;
+`python/atm_bd/skills/atm-beads/scripts/profile-python.py:11-51`).
 The worker handles doctor requests before loading the implementation from the
-selected wheel (`plugins/atm-bd-lite/scripts/atm_bd_bootstrap.py:25-49`; ATM
+selected wheel (`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm_bd_bootstrap.py:25-49`; ATM
 Task Hooks, “Platforms”).
 
 ## Doctor requests
 
 The router forwards a doctor request to the `doctor()` function of each module
 its `[[routes]]` table names and collects their findings
-(`crates/atm-bd-types/python/atm_bd/route_hook.py`). A routed module without a
+(`python/atm_bd/route_hook.py`). A routed module without a
 `doctor()` gets a `doctor not implemented` warning finding. ATM requires
 `success` and `message`; findings are optional and use the documented
 severity, code, message, and optional remedy fields (ATM Task Hooks, “Doctor”).
 If an atm-bd-lite launcher cannot start
 the worker for a doctor request, its fallback replies with `success: false`, a
 typed error message, and an empty findings list
-(`plugins/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`).
+(`python/atm_bd_lite/assets/skills/atm-bd-lite/scripts/atm_bd_refusal.py:8-17`).
 
 ## Deterministic testing
 

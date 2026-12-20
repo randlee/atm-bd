@@ -8,9 +8,11 @@ from pathlib import Path
 
 import pytest
 
+REPO = Path(__file__).resolve().parents[3]
+ASSET_SKILL = REPO / "python/atm_bd_lite/assets/skills/atm-bd-lite"
 FIXTURE = Path(__file__).parent / "fixtures/phase-report"
-COLLECTOR = Path(__file__).parent.parent / "scripts/lite-phase-collect.py"
-RENDERER = Path(__file__).parent.parent / "scripts/lite-report-render.sh"
+COLLECTOR = ASSET_SKILL / "scripts/lite-phase-collect.py"
+RENDERER = ASSET_SKILL / "scripts/lite-report-render.sh"
 
 
 @pytest.mark.records("ADR-ABD-0001", "REQ-ABD-0081")

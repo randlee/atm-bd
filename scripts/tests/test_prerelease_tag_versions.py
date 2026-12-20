@@ -18,9 +18,10 @@ def source_tree(root):
     files = {
         "Cargo.toml": '[workspace.package]\nversion = "0.25.35"\n',
         "Cargo.lock": '[[package]]\nname = "atm-bd-types"\nversion = "0.25.35"\n\n[[package]]\nname = "other"\nversion = "0.25.35"\n',
-        "crates/atm-bd-types/pyproject.toml": '[project]\nname = "atm-bd"\nversion = "0.25.35"\n',
-        "crates/atm-bd-types/uv.lock": 'version = 1\n[[package]]\nname = "atm-bd"\nversion = "0.25.35"\nsource = { editable = "." }\n\n[[package]]\nname = "other"\nversion = "0.25.35"\n',
-        "plugins/atm-bd-lite/SKILL.md": "---\nname: atm-bd-lite\nversion: 0.25.35\n---\nother version: 0.25.35\n",
+        "pyproject.toml": '[project]\nname = "atm-bd"\nversion = "0.25.35"\n',
+        "uv.lock": 'version = 1\n[[package]]\nname = "atm-bd"\nversion = "0.25.35"\nsource = { editable = "." }\n\n[[package]]\nname = "other"\nversion = "0.25.35"\n',
+        "python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md": "---\nname: atm-bd-lite\nversion: 0.25.35\n---\nother version: 0.25.35\n",
+        "python/atm_bd_lite/assets/profile.toml": 'name = "atm-bd-lite"\nversion = "0.25.35"\nlanguages = []\n',
     }
     for name, content in files.items():
         path = root / name
@@ -49,9 +50,9 @@ def test_bump_updates_only_owned_versions(tmp_path, monkeypatch):
     module.main()
     for name, old in before.items():
         expected = (
-            old.replace('version = "0.25.35"', 'version = "0.25.36"', 1)
-            if name != "plugins/atm-bd-lite/SKILL.md"
-            else old.replace("version: 0.25.35", "version: 0.25.36", 1)
+            old.replace("version: 0.25.35", "version: 0.25.36", 1)
+            if name.endswith("/SKILL.md")
+            else old.replace('version = "0.25.35"', 'version = "0.25.36"', 1)
         )
         assert (tmp_path / name).read_text() == expected
     assert (
@@ -59,9 +60,7 @@ def test_bump_updates_only_owned_versions(tmp_path, monkeypatch):
         == "0.25.36"
     )
     assert (
-        tomllib.loads((tmp_path / "crates/atm-bd-types/uv.lock").read_text())[
-            "package"
-        ][0]["version"]
+        tomllib.loads((tmp_path / "uv.lock").read_text())["package"][0]["version"]
         == "0.25.36"
     )
     assert not any(call[0] in {"cargo", "uv"} for call in calls)
@@ -72,14 +71,14 @@ def test_bump_updates_only_owned_versions(tmp_path, monkeypatch):
 
 def test_bump_validates_all_files_before_writing(tmp_path):
     before = source_tree(tmp_path)
-    (tmp_path / "crates/atm-bd-types/uv.lock").write_text("version = 1\n")
+    (tmp_path / "uv.lock").write_text("version = 1\n")
     cargo = (tmp_path / "Cargo.toml").read_text()
     match = module.re.search(
         r'(?ms)^\[workspace\.package\]\n.*?^version = "(\d+)\.(\d+)\.(\d+)"', cargo
     )
     with pytest.raises(SystemExit, match="uv.lock"):
         module.bump_files(tmp_path, cargo, match, "0.25.35", "0.25.36", "0.25.36")
-    for name in set(before) - {"crates/atm-bd-types/uv.lock"}:
+    for name in set(before) - {"uv.lock"}:
         assert (tmp_path / name).read_text() == before[name]
 
 
@@ -90,9 +89,10 @@ def test_real_version_files_remain_consistent_after_bump(tmp_path):
     names = (
         "Cargo.toml",
         "Cargo.lock",
-        "crates/atm-bd-types/pyproject.toml",
-        "crates/atm-bd-types/uv.lock",
-        "plugins/atm-bd-lite/SKILL.md",
+        "pyproject.toml",
+        "uv.lock",
+        "python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md",
+        "python/atm_bd_lite/assets/profile.toml",
     )
     for name in names:
         target = tmp_path / name
@@ -129,3 +129,19 @@ def test_real_version_files_remain_consistent_after_bump(tmp_path):
         == wheel_version
     )
     assert f"\nversion: {wheel_version}\n" in (tmp_path / names[4]).read_text()
+    assert tomllib.loads((tmp_path / names[5]).read_text())["version"] == wheel_version
+
+
+def test_lite_asset_versions_match_cargo_version():
+    root = SCRIPT.parents[1]
+    cargo_version = tomllib.loads((root / "Cargo.toml").read_text())["workspace"][
+        "package"
+    ]["version"]
+    skill = root / "python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md"
+    skill_version = module.re.search(
+        r"(?m)^version: ([^\s]+)$", skill.read_text()
+    ).group(1)
+    assets_version = tomllib.loads(
+        (root / "python/atm_bd_lite/assets/profile.toml").read_text()
+    )["version"]
+    assert skill_version == assets_version == cargo_version

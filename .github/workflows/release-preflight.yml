@@ -277,7 +277,7 @@ jobs:
             --workspace-toml '${{ steps.build_plan.outputs.workspace_toml }}'
 
       - name: Install report tools
-        run: python3 -m pip install ./crates/atm-bd-types
+        run: python3 -m pip install .
 
       - id: reports
         name: Verify committed reports for every shipped profile

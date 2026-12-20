@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate stubs/atm_bd_types.pyi from the Rust bindings, through the built wheel.
 
-    python scripts/stubgen.py --stubs-dir crates/atm-bd-types/stubs
-    python scripts/stubgen.py --check --stubs-dir crates/atm-bd-types/stubs
+    python scripts/stubgen.py --stubs-dir stubs
+    python scripts/stubgen.py --check --stubs-dir stubs
 
 The text comes from `atm_bd_types._native._stub(module)`: enum and record stubs are rendered from the Rust
 declarations, method signatures from the text each binding carries. Before anything is written, every name a stub

@@ -5,11 +5,11 @@ import os
 import shutil
 import subprocess
 import xml.etree.ElementTree as ET
-from pathlib import Path
-
 import pytest
 
-PROFILE = Path(__file__).resolve().parents[1]
+from .hook_support import ASSETS, ROOT
+
+PROFILE = ROOT
 
 
 def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
@@ -74,7 +74,7 @@ def test_triage_uses_a_validated_vars_file_before_closing(tmp_path):
 def installed_pour(tmp_path, monkeypatch):
     from atm_bd import plugins
 
-    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": PROFILE})
+    monkeypatch.setattr(plugins, "registry", lambda: {"atm-bd-lite": ASSETS})
     plugins.install("atm-bd-lite", tmp_path)
     return tmp_path / ".atm-bd/atm-bd-lite/resources/pour.md"
 

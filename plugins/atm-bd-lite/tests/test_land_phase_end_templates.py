@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+from .hook_support import ROOT
+
+TEMPLATES = ROOT / "templates"
 PLACEHOLDER = re.compile(
     r"<(stack#|base|pr|full-head-sha|report-commit-sha|pinned-sha|identity|team)>"
 )
@@ -97,7 +99,9 @@ def test_phase_pr_uses_formula_branch_defaults_and_overrides(
     import tomllib
 
     profile = TEMPLATES.parent
-    variables = json.loads((profile / "tests/phase-end-examples.json").read_text())
+    variables = json.loads(
+        (Path(__file__).parent / "phase-end-examples.json").read_text()
+    )
     variables.update(branches)
     vars_path = tmp_path / "vars.json"
     vars_path.write_text(json.dumps(variables))
