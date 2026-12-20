@@ -41,7 +41,9 @@ def test_lite_registers_core_router_and_cron_module(tmp_path):
         command[command.index("--module") + 1] == str(route) for command in hooks
     )
     cron = next(
-        command for command in commands if command[:3] == ["atm", "cron", "start"]
+        command
+        for command in commands
+        if command[:4] == ["atm", "cron", "start", "lite"]
     )
     assert cron[cron.index("--module") + 1] == str(route)
     assert cron[cron.index("--arg") + 1].endswith("atm-bd-cron-impl.py")
@@ -82,7 +84,9 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
         command for command in commands if command[:3] == ["atm", "hook", "register"]
     ]
     cron = next(
-        command for command in commands if command[:3] == ["atm", "cron", "start"]
+        command
+        for command in commands
+        if command[:4] == ["atm", "cron", "start", "lite"]
     )
     modules = [Path(command[command.index("--module") + 1]) for command in hooks]
     cron_hook_module = Path(cron[cron.index("--module") + 1])
