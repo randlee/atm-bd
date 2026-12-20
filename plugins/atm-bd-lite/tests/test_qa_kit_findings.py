@@ -14,7 +14,9 @@ KIT = Path(atm_bd.__file__).resolve().parent
 QA_KIT = KIT / "qa"
 BEAD_SCHEMAS = KIT / "skills" / "atm-beads" / "schemas"
 
-TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "qa.xml.j2"
+from .hook_support import REPO, ROOT
+
+TEMPLATE = ROOT / "templates/qa.xml.j2"
 
 
 def check(value, schema, defs, where="bead"):
@@ -219,7 +221,5 @@ def test_lite_references_installed_finding_template_without_dangling_paths():
             TEMPLATE.parent.parent / f"formulas/{name}.formula.toml.j2"
         ).read_text()
         assert ".atm/policy.toml" not in formula
-    hook = (
-        TEMPLATE.parent.parent.parent.parent / "python/atm_bd/routes.py"
-    ).read_text()
+    hook = (REPO / "python/atm_bd/routes.py").read_text()
     assert "diagrams/task-close.yaml" not in hook

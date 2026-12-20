@@ -4,18 +4,15 @@ import json
 import os
 import subprocess
 import sys
-from pathlib import Path
-
 import pytest
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook, HookReply, HookRequest, Refusal
 
-from .hook_support import request
+from .hook_support import REPO, ROOT, request
 
-ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT.parents[1] / "tests/python"))
+sys.path.insert(0, str(REPO / "tests/python"))
 from route_double import BEADS
 
 

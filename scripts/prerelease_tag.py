@@ -42,7 +42,8 @@ def bump_files(root, cargo_text, match, old_wheel_version, version, wheel_versio
     cargo_lock = root / "Cargo.lock"
     pyproject = root / "pyproject.toml"
     uv_lock = root / "uv.lock"
-    skill = root / "plugins/atm-bd-lite/SKILL.md"
+    skill = root / "python/atm_bd_lite/assets/skills/atm-bd-lite/SKILL.md"
+    lite_profile = root / "python/atm_bd_lite/assets/profile.toml"
     old_version = ".".join(match.groups())
     package = lambda name, old: (
         rf'(?m)(^\[\[package\]\]\nname = "{re.escape(name)}"\nversion = "){re.escape(old)}("$)'
@@ -74,6 +75,12 @@ def bump_files(root, cargo_text, match, old_wheel_version, version, wheel_versio
             rf"(?m)(^version: ){re.escape(old_wheel_version)}($)",
             wheel_version,
             "SKILL.md",
+        ),
+        lite_profile: replace_version(
+            lite_profile.read_text(),
+            rf'(?m)(^version = "){re.escape(old_wheel_version)}("$)',
+            wheel_version,
+            "atm-bd-lite assets/profile.toml",
         ),
     }
     for path, text in updated.items():

@@ -5,11 +5,11 @@ import os
 import re
 import shutil
 import subprocess
-from pathlib import Path
-
 import pytest
 
-TEMPLATE = Path(__file__).resolve().parents[1] / "templates/dev.xml.j2"
+from .hook_support import ROOT
+
+TEMPLATE = ROOT / "templates/dev.xml.j2"
 
 
 @pytest.mark.records("ADR-ABD-0001", "ADR-ABD-0007")

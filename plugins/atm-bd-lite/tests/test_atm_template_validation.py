@@ -4,13 +4,13 @@ import json
 import os
 import shutil
 import subprocess
-from pathlib import Path
-
 import pytest
 import yaml
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
-SHARED = TEMPLATES.parents[2] / "python/atm_bd/templates/pr-create.md.j2"
+from .hook_support import REPO, ROOT
+
+TEMPLATES = ROOT / "templates"
+SHARED = REPO / "python/atm_bd/templates/pr-create.md.j2"
 
 
 def isolated_env(tmp_path):

@@ -51,11 +51,16 @@ include = [
     { path = "python/atm_bd/qa/examples/*.json", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/qa/examples/*.md", format = ["sdist", "wheel"] },
     { path = "python/atm_bd/report_templates/*", format = ["sdist", "wheel"] },
-    { path = "atm-bd-lite/**/*", from = "out-dir", to = "atm_bd_lite/assets/skills/" },
-    { path = "assets/profile.toml", from = "out-dir", to = "atm_bd_lite/" },
-    { path = "assets/roles.toml", from = "out-dir", to = "atm_bd_lite/" },
-    { path = "assets/roles/**/*", from = "out-dir", to = "atm_bd_lite/" },
-    { path = "crates/atm-bd-types/lite-source/**/*", format = "sdist" },
+    { path = "python/atm_bd_lite/assets/profile.toml", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd_lite/assets/roles.toml", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd_lite/assets/roles/**/*", format = ["sdist", "wheel"] },
+    { path = "python/atm_bd_lite/assets/skills/**/*", format = ["sdist", "wheel"] },
+]
+exclude = [
+    "python/atm_bd_lite/assets/**/__pycache__/**",
+    "python/atm_bd_lite/assets/**/*.pyc",
+    "python/atm_bd_lite/assets/**/*.d2",
+    "python/atm_bd_lite/assets/ruff.toml",
 ]
 
 [tool.uv]
@@ -65,8 +70,7 @@ cache-keys = [
     { file = "crates/atm-bd-types/Cargo.toml" },
     { file = "crates/atm-bd-types/src/**/*.rs" },
     { file = "python/**/*.py" },
-    { file = "crates/atm-bd-types/build.rs" },
-    { file = "plugins/atm-bd-lite/**/*" },
+    { file = "python/atm_bd_lite/assets/**/*" },
     { file = "Cargo.lock" },
 ]
 

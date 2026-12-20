@@ -1,14 +1,12 @@
 """Check each lite hook spec against its production handler with controlled inputs."""
 
 import json
-from pathlib import Path
-
 import pytest
 import yaml
 from atm_bd import hook_check
 from atm_bd_lite.hook_adapter import adapters
 
-ROOT = Path(__file__).resolve().parents[1]
+from .hook_support import ROOT
 
 
 @pytest.mark.parametrize(

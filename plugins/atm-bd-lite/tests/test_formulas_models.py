@@ -3,13 +3,13 @@
 import json
 import subprocess
 import tomllib
-from pathlib import Path
-
 import pytest
 import yaml
 from atm_bd.models.beads import validate_phase
 
-FORMULAS = Path(__file__).resolve().parents[1] / "formulas"
+from .hook_support import ROOT
+
+FORMULAS = ROOT / "formulas"
 
 
 @pytest.mark.parametrize("name", ["sprint-group", "finding-group", "phase-end"])

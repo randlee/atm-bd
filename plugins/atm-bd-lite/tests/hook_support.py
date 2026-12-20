@@ -5,7 +5,9 @@ import json
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+REPO = Path(__file__).resolve().parents[3]
+ASSETS = REPO / "python/atm_bd_lite/assets"
+ROOT = ASSETS / "skills/atm-bd-lite"
 SCRIPTS = ROOT / "scripts"
 
 
