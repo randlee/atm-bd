@@ -350,8 +350,20 @@ def test_stop_reports_invalid_shared_config_after_deregistering(tmp_path, monkey
 
     assert disabled == [("test-team", "sample", tmp_path.resolve())]
     assert capsys.readouterr().err == (
-        "PHASE_CONFIG_INVALID: Invalid phase config (team must be non-empty). Fix it, then run atm-bd start again.\n"
+        "PHASE_CONFIG_INVALID: Invalid phase config (team must be non-empty). Fix it, then run the command again.\n"
     )
+
+
+def test_verify_reports_command_neutral_invalid_phase_remedy(tmp_path, capsys):
+    path = tmp_path / ".atm-bd/phase-sample.toml"
+    path.parent.mkdir()
+    path.write_text(
+        'phase = "sample"\nteam = "test-team"\nphase-lead = "lead"\nintegration_branch = 1\n[plugin]\nprofile = "stub"\n'
+    )
+    assert cli.main(["verify", "--phase", "sample", "--repo", str(tmp_path)]) != 0
+    error = capsys.readouterr().err
+    assert "PHASE_CONFIG_INVALID" in error
+    assert "Fix it, then run the command again." in error
 
 
 def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeypatch):

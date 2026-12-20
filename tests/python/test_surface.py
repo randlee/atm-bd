@@ -183,7 +183,7 @@ when = 2026-12-02T11:30:00Z
         invalid_branch = load_phase_config(str(path))
         assert isinstance(invalid_branch, Refusal) and invalid_branch.id == ErrorId.PHASE_CONFIG_INVALID
         assert "integration_branch" in invalid_branch.message(Hook.START)
-        assert "Fix it, then run atm-bd start again" in invalid_branch.message(Hook.START)
+        assert "Fix it, then run the command again" in invalid_branch.message(Hook.START)
     assert config.plugin.settings == {
         "enabled": True,
         "tags": ["one", "two"],

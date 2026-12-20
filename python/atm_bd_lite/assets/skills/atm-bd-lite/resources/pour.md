@@ -64,8 +64,8 @@ Run `sc-compose bead preview-attach --request <request.json> --json`. After
 review, change the request operation to `attach`, rerun the parent check, set `pour_authorization` to
 `CreatePersistentBeads`, and run `sc-compose bead attach --request <request.json>
 --json`. Each attachment creates `<parent>.group-dev`, `<parent>.group-qa`, and
-`<parent>.group-triage`. For each hard predecessor, add a `blocks` dependency
-from the dependent dev bead to the predecessor sprint container, then inspect
+`<parent>.group-triage`. For each `must_follow`, add a `blocks` dependency
+from the dependent dev bead to the predecessor's dev bead, then inspect
 `bd show` and `bd ready`. These steps are a substitute for the shared planner's
 profile hook; there is no extra execution stage.
 
