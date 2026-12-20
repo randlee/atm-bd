@@ -1,5 +1,6 @@
 """Independent source collectors for atm-bd queues and cron. Each collector module exposes
 `collect(...) -> Result`, bounds its own time and never raises: a failure is a Failure value."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

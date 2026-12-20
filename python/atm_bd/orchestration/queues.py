@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 import tomllib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -127,12 +128,16 @@ def _start(rows: list[dict[str, Any]] | None, root: str) -> str | None:
     return base or next((value for value in ends if value), None)
 
 
-def _root_state(root: str, phase: str, rows: list[dict[str, Any]] | None, repo: Path, runner, timeout_s: int):
-    """open, closed (with title, closed_at, close_reason), missing or unlabeled; unknown without rows. A root
-    absent from the phase rows costs one `bd show`, the only way to tell missing from unlabeled."""
-    if rows is None:
+def _root_state(root: str, beads: dict[str, Any], repo: Path, runner, timeout_s: float):
+    """open, closed (with title, closed_at, close_reason), missing, unlabeled or undetermined; unknown without fresh
+    rows. A root absent from a fresh bd list costs one `bd show` (the only way to tell missing from unlabeled),
+    started only if time remains before the overall deadline."""
+    rows = beads["rows"]
+    row = next((row for row in rows or [] if row["id"] == root), None)
+    if row is None and (rows is None or beads["stale"]):
         return {"state": "unknown"}
-    row = next((row for row in rows if row["id"] == root), None)
+    if row is None and timeout_s <= 0:
+        return {"state": "undetermined"}
     if row is None:
         argv = ["bd", "--readonly", "show", root, "--json"]
         done = runner(argv, "check bd doctor", cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
@@ -227,9 +232,18 @@ def classify(rows, ready, tasks, root: str, now: datetime) -> dict[str, list[dic
     return queues
 
 
-def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.run, collect_host=host.collect):
+def build(
+    args,
+    repo_root: Path,
+    *,
+    now: datetime | None = None,
+    runner=command.run,
+    collect_host=host.collect,
+    clock=time.monotonic,
+):
     """Run the collectors (git waits only for bd, which records the phase's start commit) and classify."""
     now = now or datetime.now(UTC)
+    deadline = clock() + args.timeout
     phase = _phase(repo_root, args.phase)
     root, code_root = phase["root"], phase["code_root"]
     trunk = phase["integration_branch"]
@@ -238,8 +252,9 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     def stack(beads):
         if not trunk:
             return Failure("git", "no integration_branch in the phase file", "add integration_branch to it"), None
+        # The git reads run now; only a landed trunk's classification waits for bd's rows (fresh, else cached).
         found = git.collect(
-            trunk, phase["base_branch"], code_root, runner, start=_start(beads.result().data["rows"], root)
+            trunk, phase["base_branch"], code_root, runner, start=lambda: _start(beads.result().data["rows"], root)
         )
         if found.failure:
             return found, None
@@ -247,7 +262,7 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
         return found, github.collect(trunk, names, code_root, runner)
 
     with ThreadPoolExecutor(4) as pool:
-        beads = pool.submit(bd.collect, args.phase, root, repo_root, args.timeout, runner, now)
+        beads = pool.submit(bd.collect, args.phase, root, repo_root, args.timeout, runner, now, deadline, clock)
         tasks = pool.submit(atm.collect, args.phase, phase["team"], phase["lead"], repo_root, runner)
         hosted = pool.submit(collect_host, list(dict.fromkeys([repo_root, code_root])))
         stacked = pool.submit(stack, beads)
@@ -273,7 +288,7 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "phase": args.phase,
         "root": root,
-        "root_state": _root_state(root, args.phase, rows, repo_root, runner, args.timeout),
+        "root_state": _root_state(root, beads.data, repo_root, runner, bd.remaining(args.timeout, deadline, clock)),
         "integration_branch": trunk,
         "read_at": beads.data["read_at"],
         "stale": beads.data["stale"],
@@ -288,7 +303,7 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
 
 
 def exit_code(report: dict[str, Any]) -> int:
-    if report["root_state"]["state"] in ("missing", "unlabeled"):
+    if report["root_state"]["state"] in ("missing", "unlabeled", "undetermined"):
         return FAILED
     if report["queues"]["needs_dev"] is None and report["queues"]["in_flight"] is None:
         return FAILED
@@ -354,6 +369,12 @@ def render(report: dict[str, Any], show_all: bool) -> str:
     lines += [f"  ! {f['source']}: {f['error']} -> {f['fix']}" for f in report["unavailable"]]
     if state["state"] == "missing":
         return "\n".join([*lines, f"phase {phase} has no root bead {root}: pour it, or restore it if it was removed"])
+    if state["state"] == "undetermined":
+        why = f"root {root} is not in the phase-{phase} rows and no time remained to ask bd why"
+        fixes = (
+            f"if it was never poured, pour it; if it lacks the label, run bd update {root} --add-label phase-{phase}"
+        )
+        return "\n".join([*lines, f"{why}: {fixes}"])
     if state["state"] == "unlabeled":
         return "\n".join(
             [*lines, f"root {root} lacks label phase-{phase}: run bd update {root} --add-label phase-{phase}"]
@@ -377,9 +398,10 @@ def render(report: dict[str, Any], show_all: bool) -> str:
     return "\n".join(lines)
 
 
-def main(args, *, repo_root: Path, runner=command.run, now: datetime | None = None, collect_host=host.collect) -> int:
+def main(args, *, repo_root: Path, now: datetime | None = None, **inject) -> int:
+    """`inject` (runner, collect_host, clock) replaces the real sources in tests."""
     try:
-        report = build(args, repo_root, now=now, runner=runner, collect_host=collect_host)
+        report = build(args, repo_root, now=now, **inject)
         if not args.json:
             print(render(report, args.all))
             return exit_code(report)

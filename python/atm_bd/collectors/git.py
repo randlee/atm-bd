@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 from ..orchestration import command
@@ -21,11 +22,17 @@ class _Fail(Exception):
 
 
 def collect(
-    trunk: str, base_branch: str, repo: Path, runner=command.run, timeout_s: int = 10, start: str | None = None
+    trunk: str,
+    base_branch: str,
+    repo: Path,
+    runner=command.run,
+    timeout_s: int = 10,
+    start: str | Callable[[], str | None] | None = None,
 ) -> Result:
     """Layers above `trunk` ordered by ancestry, forks, issues and worktree paths; a landed trunk has no layers.
     `start` is the commit the trunk was cut from (the phase-end beads' metadata.base_commit); given, the phase's own
-    commits are start..trunk, so a phase cut from an earlier phase's unlanded trunk does not claim that phase's work."""
+    commits are start..trunk, so a phase cut from an earlier phase's unlanded trunk does not claim that phase's work.
+    A callable `start` is called only for a landed trunk, after every read that does not need it."""
 
     def git(*args: str, fix: str, ok_codes: tuple[int, ...] = (0,)) -> tuple[int, str]:
         result = runner(["git", *args], fix, cwd=repo, timeout_s=timeout_s, ok_codes=ok_codes)
@@ -83,6 +90,8 @@ def collect(
                 "rev-list", "--first-parent", "--ancestry-path", f"{trunk_sha}..{base_sha}", fix="fetch origin"
             )[1].split()[-1]
             first = trunk_sha
+            if callable(start):
+                start = start()
             if start:
                 own = git(
                     "rev-list", "--first-parent", f"{start}..{trunk_sha}", fix=f"fetch origin and check {start} exists"
@@ -103,7 +112,7 @@ def collect(
             raw = refs("--no-merged", trunk_sha, "--no-merged", base_sha, *scope)
         else:
             raw = refs("--contains", trunk, "--no-merged", trunk, "--no-merged", base_branch)
-        found = {
+        found: dict[str, dict[str, Any]] = {
             name: {"branch": name, "head": r.get("local") or r["origin"], "remote": _remote(name, r, contains)}
             for name, r in raw.items()
         }

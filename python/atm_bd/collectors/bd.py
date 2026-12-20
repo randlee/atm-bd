@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -33,8 +34,15 @@ from atm_bd.ready import ready_ids
 SOURCE = "bd"
 
 
-def _read(argv: list[str], repo: Path, runner, timeout_s: int) -> list[dict[str, Any]] | Failure:
+def remaining(timeout_s: float, deadline: float | None, clock=time.monotonic) -> float:
+    """Seconds a call may take: its own timeout, cut to what is left before the overall deadline."""
+    return timeout_s if deadline is None else min(timeout_s, deadline - clock())
+
+
+def _read(argv: list[str], repo: Path, runner, timeout_s: float) -> list[dict[str, Any]] | Failure:
     fix = "bd did not answer in time: check the dolt server (bd doctor) and host load, then rerun"
+    if timeout_s <= 0:
+        return Failure(SOURCE, f"{' '.join(argv)}: not started, the deadline had passed", fix)
     done = runner(argv, fix, cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
     if isinstance(done, Err):
         return Failure(SOURCE, f"{' '.join(argv)}: {done.error.kind} {getattr(done.error, 'stderr', '')}".strip(), fix)
@@ -71,12 +79,20 @@ def _cached(path: Path) -> dict[str, Any] | None:
 
 
 def collect(
-    phase: str, root: str, repo: Path, timeout_s: int = 30, runner=command.run, now: datetime | None = None
+    phase: str,
+    root: str,
+    repo: Path,
+    timeout_s: float = 30,
+    runner=command.run,
+    now: datetime | None = None,
+    deadline: float | None = None,
+    clock=time.monotonic,
 ) -> Result:
     """data = {rows, ready, read_at, stale, ready_source}; failures go in data["failures"] (Result.failure holds
     the first, for callers that only check one)."""
     now = now or datetime.now(UTC)
     scope = ["-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"]
+    timeout_s = remaining(timeout_s, deadline, clock)  # both reads start now, so they share one budget
     with ThreadPoolExecutor(2) as pool:
         listed = pool.submit(_read, ["bd", "--readonly", "list", "--all", *scope], repo, runner, timeout_s)
         readied = pool.submit(_read, ["bd", "--readonly", "ready", *scope], repo, runner, timeout_s)
