@@ -1,0 +1,570 @@
+{
+  "phase": "l",
+  "team": "atm-bd",
+  "root": "abd-phase-l",
+  "generated_at": "2026-12-20T12:36:53.475084Z",
+  "sprints": [
+    {
+      "id": "abd-phase-l.1",
+      "title": "phase-l.1: queues reminder under its own cron phase key",
+      "description": "#602. Spec: docs/plans/phase-l/design.md l-1 (integrate/phase-l). Register the reminder with --phase <x>-queues, have stop end it too, and have the module strip the -queues suffix.",
+      "status": "closed",
+      "created_at": "2026-12-20T11:57:20Z",
+      "closed_at": "2026-12-20T12:08:19Z",
+      "children": [
+        "abd-phase-l.1.l-1-dev",
+        "abd-phase-l.1.l-1-qa",
+        "abd-phase-l.1.l-1-triage"
+      ],
+      "blocked_hours": 0.0
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "abd-phase-l.1.l-1-dev",
+      "bead_id": "abd-phase-l.1.l-1-dev",
+      "sprint_id": "abd-phase-l.1",
+      "type": "dev",
+      "agent": "tally",
+      "role": "dev",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T11:58:00.849050+00:00",
+      "started_at": "2026-12-20T11:58:10.279738+00:00",
+      "closed_at": "2026-12-20T12:01:15.274153+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.1.l-1-qa",
+      "bead_id": "abd-phase-l.1.l-1-qa",
+      "sprint_id": "abd-phase-l.1",
+      "type": "qa",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:01:16.382368+00:00",
+      "started_at": "2026-12-20T12:01:21.079809+00:00",
+      "closed_at": "2026-12-20T12:07:49.200188+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.1.l-1-triage",
+      "bead_id": "abd-phase-l.1.l-1-triage",
+      "sprint_id": "abd-phase-l.1",
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:07:51.224476+00:00",
+      "started_at": "2026-12-20T12:07:57.258384+00:00",
+      "closed_at": "2026-12-20T12:08:12.277824+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.end-land_stack",
+      "bead_id": "abd-phase-l.end-land_stack",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:08:29.616868+00:00",
+      "started_at": "2026-12-20T12:21:11.158067+00:00",
+      "closed_at": "2026-12-20T12:21:11.809847+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.end-findings_audit",
+      "bead_id": "abd-phase-l.end-findings_audit",
+      "sprint_id": null,
+      "type": "audit",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:21:32.567579+00:00",
+      "started_at": "2026-12-20T12:21:40.593255+00:00",
+      "closed_at": "2026-12-20T12:21:41.867455+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.end-phase_review",
+      "bead_id": "abd-phase-l.end-phase_review",
+      "sprint_id": null,
+      "type": "review",
+      "agent": "ab-quality",
+      "role": "qa",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:21:32.874834+00:00",
+      "started_at": "2026-12-20T12:21:46.636341+00:00",
+      "closed_at": "2026-12-20T12:27:37.765052+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.end-fixes",
+      "bead_id": "abd-phase-l.end-fixes",
+      "sprint_id": null,
+      "type": "triage",
+      "agent": "arch-ab",
+      "role": "architect",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:27:38.800323+00:00",
+      "started_at": "2026-12-20T12:28:03.064864+00:00",
+      "closed_at": "2026-12-20T12:28:09.841833+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.end-complete_pr",
+      "bead_id": "abd-phase-l.end-complete_pr",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:28:11.652882+00:00",
+      "started_at": "2026-12-20T12:28:25.770118+00:00",
+      "closed_at": "2026-12-20T12:36:48.920697+00:00",
+      "outcome": "completed"
+    },
+    {
+      "task_id": "abd-phase-l.end-phase_report",
+      "bead_id": "abd-phase-l.end-phase_report",
+      "sprint_id": null,
+      "type": "land",
+      "agent": "ab-lead",
+      "role": "phase-lead",
+      "assigner": "ab-lead",
+      "assigned_at": "2026-12-20T12:28:11.658243+00:00",
+      "started_at": "2026-12-20T12:36:49.064090+00:00",
+      "closed_at": null,
+      "outcome": "active"
+    }
+  ],
+  "beads": {
+    "abd-phase-l": {
+      "title": "Phase l (hotfix): queues reminder storm (#602)",
+      "description": "Phase triggers tick the reminder on every close; see docs/plans/phase-l/intent.md.",
+      "status": "open",
+      "close_reason": "",
+      "type": "epic",
+      "labels": [
+        "phase-l"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T11:57:18.535Z",
+          "id": "abd-phase-l",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.1": {
+      "title": "phase-l.1: queues reminder under its own cron phase key",
+      "description": "#602. Spec: docs/plans/phase-l/design.md l-1 (integrate/phase-l). Register the reminder with --phase <x>-queues, have stop end it too, and have the module strip the -queues suffix.",
+      "status": "closed",
+      "close_reason": "l-1 done: #603 QA PASS @be989af8 (live atm check)",
+      "type": "feature",
+      "labels": [
+        "phase-l",
+        "stack:phase-l",
+        "stage:sprint"
+      ],
+      "claimed_by": null,
+      "started_at": null,
+      "closed_at": "2026-12-20T12:08:19Z",
+      "history": [
+        {
+          "assignee": null,
+          "f": "2026-12-20T12:08:18.627Z",
+          "id": "abd-phase-l.1",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T11:57:19.949Z",
+          "id": "abd-phase-l.1",
+          "l": "2026-12-20T12:08:06.114Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.1.l-1-dev": {
+      "title": "l-1: dev",
+      "description": "Dev work for sprint l-1. The deliverables and acceptance criteria are on the sprint container abd-phase-l.1.",
+      "status": "closed",
+      "close_reason": "PR #603 at be989af85b3e4758dca3eb83ff202d3dbc39daf8; local tests, Ruff, Pyright and line budget pass.",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stack:phase-l",
+        "stage:dev"
+      ],
+      "claimed_by": "tally",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:01:15Z",
+      "history": [
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T12:01:14.818Z",
+          "id": "abd-phase-l.1.l-1-dev",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T11:57:21.659Z",
+          "id": "abd-phase-l.1.l-1-dev",
+          "l": "2026-12-20T12:01:14.342Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.1.l-1-qa": {
+      "title": "l-1: QA round 1",
+      "description": "QA round 1 of abd-phase-l.1.l-1-dev (sprint l-1), after its checked task closes.",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stack:phase-l",
+        "stage:qa"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:07:47Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T12:07:47.138Z",
+          "id": "abd-phase-l.1.l-1-qa",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T11:57:21.659Z",
+          "id": "abd-phase-l.1.l-1-qa",
+          "l": "2026-12-20T12:04:15.256Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.1.l-1-triage": {
+      "title": "l-1: triage",
+      "description": "Triage every finding filed by abd-phase-l.1.l-1-qa into as few fixes as possible.",
+      "status": "closed",
+      "close_reason": "QA PASS #603 @be989af8, CI 6/6, cap 8393. The live atm 1.7.2 check showed the phase trigger excludes queues-reminder and stop ends both keys. hexide dogfood is the release gate. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stack:phase-l",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T12:07:57Z",
+      "closed_at": "2026-12-20T12:08:06Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T12:08:06.114Z",
+          "id": "abd-phase-l.1.l-1-triage",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T12:07:56.695Z",
+          "id": "abd-phase-l.1.l-1-triage",
+          "l": "2026-12-20T12:07:59.6Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T11:57:21.659Z",
+          "id": "abd-phase-l.1.l-1-triage",
+          "l": "2026-12-20T12:07:47.138Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-complete_pr": {
+      "title": "Complete phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#605 merged to develop d973fd4d (APPROVED a30ca317)",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:36:49Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T12:36:48.74Z",
+          "id": "abd-phase-l.end-complete_pr",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-complete_pr",
+          "l": "2026-12-20T12:28:09.361Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-create_pr": {
+      "title": "Open phase PR",
+      "description": "",
+      "status": "closed",
+      "close_reason": "phase PR #605",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:21:22Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T12:21:21.815Z",
+          "id": "abd-phase-l.end-create_pr",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-create_pr",
+          "l": "2026-12-20T12:21:21.327Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-findings_audit": {
+      "title": "Findings audit",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:audit"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:21:42Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T12:21:41.584Z",
+          "id": "abd-phase-l.end-findings_audit",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-findings_audit",
+          "l": "2026-12-20T12:21:21.815Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-fixes": {
+      "title": "Triage and fix phase findings",
+      "description": "",
+      "status": "closed",
+      "close_reason": "No phase l findings. fixes [].",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:triage"
+      ],
+      "claimed_by": "arch-ab",
+      "started_at": "2026-12-20T12:28:03Z",
+      "closed_at": "2026-12-20T12:28:09Z",
+      "history": [
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T12:28:09.361Z",
+          "id": "abd-phase-l.end-fixes",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T12:28:02.79Z",
+          "id": "abd-phase-l.end-fixes",
+          "l": "2026-12-20T12:28:02.79Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": "arch-ab",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-fixes",
+          "l": "2026-12-20T12:27:37.468Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-land_stack": {
+      "title": "Land stack",
+      "description": "",
+      "status": "closed",
+      "close_reason": "#603 merged into integrate/phase-l a30ca317 (APPROVED be989af8)",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:21:12Z",
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T12:21:11.615Z",
+          "id": "abd-phase-l.end-land_stack",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-land_stack",
+          "l": "2026-12-20T12:21:10.647Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-phase_report": {
+      "title": "Collect and publish phase report",
+      "description": "",
+      "status": "open",
+      "close_reason": "",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:land"
+      ],
+      "claimed_by": "ab-lead",
+      "started_at": null,
+      "closed_at": null,
+      "history": [
+        {
+          "assignee": "ab-lead",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-phase_report",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.end-phase_review": {
+      "title": "Phase-end review",
+      "description": "",
+      "status": "closed",
+      "close_reason": "Closed",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:review"
+      ],
+      "claimed_by": "ab-quality",
+      "started_at": null,
+      "closed_at": "2026-12-20T12:27:37Z",
+      "history": [
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T12:27:37.468Z",
+          "id": "abd-phase-l.end-phase_review",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "ab-quality",
+          "f": "2026-12-20T11:57:23.261Z",
+          "id": "abd-phase-l.end-phase_review",
+          "l": "2026-12-20T12:21:41.584Z",
+          "status": "open"
+        }
+      ]
+    },
+    "abd-phase-l.stack": {
+      "title": "phase-l stack",
+      "description": "Stack ledger for phase l",
+      "status": "closed",
+      "close_reason": "landed #603",
+      "type": "task",
+      "labels": [
+        "phase-l",
+        "stage:stack"
+      ],
+      "claimed_by": "tally",
+      "started_at": "2026-12-20T11:58:15Z",
+      "closed_at": "2026-12-20T12:21:12Z",
+      "history": [
+        {
+          "assignee": "",
+          "f": "2026-12-20T12:21:12.218Z",
+          "id": "abd-phase-l.stack",
+          "l": "2026-12-20T12:36:48.74Z",
+          "status": "closed"
+        },
+        {
+          "assignee": "",
+          "f": "2026-12-20T11:58:16.05Z",
+          "id": "abd-phase-l.stack",
+          "l": "2026-12-20T12:21:11.615Z",
+          "status": "open"
+        },
+        {
+          "assignee": "tally",
+          "f": "2026-12-20T11:58:15.289Z",
+          "id": "abd-phase-l.stack",
+          "l": "2026-12-20T12:00:50.117Z",
+          "status": "in_progress"
+        },
+        {
+          "assignee": null,
+          "f": "2026-12-20T11:57:18.979Z",
+          "id": "abd-phase-l.stack",
+          "l": "2026-12-20T11:57:23.733Z",
+          "status": "open"
+        }
+      ]
+    }
+  },
+  "discrepancies": [
+    {
+      "kind": "bead-closed-no-task-close",
+      "bead_id": "abd-phase-l.end-create_pr",
+      "task_id": "abd-phase-l.end-create_pr",
+      "detail": "bead is closed without a task close"
+    }
+  ],
+  "warnings": [],
+  "findings": {
+    "sections": [],
+    "ratio": {
+      "findings": 0,
+      "triaged": 0,
+      "fix_calls": 0,
+      "fix_beads": 0,
+      "per_fix": "not recorded"
+    }
+  },
+  "deferred": []
+}
