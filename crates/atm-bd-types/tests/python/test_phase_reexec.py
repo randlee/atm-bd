@@ -1,5 +1,6 @@
 """Phase entry points use the environment pinned by the installed skill."""
 
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,7 @@ def phase_repo(tmp_path, monkeypatch):
     skill = repo / ".claude/skills/example/SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text('---\nname: example\nversion: "1.2.3"\n---\n')
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
     monkeypatch.chdir(repo)
     return repo
 
@@ -37,9 +39,8 @@ def test_phase_commands_forward_original_arguments_and_exit_code(tmp_path, monke
     monkeypatch.setattr(cli.plugins, "registry", dict)
     python = tmp_path / "pinned/bin/python"
     seen = []
-    monkeypatch.setattr(
-        cli.runpy, "run_path", lambda _: {"selected": lambda path, name: (seen.append((path, name)), python)[1]}
-    )
+    monkeypatch.setattr(cli.venvs, "repo_root", lambda *_: repo)  # subprocess.run is stubbed below
+    monkeypatch.setattr(cli.venvs, "selected", lambda path, name: (seen.append((path, name)), python)[1])
     monkeypatch.setattr(
         cli.subprocess, "run", lambda args, **kwargs: (seen.append((args, kwargs)), SimpleNamespace(returncode=17))[1]
     )
@@ -51,8 +52,8 @@ def test_phase_commands_forward_original_arguments_and_exit_code(tmp_path, monke
 def test_verify_with_installed_profile_does_not_select_environment(tmp_path, monkeypatch):
     repo = phase_repo(tmp_path, monkeypatch)
     monkeypatch.setattr(cli.plugins, "registry", lambda: {"example": repo})
-    monkeypatch.setattr(cli.runpy, "run_path", lambda *_: pytest.fail("selector must not run"))
+    monkeypatch.setattr(cli.venvs, "selected", lambda *_: pytest.fail("selector must not run"))
     seen = []
     monkeypatch.setattr(cli, "verify", lambda name, **kwargs: seen.append((name, kwargs)))
     assert cli.main(["verify", "--phase", "x"]) == 0
-    assert seen == [("x", {"override": False, "argv": [], "plan": None})]
+    assert seen == [("x", {"cwd": None, "override": False, "argv": [], "plan": None})]

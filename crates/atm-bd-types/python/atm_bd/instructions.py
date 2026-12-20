@@ -76,7 +76,7 @@ AGENT_FILES = {"qa": "quality-mgr"}  # a role whose agent file is not named afte
 def resolve(repo: Path, harness: str, identity: str | None = None, session: str | None = None) -> list[str]:
     """Return the session line (when `session` is given), the role's directive line and each active phase's
     role-file lines; phase and roster data are read without mutations."""
-    repo = repo.resolve()
+    # ADR-ABD-0001: the caller supplies the primary checkout
     identity = identity or os.environ.get("ATM_IDENTITY", "")
     if not identity:
         raise InstructionsFailure("identity", "Set ATM_IDENTITY or pass `--identity`, then retry.")

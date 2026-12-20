@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from atm_bd import profile as core_profile
 from atm_bd import route_hook, routes
 from atm_bd_lite import PhaseProfile
@@ -196,18 +197,22 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
     assert cron_calls == [str(resolved_cron), str(resolved_cron)]
 
 
+@pytest.mark.records("ADR-ABD-0001")
 def test_shipped_hook_contract_helper(tmp_path):
     phase = tmp_path / ".atm-bd/phase-lite.toml"
     phase.parent.mkdir()
     phase.write_text('[plugin]\nprofile = "sample"\n')
-    helper = tmp_path / ".claude/skills/atm-beads/scripts/profile-python.py"
-    helper.parent.mkdir(parents=True)
-    helper.write_text(f"def selected(repo, profile): return {sys.executable!r}\n")
+    launcher = tmp_path / "launcher/route_hook.py"
+    launcher.parent.mkdir()
+    launcher.write_bytes(Path(route_hook.__file__).read_bytes())
+    launcher.with_name("profile-python.py").write_text(
+        f"from pathlib import Path as repo_root\ndef selected(repo, profile): return {sys.executable!r}\n"
+    )
     cron = tmp_path / "cron.py"
     cron.write_text(
         'import json, sys\nhook = json.load(sys.stdin)["hook"]\nprint(json.dumps({"stop": False} if hook == "cron.stop" else {"result": "pass-through"}))\n'
     )
-    replies = exercise(Path(route_hook.__file__), tmp_path, cron)
+    replies = exercise(launcher, tmp_path, cron)
     assert (
         replies["doctor"]["success"]
         and replies["cron.tick"]["result"] == "pass-through"

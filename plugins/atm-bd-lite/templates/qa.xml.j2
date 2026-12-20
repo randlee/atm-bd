@@ -3,10 +3,10 @@ name: lite-qa-assignment
 version: 1.2.0
 description: QA assignment for the atm-bd-lite profile.
 format: xml
-required_variables: [templates, task_id, phase, profile, repo, pr_number, branch, commit]
+required_variables: [templates, task_id, phase, profile, repo, pr_number, branch, commit, primary]
 metadata:
   examples: {default: {templates: /example/templates, task_id: example, phase: example, profile: example, repo: example, pr_number: 1,
-    branch: example, commit: example}}
+    branch: example, commit: example, primary: /work/project}}
   type: qa-assignment
   tags: [stage:qa, profile:lite]
 ---
@@ -43,7 +43,8 @@ FINDINGS_FILE="${TMPDIR:-/tmp}/$TASK_ID-findings.json"
 SCRATCH="${TMPDIR:-/tmp}/$TASK_ID-finding-beads"
 mkdir -p "$SCRATCH"
 # abd-od7 tracks replacing this interpreter-based kit lookup.
-KIT=$("$(python3 .claude/skills/atm-bd-lite/../atm-beads/scripts/profile-python.py atm-bd-lite)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
+# ADR-ABD-0001: atm-bd uses its primary checkout; REQ-ABD-0081: use the profile-version environment.
+KIT=$("$(python3 '{{ primary | string | cdata_escape }}'/.claude/skills/atm-beads/scripts/profile-python.py atm-bd-lite)" -c 'import atm_bd, pathlib; print(pathlib.Path(atm_bd.__file__).parent / "qa")')
 jq -e '.findings | type == "array" and length > 0' "$FINDINGS_FILE" >/dev/null
 QA=$(bd show "$TASK_ID" --json | jq -ce '.[0]')
 SPRINT_ROW=$(bd show "$(printf '%s' "$QA" | jq -er '.metadata.sprint_bead')" --json | jq -ce '.[0]')

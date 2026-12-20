@@ -6,4 +6,4 @@ attach the profile's sprint and phase-end graphs. Run `atm-bd verify --phase
 <phase>` and resolve findings before starting or dispatching the phase.
 Set `[plugin].architect` in the phase file to the rostered architect; triage beads go to that architect (`.atm-bd/atm-bd-lite/roles/architect.md`).
 
-All work lands on a single /sc-gh-stack. Cron assigns each ready bead to its own named assignee. To move an already-dispatched bead, first reopen and unassign the bead and verify it is open and unassigned, then close the current ATM task as `cancelled` or `refused`. After the task closes, assign it to a rostered dev and let cron dispatch it again.
+All work lands on a single /sc-gh-stack. Cron assigns each ready bead to its named assignee (REQ-ABL-0039). To move a dispatched bead, the current assignee must reopen and unassign it, verify that state, then close the current ATM task as `cancelled` or `refused`. After the task closes, assign the bead to a rostered dev for cron dispatch (REQ-ABL-0037, REQ-ABL-0039).

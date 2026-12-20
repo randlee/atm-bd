@@ -9,7 +9,7 @@ exceptions in their own prompts. It is per repository, not per profile.
 - Default comparison branch: `develop`
 - Requirements: `docs/atm-bd/requirements/REQ-*.md`
 - ADRs: `docs/atm-bd/adr/ADR-ABD-NNNN.md`
-- Plans: `plans/phase-<phase>/` (bead index and DAG page)
+- Plans: `docs/plans/phase-<phase>/` (bead index and DAG page)
 - Developer roster: `.atm.toml` and the ATM roster (`atm members --team
   atm-bd`) are authoritative for live identities.
 
@@ -37,7 +37,7 @@ exceptions in their own prompts. It is per repository, not per profile.
 | Thing | Form | Example |
 |---|---|---|
 | Phase id | lower case, in order `a`, `b`, `c` ... `z`, `aa`; earlier phases keep their names | `b` |
-| Plan directory | `plans/phase-<phase>/` | `plans/phase-b/` |
+| Plan directory | `docs/plans/phase-<phase>/` | `docs/plans/phase-b/` |
 | Phase branch | `integrate/phase-<phase>`, cut from `develop` | `integrate/phase-b` |
 | Sprint branch | `sprint/<phase>-<n>-<slug>` | `sprint/b-1-verify-bead-models` |
 | Fix layer | `fix/<phase>-<n>-r<k>` | `fix/rp-2-r1` |

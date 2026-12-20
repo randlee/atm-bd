@@ -168,9 +168,11 @@ def test_validate_plan_ignores_a_child_outside_the_phase_root(tmp_path, monkeypa
     child = {"id": "wrong", "parent": root["id"], "issue_type": "gate", "labels": ["phase-p"]}
     complete_rows([root, child])
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "x-phase-p"\n')
+    (tmp_path / ".atm-bd" / "phase-p.toml").write_text(
+        'phase = "p"\nteam = "team"\nroot = "x-phase-p"\nplan = "phase.jsonl"\n'
+    )
     plan = tmp_path / "phase.jsonl"
-    plan.write_text(json.dumps(root) + "\n" + json.dumps(child) + "\n")
+    plan.with_suffix(".beads.jsonl").write_text(json.dumps(root) + "\n" + json.dumps(child) + "\n")
     loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
 
@@ -194,12 +196,170 @@ def test_validate_plan_skips_models_for_closed_pre_model_phase(tmp_path, monkeyp
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-c.toml").write_text('phase = "c"\nteam = "team"\nroot = "old-phase-c"\n')
     plan = tmp_path / "phase-c.jsonl"
-    plan.write_text(json.dumps(root) + "\n" + json.dumps(legacy) + "\n")
+    plan.with_suffix(".beads.jsonl").write_text(json.dumps(root) + "\n" + json.dumps(legacy) + "\n")
     loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
-    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"], "plan": "phase-c.jsonl"})
 
     cli.verify("c", cwd=tmp_path, plan=plan.relative_to(tmp_path))
+
+
+@pytest.mark.parametrize("export", [False, True])
+def test_verify_explicit_plan_from_outside_repository_uses_that_plan(tmp_path, monkeypatch, capsys, export):
+    import subprocess
+
+    from atm_bd import cli
+
+    repo = tmp_path / "primary"
+    (repo / ".atm-bd").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / ".atm-bd/phase-p.toml").write_text(
+        'phase = "p"\nteam = "team"\nphase-lead = "lead"\nintegration_branch = "main"\n'
+        'root = "x-phase-p"\nplan = "plans/phase-p/phase-p.jsonl"\n[plugin]\nprofile = "stub"\n'
+    )
+    plan = repo / ("plans/phase-p/phase-p.beads.jsonl" if export else "plans/phase-p/phase-p.jsonl")
+    plan.parent.mkdir(parents=True)
+    rows = [{"id": "x-phase-p", "status": "closed"}, {"id": "explicit-plan-row"}]
+    (plan if export else plan.with_suffix(".beads.jsonl")).write_text("".join(json.dumps(row) + "\n" for row in rows))
+    if not export:
+        plan.write_text('{"sprint":"test"}\n')
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    observed = []
+
+    class Profile:
+        def validate_plan(self, ctx, beads):
+            observed.append((ctx.beads_repo, beads))
+            return []
+
+    monkeypatch.setattr(cli.plugins, "resolve", lambda *_: Profile())
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": repo})
+    monkeypatch.setattr(cli.Bd, "phase", lambda *_args, **_kwargs: pytest.fail("must use the explicit plan"))
+    monkeypatch.chdir(outside)
+    argv = ["verify", "--phase", "p", "--plan", str(plan)]
+    assert cli.main(argv) == 0, capsys.readouterr().err
+    assert observed == [(repo, rows)]
+    assert "phase p: valid" in capsys.readouterr().out
+
+
+def test_verify_live_from_outside_repository_uses_explicit_repo(tmp_path, monkeypatch, capsys):
+    from atm_bd import cli
+
+    repo = tmp_path / "primary"
+    (repo / ".atm-bd").mkdir(parents=True)
+    (repo / ".atm-bd/phase-p.toml").write_text(
+        'phase = "p"\nteam = "team"\nphase-lead = "lead"\nintegration_branch = "main"\n'
+        'root = "x-phase-p"\n[plugin]\nprofile = "stub"\n'
+    )
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    observed = []
+    monkeypatch.setattr(cli.plugins, "resolve", lambda *_: object())
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": repo})
+    monkeypatch.setattr(cli.Bd, "phase", lambda self, *_args, **_kwargs: observed.append(self.cwd) or [])
+    monkeypatch.setattr(cli, "_validate_bead_models", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(cli, "_preflight", lambda loaded, **_kwargs: observed.append(loaded.context.beads_repo))
+    monkeypatch.chdir(outside)
+    assert cli.main(["verify", "--phase", "p", "--repo", str(repo)]) == 0, capsys.readouterr().err
+    assert observed == [repo, repo]
+    assert "phase p: valid" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("case", ["missing_phase", "wrong_plan", "missing_export"])
+def test_verify_plan_refuses_missing_phase_or_mismatched_plan(tmp_path, monkeypatch, capsys, case):
+    import subprocess
+
+    from atm_bd import cli
+
+    repo = tmp_path / "worktree"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    plan = repo / ("plans/phase-p.jsonl" if case == "missing_export" else "plans/phase-p.beads.jsonl")
+    plan.parent.mkdir()
+    plan.write_text("")
+    if case != "missing_phase":
+        (repo / ".atm-bd").mkdir()
+        configured = "plans/phase-p.jsonl" if case == "missing_export" else "plans/other.jsonl"
+        (repo / ".atm-bd/phase-p.toml").write_text(
+            'phase = "p"\nteam = "team"\nphase-lead = "lead"\nintegration_branch = "main"\n'
+            f'root = "x-phase-p"\nplan = "{configured}"\n[plugin]\nprofile = "stub"\n'
+        )
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    monkeypatch.chdir(outside)
+    monkeypatch.setattr(cli.plugins, "resolve", lambda *_: object())
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": repo})
+    assert cli.main(["verify", "--phase", "p", "--plan", str(plan)]) == 1
+    error = capsys.readouterr().err
+    if case == "missing_phase":
+        assert "PHASE_CONFIG_INVALID" in error and "Fix or restore the phase file" in error
+    elif case == "wrong_plan":
+        assert "PLAN_INPUT_INVALID" in error and "use" in error and "other.jsonl" in error
+    else:
+        assert "PLAN_INPUT_INVALID" in error and "run atm-bd plan-export --phase p" in error
+
+
+def test_verify_plan_and_live_repo_are_mutually_exclusive(tmp_path, monkeypatch):
+    from atm_bd import cli
+
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit):
+        cli.main(["verify", "--phase", "p", "--plan", "plan.jsonl", "--repo", str(tmp_path)])
+
+
+@pytest.mark.parametrize("mode", ["live", "index", "export"])
+def test_verify_explicit_worktree_reads_its_own_phase_file(tmp_path, monkeypatch, capsys, mode):
+    import subprocess
+
+    from atm_bd import cli
+
+    repo, worktree = tmp_path / "primary", tmp_path / "sprint"
+    (repo / ".atm-bd").mkdir(parents=True)
+    config = (
+        'phase = "p"\nteam = "team"\nphase-lead = "lead"\nintegration_branch = "main"\n'
+        'root = "primary-root"\nplan = "plans/phase-p/phase-p.jsonl"\n[plugin]\nprofile = "stub"\n'
+    )
+    (repo / ".atm-bd/phase-p.toml").write_text(config)
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    subprocess.run(["git", "-C", str(repo), "add", ".atm-bd/phase-p.toml"], check=True)
+    subprocess.run(
+        ["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.test", "commit", "-qm", "base"],
+        check=True,
+    )
+    subprocess.run(["git", "-C", str(repo), "worktree", "add", "-qb", "sprint", str(worktree)], check=True)
+    (worktree / ".atm-bd/phase-p.toml").write_text(config.replace("primary-root", "worktree-root"))
+    observed = []
+
+    class Profile(CoreProfile):
+        def validate_plan(self, ctx, beads):
+            observed.extend((ctx.beads_repo, beads))
+            return super().validate_plan(ctx, beads)
+
+    monkeypatch.setattr(cli.plugins, "resolve", lambda *_: Profile())
+    monkeypatch.setattr(cli.plugins, "registry", lambda: {"stub": repo})
+    monkeypatch.setattr(cli.Bd, "phase", lambda self, *_args, **_kwargs: observed.append(self.cwd) or [])
+    monkeypatch.setattr(cli, "_validate_bead_models", lambda *_args, **kwargs: observed.append(kwargs["root"]))
+    monkeypatch.setattr(cli, "_preflight", lambda *_args, **_kwargs: None)
+    monkeypatch.chdir(repo)
+    if mode != "live":
+        plan = worktree / "plans/phase-p/phase-p.beads.jsonl"
+        plan.parent.mkdir(parents=True)
+        rows = [{"id": "worktree-root", "status": "closed"}]
+        plan.write_text(json.dumps(rows[0]) + "\n")
+        (plan.parent / "phase-p.jsonl").write_text('{"sprint":"worktree-only"}\n')
+        monkeypatch.setattr(CoreProfile, "plan_checks", {"index": lambda checks: observed.append(checks.index) or []})
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        monkeypatch.chdir(outside)
+        argv = ["verify", "--phase", "p", "--plan", str(plan if mode == "export" else plan.with_name("phase-p.jsonl"))]
+    else:
+        argv = ["verify", "--phase", "p", "--repo", str(worktree)]
+    assert cli.main(argv) == 0, capsys.readouterr().err
+    assert observed == (
+        ["worktree-root", worktree, rows, [{"sprint": "worktree-only"}]]
+        if mode != "live"
+        else [worktree, "worktree-root"]
+    )
 
 
 def test_verify_skips_models_for_closed_live_root_with_open_legacy_child(tmp_path, monkeypatch):
@@ -242,10 +402,10 @@ def test_validate_plan_checks_models_when_root_has_no_phase_marker(tmp_path, mon
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-p.toml").write_text('phase = "p"\nteam = "team"\nroot = "custom-root"\n')
     plan = tmp_path / "phase-p.jsonl"
-    plan.write_text(json.dumps(root) + "\n" + json.dumps(sprint) + "\n")
+    plan.with_suffix(".beads.jsonl").write_text(json.dumps(root) + "\n" + json.dumps(sprint) + "\n")
     loaded = SimpleNamespace(profile=SimpleNamespace(validate_plan=lambda *_: []), context=SimpleNamespace())
     monkeypatch.setattr(cli, "_load", lambda *_: loaded)
-    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"]})
+    monkeypatch.setattr(cli.phase, "_raw", lambda *_: {"root": root["id"], "plan": "phase-p.jsonl"})
 
     with pytest.raises(
         cron_errors.CommandFailure, match=r"PHASE_BEADS_INVALID: custom-root.sprint: metadata.difficulty"
@@ -400,7 +560,7 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     ]
     graph = build_graph("x-phase-p", "sprint", beads)
     assert graph["index"] == [{"sprint": "p-1", "depends_on": []}, {"sprint": "p-2", "depends_on": ["p-1"]}]
-    plan = "plans/phase-p/phase-p.jsonl"
+    plan = "docs/plans/phase-p/phase-p.jsonl"
     index, dag = export_graph(tmp_path, "p", plan, graph)
     expected = index.read_bytes(), dag.read_bytes()
     export_graph(tmp_path, "p", plan, graph)
@@ -408,6 +568,33 @@ def test_graph_export_is_reproducible_and_detects_drift(tmp_path):
     assert read_index(tmp_path, plan) == (graph["index"], [])
     index.write_text('{"sprint":"p-1"}\n')
     assert read_index(tmp_path, plan)[0] != graph["index"]
+
+
+def test_graph_export_uses_configured_plan_location(tmp_path):
+    from atm_bd.plan_graph import build_graph, export_graph
+
+    beads = [
+        {"id": "x-phase-p", "title": "Phase"},
+        {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
+    ]
+    graph = build_graph("x-phase-p", "sprint", beads)
+    plan = "docs/plans/phase-p/phase-p.jsonl"
+    index, dag = export_graph(tmp_path, "p", plan, graph)
+
+    assert index == tmp_path / plan
+    assert dag == tmp_path / "docs/plans/phase-p/phase-p-dag.html"
+    assert index.is_file()
+    assert dag.is_file()
+
+
+def test_graph_export_refuses_plan_outside_repository(tmp_path):
+    import pytest
+    from atm_bd.plan_graph import build_graph, export_graph
+
+    graph = build_graph("x-phase-p", "sprint", [{"id": "x-phase-p"}])
+
+    with pytest.raises(ValueError, match="plan index must stay inside the repository"):
+        export_graph(tmp_path, "p", "../phase-p.jsonl", graph)
 
 
 def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
@@ -429,7 +616,7 @@ def test_graph_export_refusal_explains_sprint_id_repair(tmp_path):
     )
 
     with pytest.raises(ValueError) as error:
-        export_graph(tmp_path, "p", "plans/phase-p/phase-p.jsonl", graph)
+        export_graph(tmp_path, "p", "docs/plans/phase-p/phase-p.jsonl", graph)
 
     assert str(error.value) == ("container IDs must match <prefix>-<sprint>; run `bd rename <old-id> <new-id>`.")
 
@@ -451,7 +638,7 @@ def test_comparison_reads_committed_index_not_worktree(tmp_path):
             {"id": "x-p-1", "parent": "x-phase-p", "labels": ["stage:sprint"], "metadata": {"sprint": "p-1"}},
         ],
     )
-    plan = "plans/phase-p/phase-p.jsonl"
+    plan = "docs/plans/phase-p/phase-p.jsonl"
     index, _ = export_graph(tmp_path, "p", plan, graph)
     git("add", plan)
     git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "plan")
@@ -652,19 +839,28 @@ def test_plan_export_requires_top_level_bead_root(tmp_path, monkeypatch):
 
     monkeypatch.setattr(cli, "_config", lambda *_: (object(), tmp_path))
     monkeypatch.setattr(cli, "_load_profile", lambda *_: SimpleNamespace(profile=SimpleNamespace()))
-    phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "plan.jsonl"}
+    phase = {"plugin": {"root": "/worktrees/phase-y"}, "plan": "docs/plans/phase-y/phase-y.jsonl"}
     monkeypatch.setattr(cli.phase, "_raw", lambda _: phase)
     monkeypatch.setattr(bd.Bd, "plan_beads", lambda *_args, **_kwargs: [])
     roots = []
     monkeypatch.setattr(cli, "build_graph", lambda root, *_: roots.append(root) or {})
-    monkeypatch.setattr(cli, "export_graph", lambda *_: (tmp_path / "index", tmp_path / "dag"))
+
+    def export_graph(repo, phase_name, plan, graph):
+        index = repo / plan
+        index.parent.mkdir(parents=True)
+        index.write_text("")
+        dag = index.with_name(f"phase-{phase_name}-dag.html")
+        dag.write_text("")
+        return index, dag
+
+    monkeypatch.setattr(cli, "export_graph", export_graph)
     with pytest.raises(cron_errors.CommandFailure, match="phase file needs root and plan"):
         cli.plan_export("y", cwd=tmp_path)
     assert not roots
     phase["root"] = "root-bead"
     cli.plan_export("y", cwd=tmp_path)
     assert roots == ["root-bead"]
-    assert (tmp_path / "phase-y.beads.jsonl").read_text() == ""
+    assert (tmp_path / "docs/plans/phase-y/phase-y.beads.jsonl").read_text() == ""
 
 
 def test_verify_reads_closed_phase_beads_and_validates_stack_model(tmp_path, monkeypatch):

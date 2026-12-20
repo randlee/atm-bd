@@ -1,4 +1,5 @@
 """The atm-bd command line: each phase command loads the phase's profile and calls its method."""
+# REQ-ABD-0036: a profile is one class with eight methods, and the core dispatches each command to one of them
 
 from __future__ import annotations
 
@@ -7,7 +8,6 @@ import html
 import json
 import os
 import re
-import runpy
 import subprocess
 import sys
 import tomllib
@@ -63,8 +63,13 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     print(f"Wrote {index}, {dag} and {bead_export}")
 
 
+# ADR-ABD-0001: atm-bd uses its primary checkout (an explicit path is used as given)
+def _repo(cwd: Path | None) -> Path:
+    return cwd.resolve() if cwd else venvs.repo_root(Path.cwd())
+
+
 def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    beads_repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     config = phase.load(beads_repo, phase_name)
     if isinstance(config, Refusal):
         raw = phase._raw(beads_repo / ".atm-bd" / f"phase-{phase_name}.toml")
@@ -161,7 +166,7 @@ def verify(
     argv: Sequence[str] = (),
     plan: Path | None = None,
 ) -> None:
-    repo = (Path.cwd() if cwd is None else cwd).resolve()
+    repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     loaded = _load(phase_name, repo, argv)
     root, raw = _phase_root(repo, phase_name)
     if plan is None:
@@ -177,13 +182,21 @@ def verify(
         _preflight(loaded, override=override, command="verify")
     else:
         config_path = repo / ".atm-bd" / f"phase-{phase_name}.toml"
+        configured = raw.get("plan")
+        source = (repo / plan).resolve()
+        if isinstance(configured, str) and configured:
+            index = (repo / configured).resolve()
+            if source not in (index, index.with_suffix(".beads.jsonl")):
+                raise CommandFailure(
+                    f"PLAN_INPUT_INVALID: {plan} does not match {config_path}; use {index} or its .beads.jsonl export"
+                )
+            if source == index:
+                source = index.with_suffix(".beads.jsonl")
         try:
-            beads = [
-                json.loads(line) for line in (repo / plan).read_text(encoding="utf-8").splitlines() if line.strip()
-            ]
+            beads = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
         except (OSError, ValueError, TypeError) as error:
             raise CommandFailure(
-                f"PLAN_INPUT_INVALID: {config_path} or {repo / plan}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
+                f"PLAN_INPUT_INVALID: {config_path} or {source}: {error}; pour the phase and run atm-bd plan-export --phase {phase_name}"
             ) from error
         if root is not None:
             _validate_bead_models(
@@ -248,7 +261,7 @@ def start(phase_name: str, *, cwd: Path | None = None, override: bool = False, a
 
 
 def stop(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
-    beads_repo = (Path.cwd() if cwd is None else cwd).resolve()
+    beads_repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     identity = phase.load_identity_for_stop(beads_repo, phase_name)
     if not isinstance(identity, tuple):
         raise CommandFailure(identity.message(Hook.STOP))
@@ -367,8 +380,8 @@ def install(name: str, repo: Path, argv: Sequence[str] = (), *, pyproject: Path 
         print("Agent instructions:\n" + "\n\n".join(cast(list[str], instructions)))
 
 
-def _reports_version(repo: Path | None = None, pyproject: Path | None = None) -> str:
-    path = (repo or Path.cwd()) / (pyproject or Path("pyproject.toml"))
+def _reports_version(repo: Path, pyproject: Path | None = None) -> str:
+    path = repo / (pyproject or Path("pyproject.toml"))  # REQ-ABD-0081: reports use the repository version
     from . import __version__
 
     if pyproject is None and not path.is_file() and __version__:  # consumer repo: no pyproject
@@ -553,7 +566,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         commands.add_parser(name).add_argument("--phase", required=True)
     for name in ("start", "verify"):
         commands.choices[name].add_argument("--override", action="store_true")
-    commands.choices["verify"].add_argument("--plan", type=Path)
+    verify_path = commands.choices["verify"].add_mutually_exclusive_group()
+    verify_path.add_argument("--plan", type=lambda value: Path(value).resolve())
+    verify_path.add_argument("--repo", type=Path)
     cancel_parser = commands.add_parser("cancel")
     cancel_parser.add_argument("--phase", required=True)
     cancel_parser.add_argument("--reason", required=True)
@@ -583,12 +598,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if rest and args.command not in ("start", "verify", "stop", "console", "cron", "queues", "install"):
         parser.error(f"unrecognized arguments: {' '.join(rest)}")
     try:
+        if args.command == "verify" and args.plan:  # the plan's own worktree
+            args.repo = venvs.repo_root(args.plan.parent, primary=False)
         if hasattr(args, "phase"):
-            config, repo = _config(args.phase, None)
+            config, repo = _config(args.phase, getattr(args, "repo", None))
             if config.plugin.profile not in plugins.registry():
-                helper = Path(venvs.__file__).parent / "skills/atm-beads/scripts/profile-python.py"
-                try:
-                    python = Path(runpy.run_path(str(helper))["selected"](repo, config.plugin.profile))
+                try:  # ADR-ABD-0010: re-executes under the profile's Python
+                    python = Path(venvs.selected(repo, config.plugin.profile))
                 except (OSError, ValueError) as error:
                     raise CommandFailure(str(error)) from error
                 if Path(sys.prefix).resolve() != python.parent.parent.resolve():
@@ -598,7 +614,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "start":
             start(args.phase, override=args.override, argv=rest)
         elif args.command == "verify":
-            verify(args.phase, override=args.override, argv=rest, plan=args.plan)
+            verify(args.phase, cwd=args.repo, override=args.override, argv=rest, plan=args.plan)
         elif args.command == "plan-export":
             plan_export(args.phase)
         elif args.command == "stop":
@@ -623,9 +639,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported"
             )
             queue.add_argument("--state-file")
-            return baseline.main(queue.parse_args(["--phase", args.phase, *rest]), repo_root=Path.cwd().resolve())
+            return baseline.main(
+                queue.parse_args(["--phase", args.phase, *rest]), repo_root=_repo(None)
+            )  # ADR-ABD-0001: primary checkout
         elif args.command == "compile":
-            return compile_profile(args.plugin, Path.cwd(), pyproject=args.pyproject)
+            return compile_profile(args.plugin, _repo(None), pyproject=args.pyproject)  # ADR-ABD-0001: primary checkout
         elif args.command == "lint":
             from .lint import lint
 
@@ -645,7 +663,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "instructions":
             session = _hook_input().get("session_id")
             session = session if isinstance(session, str) and session else "unavailable"
-            for line in instructions.resolve(Path.cwd(), args.harness, args.identity, session):
+            for line in instructions.resolve(
+                _repo(None), args.harness, args.identity, session
+            ):  # ADR-ABD-0001: primary checkout
                 print(line)
         else:
             dist = venvs.distribution(args.plugin)

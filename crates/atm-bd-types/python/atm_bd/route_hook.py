@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """ATM's single launcher for profile routes and cron modules."""
+# ADR-ABD-0010: one core router entry registered once per hook and phase
 
 import contextlib
 import io
@@ -74,17 +75,21 @@ def main():
     try:
         envelope = json.loads(raw)
         if sys.argv[1:2] != ["--worker"]:
-            phase = envelope.get("phase", "")
-            text = (Path.cwd() / ".atm-bd" / ("phase-" + phase + ".toml")).read_text()
+            owner = runpy.run_path(str(Path(__file__).with_name("profile-python.py")))
+            cwd = Path.cwd()
+            primary = owner["repo_root"](cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
+            phase_file = Path(".atm-bd") / f"phase-{envelope.get('phase', '')}.toml"
+            root = primary if (primary / phase_file).is_file() else cwd
+            text = (root / phase_file).read_text()
             plugin = re.search(r"(?ms)^\[plugin\]\s*$(.*?)(?=^\[|\Z)", text)
             found = re.search(r'^profile\s*=\s*["\']([^"\']+)', plugin.group(1), re.MULTILINE) if plugin else None
             if not found:
                 raise ValueError("phase file needs a plugin profile")
             profile = found.group(1)
-            helper = Path.cwd() / ".claude/skills/atm-beads/scripts/profile-python.py"
-            python = str(runpy.run_path(str(helper))["selected"](Path.cwd(), profile))
+            python = str(owner["selected"](root, profile))  # ADR-ABD-0010: re-executes under the profile's Python
             result = subprocess.run(
                 [python, "-Im", "atm_bd.route_hook", "--worker", *sys.argv[1:]],
+                cwd=root,
                 input=raw,
                 capture_output=True,
                 text=True,

@@ -113,7 +113,7 @@ def test_floor_warning_uses_selected_profile_distribution_requirements(tmp_path,
     metadata = Message()
     metadata["Name"] = "profile"
     dist = SimpleNamespace(metadata=metadata)
-    monkeypatch.setattr(venvs.runpy, "run_path", lambda path: {"selected": lambda repo, profile: "/venv/bin/python"})
+    monkeypatch.setattr(venvs, "selected", lambda repo, profile: "/venv/bin/python")
     commands = []
 
     def run(args, **kwargs):
