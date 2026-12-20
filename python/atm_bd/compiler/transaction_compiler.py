@@ -434,7 +434,7 @@ def compile_transactions(root: Path, *, sources: dict[str, Path] | None = None) 
     counts = {kind: sum(f["kind"] == kind for f in facts) for kind in sorted({f["kind"] for f in facts})}
     for issue in issues:
         issue["stage"] = "link"
-    model = {
+    return {
         "profile": profile.get("name", root.name),
         "version": profile.get("version", ""),
         "preprocess": {
@@ -460,4 +460,3 @@ def compile_transactions(root: Path, *, sources: dict[str, Path] | None = None) 
         "issues": issues,
         "graphs": [{"name": k, "edges": v, "dot": dot(v)} for k, v in graphs.items()],
     }
-    return model

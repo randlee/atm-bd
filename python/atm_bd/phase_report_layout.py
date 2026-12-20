@@ -557,7 +557,7 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
     ]
     counts = {ty: sum(1 for t in tasks if type_of(t) == ty) for ty in TYPES}
     off = (gen_dt.utcoffset() or timedelta(0)).total_seconds() / 60
-    layout = {
+    return {
         "meta": {
             "phase": P["phase"],
             "team": P["team"],
@@ -603,7 +603,6 @@ def layout(phase: dict, tz: str = "America/Los_Angeles", command: str = "") -> d
             if str(b.get("close_reason") or "").startswith("Cancelled: ")
         ],
     }
-    return layout
 
 
 TEMPLATE = Path(__file__).parent / "report_templates" / "phase-report.html.j2"

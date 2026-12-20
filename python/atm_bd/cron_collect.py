@@ -66,12 +66,11 @@ def ready_beads(rows):
             for d in row.get("dependencies") or []
         )
 
-    ready = [
+    return [
         row
         for row in rows
         if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and unblocked(row)
     ]
-    return ready
 
 
 def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:
