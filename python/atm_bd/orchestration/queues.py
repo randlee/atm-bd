@@ -10,6 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from ..collectors import git
 from . import atm_bd, command, config
 from .log import error_message
 from .result import CommandFailed, Err, Timeout
@@ -257,129 +258,34 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
         else:
             add("ready_other", bead, since)
 
-    stack_note = "not checked (--stack reads it)"
-    if args.stack:
-        if not integration_branch:
-            stack_note = "no integration_branch: stack not checked"
-        else:
-            metas = [_meta(bead) for bead in beads]
-            layered = sorted((meta["layer"], meta["branch"]) for meta in metas
-                             if isinstance(meta.get("layer"), int) and not isinstance(meta["layer"], bool)
-                             and isinstance(meta.get("branch"), str) and meta["branch"])
-            layers = tuple(dict.fromkeys(branch for _, branch in layered))
-            stack_note = stacks(str(integration_branch), queues, now, code_root, runner, layers)
+    # The owner: "start w/ git query of branches 'based' on specified integration branch": git runs on every queues run.
+    # --stack stays accepted; it will select the github collector in a later layer.
+    stack_note = "no integration_branch: stack not checked"
+    if integration_branch:
+        end_rows = (bead for bid, bead in by_id.items() if bid.startswith(f"{root}.end-"))
+        start = _meta(by_id[root]).get("base") or next(
+            (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None)
+        stack_note = _git_stack(str(integration_branch), start, code_root, queues, now, runner)
     for rows in queues.values():
         rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "root": root,
             "integration_branch": integration_branch, "stack": stack_note, "queues": queues}
 
 
-def _worktrees(repo_root: Path, runner=command.run) -> dict[str, str]:
-    result = runner(["git", "worktree", "list", "--porcelain"], "inspect the phase code checkout", cwd=repo_root)
-    if isinstance(result, Err):
-        raise QueueFailure(_command_error(result))
-    found: dict[str, str] = {}
-    path: str | None = None
-    for line in result.value.stdout.splitlines():
-        if line.startswith("worktree "):
-            path = line[9:]
-        elif line.startswith("branch refs/heads/") and path:
-            found[line[18:]] = path
-    return found
-
-
-def _stack_view(trunk: str, candidates: list[str], paths: dict[str, str], runner=command.run) -> tuple[dict[str, Any] | None, list[str]]:
-    """The one `gh stack view --json` of the phase stack, read from the trunk worktree or, failing that, a layer worktree.
-    Returns (view, reasons). The view is None when no worktree can produce it (gh missing, no API, not a stack); the reasons then
-    carry every attempt's verbatim error so the caller can announce the fallback to local git."""
-    reasons: list[str] = []
-    for branch in list(dict.fromkeys([trunk, *candidates]))[:5]:
-        worktree = paths.get(branch)
-        if worktree is None:
-            continue
-        result = runner(["gh", "stack", "view", "--json"], "run `gh stack view --json` in a worktree of the phase stack", cwd=worktree)
-        if isinstance(result, Err):
-            reasons.append(f"{branch} ({worktree}): {error_message(asdict(result.error))}")
-            continue
-        try:
-            view = json.loads(result.value.stdout)
-        except ValueError as error:
-            reasons.append(f"{branch} ({worktree}): `gh stack view --json` output is not JSON: {error}")
-            continue
-        if isinstance(view, dict) and view.get("trunk") == trunk and isinstance(view.get("branches"), list):
-            return view, reasons
-        got = view.get("trunk") if isinstance(view, dict) else type(view).__name__
-        reasons.append(f"{branch} ({worktree}): `gh stack view --json` is for trunk {got!r} (expected {trunk!r}) "
-                       f"or has no `branches` list")
-    if not reasons:
-        reasons.append(f"no worktree of {trunk} or its layers to run `gh stack view --json` in")
-    return None, reasons
-
-
-def _sha(value: Any) -> str:
-    return str(value)[:9] if value else "unknown"
-
-
-def _view_issues(view: dict[str, Any], trunk: str, paths: dict[str, str]) -> list[str]:
-    """Every stack fault in one view: a layer needing rebase, or an unmerged layer with no PR. Reports only; never changes the stack."""
-    issues, lower, lower_head = [], trunk, None
-    for branch in view["branches"]:
-        name = branch.get("name")
-        if name == trunk:
-            lower, lower_head = trunk, branch.get("head")
-            continue
-        if not branch.get("isMerged"):
-            where = paths.get(name) or paths.get(trunk) or "<stack worktree>"
-            pr = branch.get("pr") or {}
-            label = f"{name} (PR #{pr['number']})" if pr.get("number") else name
-            if branch.get("needsRebase"):
-                issues.append(f"{label} needs rebase: its base {_sha(branch.get('base'))} is not the head {_sha(lower_head)} of {lower}; "
-                              f"the stack writer runs `gh stack rebase` in {where}")
-            if not pr:
-                issues.append(f"{name} has no PR; the stack writer runs `gh stack submit` in {where}")
-        lower, lower_head = name, branch.get("head")
-    return issues
-
-
-def _local_issues(trunk: str, layers: list[str], paths: dict[str, str], repo_root: Path, runner=command.run) -> list[str]:
-    """Read-only fallback when gh cannot give the stack: each layer must contain the head of the layer below."""
-    issues, lower = [], trunk
-    for name in layers:
-        if name not in paths or lower not in (paths.keys() | {trunk}):
-            continue
-        fix = f"inspect `git merge-base --is-ancestor {lower} {name}`"
-        result = runner(["git", "merge-base", "--is-ancestor", lower, name], fix, cwd=repo_root, ok_codes=(0, 1))
-        if isinstance(result, Err):
-            raise QueueFailure(_command_error(result))
-        if result.value.code == 1:
-            issues.append(f"{name} does not contain the head of {lower} (`git merge-base --is-ancestor {lower} {name}` exited 1); "
-                          f"the stack writer rebases it onto {lower} in {paths[name]}")
-        lower = name
-    return issues
-
-
-def _stack_row(row_id: str, title: str, detail: str, now: datetime) -> dict[str, Any]:
-    return {"queue": "stack_incoherent", "id": row_id, "stage": "stack", "status": "open", "assignee": "-",
-            "priority": None, "since": None, "age": age(None, now), "title": title, "detail": detail}
-
-
-def stacks(trunk: str, queues: dict[str, list[dict[str, Any]]], now: datetime, repo_root: Path, runner=command.run,
-           layers: tuple[str, ...] = ()) -> str:
-    """One stack check: one `gh stack view --json`, or the local read-only fallback, producing at most one queue row."""
-    paths = _worktrees(repo_root, runner)
-    view, reasons = _stack_view(trunk, list(reversed(layers)), paths, runner)
-    if view is not None:
-        issues, source = _view_issues(view, trunk, paths), "gh stack view"
-    else:
-        issues, source = _local_issues(trunk, list(layers), paths, repo_root, runner), "local git"
-        degraded = ("gh stack view unavailable, fell back to local git, which cannot see needsRebase or missing-PR faults: "
-                    + "; ".join(reasons))
-        print(f"atm-bd queues: {degraded}", file=sys.stderr)
-        source += ": " + "; ".join(reasons)
-        queues["stack_incoherent"].append(_stack_row(f"stack:{trunk}:gh-unavailable", f"stack on {trunk} (degraded)", degraded, now))
-    if issues:
-        queues["stack_incoherent"].append(_stack_row(f"stack:{trunk}", f"stack on {trunk}", "; ".join(issues), now))
-    return f"{len(issues)} stack issue(s) on {trunk} ({source})"
+def _git_stack(trunk: str, start: str | None, repo: Path, queues: dict[str, list[dict[str, Any]]], now: datetime,
+               runner=command.run) -> str:
+    """The stack line and one stack_incoherent row per issue, from the git collector against origin/develop."""
+    result = git.collect(trunk, "origin/develop", repo, runner=runner, start=start)
+    if result.failure:
+        # #609: always an actionable result: the failure and its fix, no row, no raise.
+        return f"git read failed: {result.failure.error}; {result.failure.fix}"
+    data = result.data
+    for i, issue in enumerate(data["issues"], 1):
+        queues["stack_incoherent"].append({"queue": "stack_incoherent", "id": f"stack:{trunk}:{i}", "stage": "stack",
+                                           "status": "open", "assignee": "-", "priority": None, "since": None,
+                                           "age": age(None, now), "title": f"stack on {trunk}", "detail": issue})
+    # The git collector's summary format the owner saw in the demo; render() adds the "stack: " prefix.
+    return git.render(data).splitlines()[0].removeprefix("stack: ")
 
 
 def cron(report: dict[str, Any], state_file: Path, min_age: int, *, now: datetime | None = None) -> dict[str, Any] | None:
