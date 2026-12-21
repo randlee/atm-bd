@@ -11,15 +11,23 @@ from typing import Any
 from atm_bd_types import ErrorId, Refusal
 
 from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
-from .command import CommandRunner
-from .command import run as run_command
+from .command import MISSING_PROGRAM_CODE, CommandFailed, Ok, run_result
 
 
 def _run(args, team: str | None, phase: str, cwd: Path, *, identity=None, runner=None, timeout=None):
     env = {**os.environ, **({} if team is None else {"ATM_TEAM": team})}
     env |= {} if identity is None else {"ATM_IDENTITY": identity}
     timeout = START_STOP_COMMAND_TIMEOUT_SECONDS if timeout is None else timeout
-    return run_command(args, cwd=cwd, phase=phase, error_id=ErrorId.ATM_UNAVAILABLE, timeout=timeout, env=env, runner=runner)  # fmt: skip
+    # Owner 12-20 ("option" changes): ATM calls run on command.run_result. A failed exit stays a completed process
+    # for _command_failure; a missing program or a timeout stays an ATM_UNAVAILABLE refusal, as before.
+    done = (runner or run_result)(args, "", cwd=cwd, timeout_s=timeout, env=env)
+    if isinstance(done, Ok):
+        return subprocess.CompletedProcess(args, done.value.code, done.value.stdout, "")
+    error = done.error
+    if isinstance(error, CommandFailed) and error.code != MISSING_PROGRAM_CODE:
+        return subprocess.CompletedProcess(args, error.code, "", error.stderr)
+    reason = getattr(error, "stderr", "") or f"Command '{args}' timed out after {timeout} seconds"
+    return Refusal(ErrorId.ATM_UNAVAILABLE, phase=phase, reason=reason)
 
 
 def _command_failure(args: list[str], result: subprocess.CompletedProcess[str]) -> Refusal:
@@ -50,7 +58,7 @@ def _objects(result, args: list[str], label: str, noun: str, key: str | None = N
         return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"{label}: {error}")
 
 
-def _members(team: str | None, phase: str, cwd: Path, runner: CommandRunner | None, identity: str | None):
+def _members(team: str | None, phase: str, cwd: Path, runner, identity: str | None):
     """The team's roster rows from one bounded `atm members --json`."""
     args = ["atm", "members", *(("--team", team) if team else ()), "--json"]
     # Workaround for https://github.com/randlee/atm-core/issues/2712: team roster reads take 2.77s.
@@ -61,7 +69,7 @@ def _members(team: str | None, phase: str, cwd: Path, runner: CommandRunner | No
 
 
 def read_team_roles(
-    team: str | None, phase: str, cwd: Path, runner: CommandRunner | None = None, *, identity: str | None = None
+    team: str | None, phase: str, cwd: Path, runner=None, *, identity: str | None = None
 ) -> dict[str, str] | Refusal:
     """Read name and alias to agent-type mappings with one bounded ATM call."""
     members = _members(team, phase, cwd, runner, identity)

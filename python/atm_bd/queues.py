@@ -110,7 +110,7 @@ def _resolve(args, repo_root: Path) -> tuple[str, str | None, Path]:
         code_repo = config.code_repository(repo_root, result.value.code_checkout)
         if isinstance(code_repo, Err):
             raise QueueFailure(f"atm-bd queues --phase {args.phase}: {_say(code_repo.error)}")
-        return result.value.root_id, result.value.integration_branch, Path(code_repo.value[0])
+        return result.value.root_id, result.value.integration_branch, Path(code_repo.value)
     root = args.root
     phase = root.rsplit("-phase-", 1)[-1]
     if not phase or phase == root:

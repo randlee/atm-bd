@@ -2,7 +2,6 @@
 
 import json
 import shlex
-import subprocess
 import time
 from collections.abc import Callable
 from datetime import datetime
@@ -11,6 +10,8 @@ from typing import Any
 
 from atm_bd_types import ErrorId, Refusal, Status
 
+from . import command
+from .command import Err, Timeout
 from .cron_errors import CronFailure
 
 
@@ -31,23 +32,33 @@ class Bd:
         runner: Callable[..., Any] | None = None,
     ) -> None:
         self.cwd, self.timeout, self.deadline = cwd, timeout, deadline
-        self.runner = runner or subprocess.run
+        self.runner = runner or command.run_result
 
     def run(self, args: list[str], *, raw: bool = False) -> Any:
         cmd = ["bd", *args]
-        try:
-            timeout = self.timeout if self.deadline is None else self.deadline - time.monotonic()
-            if timeout is not None and timeout <= 0:
-                raise subprocess.TimeoutExpired(cmd, 0)
-            result = self.runner(cmd, cwd=self.cwd, capture_output=True, text=True, timeout=timeout, check=False)
-            if result.returncode:
-                raise ValueError(result.stderr.strip() or result.stdout.strip() or "command failed")
-            return result.stdout.strip() if raw else json.loads(result.stdout.strip() or "[]")
-        except (OSError, subprocess.SubprocessError, ValueError) as error:
-            line = shlex.join(cmd)
-            raise BdError(
-                f"bd command failed: {line}: {error}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
-            ) from error
+        line = shlex.join(cmd)
+        timeout = self.timeout if self.deadline is None else self.deadline - time.monotonic()
+        # Owner 12-20 ("option" changes): Bd runs on command.run_result; the error text keeps its old wording.
+        done = (
+            Err(Timeout("timeout", tuple(cmd), 0, ""))
+            if timeout is not None and timeout <= 0
+            else self.runner(cmd, "", cwd=self.cwd, timeout_s=timeout)
+        )
+        if isinstance(done, Err):
+            error = done.error
+            reason = (
+                f"Command '{cmd}' timed out after {error.seconds} seconds"
+                if isinstance(error, Timeout)
+                else getattr(error, "stderr", "") or "command failed"
+            )
+        else:
+            try:
+                return done.value.stdout.strip() if raw else json.loads(done.value.stdout.strip() or "[]")
+            except ValueError as decode:
+                reason = str(decode)
+        raise BdError(
+            f"bd command failed: {line}: {reason}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
+        )
 
     def phase(self, phase: str, *, include_closed: bool = False, include_anchors: bool = False) -> list[dict[str, Any]]:
         args = (

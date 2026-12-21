@@ -11,8 +11,9 @@ from typing import cast
 import atm_bd
 import atm_bd_lite
 import pytest
-from atm_bd import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS, atm, cli, command, phase, profile
+from atm_bd import COMMAND_TIMEOUT_SECONDS, atm, cli, phase, profile
 from atm_bd.bd import Bd
+from atm_bd.command import Err, Ok, Output, Timeout
 from atm_bd.cron_errors import CommandFailure
 from atm_bd.profile import CoreProfile
 from atm_bd_types import ErrorId, Finding, Hook, PhaseConfig, Refusal, load_phase_config
@@ -172,27 +173,6 @@ def test_stop_reports_failed_disable_when_active_rows_remain(tmp_path, monkeypat
     assert isinstance(refusal, Refusal)
     assert refusal is not None
     assert refusal.id == ErrorId.ATM_UNAVAILABLE
-
-
-def test_command_runner_uses_caller_timeout_and_error_id(tmp_path):
-    observed = {}
-
-    def runner(args, **kwargs):
-        observed.update(kwargs)
-        raise subprocess.TimeoutExpired(args, kwargs["timeout"])
-
-    refusal = command.run(
-        ["bd", "list"],
-        cwd=tmp_path,
-        phase="sample",
-        error_id=ErrorId.PHASE_BEADS_INVALID,
-        timeout=START_STOP_COMMAND_TIMEOUT_SECONDS,
-        runner=runner,
-    )
-    assert isinstance(refusal, Refusal)
-    assert cast(Refusal, refusal).id == ErrorId.PHASE_BEADS_INVALID
-    assert observed["timeout"] == START_STOP_COMMAND_TIMEOUT_SECONDS
-    assert COMMAND_TIMEOUT_SECONDS == 5.0
 
 
 def test_start_warns_about_older_skill_and_requires_override(tmp_path, monkeypatch, capsys):
@@ -703,16 +683,10 @@ def test_phase_file_template_is_accepted_by_shared_parser():
 def test_team_role_read_maps_assignee_names_to_agent_types_once_and_is_bounded(tmp_path):
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         calls.append((args, kwargs))
-        return subprocess.CompletedProcess(
-            args,
-            0,
-            json.dumps(
-                {"team": "test-team", "members": [{"name": "ab-quality", "alias": "quality", "agent_type": "qa"}]}
-            ),
-            "",
-        )
+        members = [{"name": "ab-quality", "alias": "quality", "agent_type": "qa"}]
+        return Ok(Output(0, json.dumps({"team": "test-team", "members": members})))
 
     roles = atm.read_team_roles("test-team", "sample", tmp_path, runner)
 
@@ -720,25 +694,25 @@ def test_team_role_read_maps_assignee_names_to_agent_types_once_and_is_bounded(t
     assert len(calls) == 1
     args, kwargs = calls[0]
     assert args == ["atm", "members", "--team", "test-team", "--json"]
-    assert kwargs["timeout"] == COMMAND_TIMEOUT_SECONDS
+    assert kwargs["timeout_s"] == COMMAND_TIMEOUT_SECONDS
     assert kwargs["env"]["ATM_TEAM"] == "test-team"
 
 
 def test_team_role_read_allows_roster_call_above_old_timeout(tmp_path):
     from atm_bd import COMMAND_TIMEOUT_SECONDS
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         assert args == ["atm", "members", "--team", "test-team", "--json"]
-        assert 2.77 < kwargs["timeout"] == COMMAND_TIMEOUT_SECONDS
+        assert 2.77 < kwargs["timeout_s"] == COMMAND_TIMEOUT_SECONDS
         # The injected process result represents a successful 2.77-second CLI call.
-        return subprocess.CompletedProcess(args, 0, '{"members": []}', "")
+        return Ok(Output(0, '{"members": []}'))
 
     assert atm.read_team_roles("test-team", "sample", tmp_path, runner) == {}
 
 
 def test_team_role_read_failure_is_atm_unavailable(tmp_path):
-    def runner(args, **kwargs):
-        raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+    def runner(args, *_, **kwargs):
+        return Err(Timeout("timeout", tuple(args), kwargs["timeout_s"], ""))
 
     refusal = atm.read_team_roles("test-team", "sample", tmp_path, runner)
 

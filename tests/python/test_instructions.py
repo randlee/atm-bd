@@ -261,17 +261,18 @@ def test_nonmember_of_the_phase_team_has_actionable_refusal_without_registration
 
 def test_atm_commands_receive_explicit_identity_at_subprocess_boundary(tmp_path, monkeypatch):
     import json
-    import subprocess
+
+    from atm_bd.command import Ok, Output
 
     calls = []
 
-    def run(args, **kwargs):
+    def run(args, *_, **kwargs):
         calls.append((args, kwargs["env"]["ATM_IDENTITY"]))
         data = {"members": [{"name": "alice", "agent_type": "qa"}]} if args[1] == "members" else []
-        return subprocess.CompletedProcess(args, 0, json.dumps(data), "")
+        return Ok(Output(0, json.dumps(data)))
 
     monkeypatch.setenv("ATM_IDENTITY", "outsider")
-    monkeypatch.setattr(instructions.atm, "run_command", run)
+    monkeypatch.setattr(instructions.atm, "run_result", run)
     assert instructions.atm.read_team_roles("test-team", "one", tmp_path, identity="alice") == {"alice": "qa"}
     assert instructions.atm._rows("hook", "one", "test-team", tmp_path, identity="alice") == []
     assert [identity for _, identity in calls] == ["alice", "alice"]

@@ -1,9 +1,9 @@
 import json
-import subprocess
 from types import SimpleNamespace
 
 import pytest
 from atm_bd import cli
+from atm_bd.command import Ok, Output
 
 
 def test_cancel_reads_phase_once_and_preserves_root_and_report(tmp_path, monkeypatch):
@@ -17,9 +17,9 @@ def test_cancel_reads_phase_once_and_preserves_root_and_report(tmp_path, monkeyp
     ]
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         calls.append(args)
-        return subprocess.CompletedProcess(args, 0, json.dumps(rows) if "list" in args else "[]", "")
+        return Ok(Output(0, json.dumps(rows) if "list" in args else "[]"))
 
     cli.cancel("p", "obsolete", cwd=tmp_path, runner=runner)
     assert len(calls) == 2
@@ -32,9 +32,9 @@ def test_cancel_without_report_refuses_before_closing(tmp_path, monkeypatch):
     monkeypatch.setattr(cli.phase, "_raw", lambda path: {"root": "p-root"})
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         calls.append(args)
-        return subprocess.CompletedProcess(args, 0, json.dumps([{"id": "p-work", "status": "open"}]), "")
+        return Ok(Output(0, json.dumps([{"id": "p-work", "status": "open"}])))
 
     with pytest.raises(cli.CommandFailure, match="PHASE_REPORT_MISSING"):
         cli.cancel("p", "obsolete", cwd=tmp_path, runner=runner)
