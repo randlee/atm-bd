@@ -32,24 +32,6 @@ def collect(
             continue
         devices.add(device)
         disks.append({"path": str(path), "free_bytes": usage.free, "total_bytes": usage.total})
-    data = {
-        "load": load,
-        "cores": cores,
-        "load_pct": None if load is None else round(load / cores * 100),
-        "disks": disks,
-    }
+    data = {"load": load, "cores": cores, "load_pct": None if load is None else round(load / cores * 100)}
+    data["disks"] = disks
     return Result("host", data, failures[0] if failures else None)
-
-
-def render(data: dict) -> str:
-    parts = [
-        "load n/a"
-        if data["load"] is None
-        else f"load {data['load']:.1f} on {data['cores']} cores ({data['load_pct']}%)"
-    ]
-    parts += [
-        f"disk {d['free_bytes'] / 1e9:.1f} GB free of {d['total_bytes'] / 1e9:.0f} GB "
-        f"({d['free_bytes'] / d['total_bytes']:.0%})"
-        for d in data["disks"]
-    ]
-    return "host: " + " · ".join(parts)

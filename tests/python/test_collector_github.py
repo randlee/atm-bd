@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from atm_bd import queues
 from atm_bd.collectors import github
 from atm_bd.command import MISSING_PROGRAM_CODE, CommandFailed, Err, Ok, Output
 
@@ -47,7 +48,7 @@ def test_present_missing_and_wrong_base_with_pagination():
         "b: PR #2 base is x; run gh pr edit 2 --base a",
         "c: no open PR; run gh pr create --head c --base b",
     ]
-    assert "#2 b -> x (wrong base)" in github.render(result.data)
+    assert "#2 b -> x (wrong base)" in queues._github_lines(result.data)
 
 
 def test_gh_not_installed():

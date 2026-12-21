@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from atm_bd import queues
 from atm_bd.collectors import git
 from atm_bd.command import CommandFailed, Err, Ok, Output
 
@@ -79,24 +80,23 @@ def run(refs, graph=GRAPH, tips=TIPS, worktrees=""):
     return git.collect(TRUNK, BASE, Path("/repo"), runner=runner), calls
 
 
-def test_line_of_three_with_worktree_paths():
+def test_line_of_three():
+    # Layer 9 (owner: "clean the collectors"): worktree paths and fork rows were never printed, so git no longer
+    # reads them; the stack line is formatted in queues.
     refs = heads(s__1="A", s__2="B", s__3="C") | {"refs/remotes/origin/HEAD": ("M", "", "")}
-    wt = "worktree /w/main\nbranch refs/heads/develop\n\nworktree /w/s2\nbranch refs/heads/s/2\n"
-    result, calls = run(refs, worktrees=wt)
+    result, calls = run(refs)
     assert [x["branch"] for x in result.data["layers"]] == ["s/1", "s/2", "s/3"]
-    assert [x["worktree"] for x in result.data["layers"]] == [None, "/w/s2", None]
-    assert result.data["issues"] == [] and result.data["forks"] == []
-    assert sum(c[1] == "for-each-ref" for c in calls) == 1 and sum(c[1] == "worktree" for c in calls) == 1
-    assert git.render(result.data).splitlines()[0] == f"stack: 3 layers on {TRUNK} (open, git) · 0 merged · 0 issues"
+    assert result.data["issues"] == []
+    assert sum(c[1] == "for-each-ref" for c in calls) == 1 and not any(c[1] == "worktree" for c in calls)
+    assert queues._stack_line(TRUNK, result.data) == f"3 layers on {TRUNK} (open, git) · 0 merged · 0 issues"
 
 
 def test_fork_needs_rebase():
     result, _ = run(heads(s__1="A", s__2="B", s__x="X"))
     data = result.data
     assert [x["branch"] for x in data["layers"]] == ["s/1"]
-    assert sorted(f["branch"] for f in data["forks"]) == ["s/2", "s/x"]
     assert "s/2 needs rebase onto s/1 (fork off s/1)" in data["issues"]
-    assert "  ^ s/x" in git.render(data)
+    assert "s/x needs rebase onto s/1 (fork off s/1)" in data["issues"]
 
 
 def test_remote_states():
@@ -115,17 +115,8 @@ def test_remote_states():
         "refs/remotes/origin/g": ("A", "", ""),
     }
     result, _ = run(refs)
-    rows = {x["branch"]: x["remote"] for x in result.data["layers"] + result.data["forks"]}
-    assert rows == {
-        "a": "local-only",
-        "b": "remote-only",
-        "c": "ahead 2",
-        "d": "behind 3",
-        "e": "diverged",
-        "f": "ahead",
-        "g": "pushed",
-    }
-    assert "a not pushed" in result.data["issues"]
+    # Layer 9: only "not pushed" (local-only) was ever printed; the other remote states are no longer computed.
+    assert [issue for issue in result.data["issues"] if issue.endswith("not pushed")] == ["a not pushed"]
 
 
 # Phase cut at D: trunk T1 (phase file) -> T2 (merge of the stack s/1 at A, s/2 at B); develop D -> L (merge of T2) -> N.
@@ -139,7 +130,7 @@ def test_landed_with_merged_layers():
     assert (data["state"], data["landing"]) == ("landed", "L")
     assert [x["branch"] for x in data["merged"]] == ["s/1", "s/2"]
     assert data["layers"] == [] and data["issues"] == []
-    assert git.render(data).splitlines()[0] == f"stack: 0 layers on {TRUNK} (landed at L, git) · 2 merged · 0 issues"
+    assert queues._stack_line(TRUNK, data) == f"0 layers on {TRUNK} (landed at L, git) · 2 merged · 0 issues"
 
 
 def test_landed_with_one_unlanded_branch():
@@ -150,7 +141,7 @@ def test_landed_with_one_unlanded_branch():
 
 def test_branch_cut_after_landing_is_excluded():
     result, _ = run(heads(later="Z") | {"refs/heads/wip": ("Z", "", "")}, graph=LANDED, tips=LANDED_TIPS)
-    assert result.data["layers"] == result.data["forks"] == result.data["merged"] == []
+    assert result.data["layers"] == result.data["issues"] == result.data["merged"] == []
 
 
 def test_trunk_without_own_commits_finds_sprint_not_merged_branch():

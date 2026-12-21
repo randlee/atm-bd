@@ -6,7 +6,7 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Generic, Literal, TypeAlias, TypeVar
@@ -61,37 +61,13 @@ class Timeout:
 
 
 @dataclass(frozen=True)
-class ParseFailed:
-    kind: Literal["parse_failed"]
-    source: str
-    message: str
+class Problem:
+    kind: str
+    detail: str
     fix: str
 
 
-@dataclass(frozen=True)
-class NotFound:
-    kind: Literal["not_found"]
-    what: str
-    fix: str
-
-
-@dataclass(frozen=True)
-class ConfigInvalid:
-    kind: Literal["config_invalid"]
-    key: str
-    value: str
-    fix: str
-
-
-@dataclass(frozen=True)
-class IoFailed:
-    kind: Literal["io_failed"]
-    path: str
-    message: str
-    fix: str
-
-
-Error: TypeAlias = CommandFailed | Timeout | ParseFailed | NotFound | ConfigInvalid | IoFailed
+Error: TypeAlias = CommandFailed | Timeout | Problem
 
 
 @dataclass(frozen=True)
@@ -101,11 +77,8 @@ class Err:
 
 Result: TypeAlias = Ok[T] | Err
 
-DEFAULT_TIMEOUT_S = 20
 # Exit status a shell uses for "program not found"; a missing or unexecutable program is reported with it.
 MISSING_PROGRAM_CODE = 127
-# Output that is not text has no exit status either; the decode failure is reported with this code.
-NO_EXIT_CODE = -1
 
 
 @dataclass(frozen=True)
@@ -117,69 +90,40 @@ class Output:
 def repo_env(**overrides: str) -> dict[str, str]:
     """The child environment for a read the repository decides: the caller's BEADS_DIR would point bd at
     another database, so it is removed; `overrides` (ATM_IDENTITY, ATM_TEAM) replace the caller's."""
-    env = {key: value for key, value in os.environ.items() if key != "BEADS_DIR"}
-    return env | overrides
+    return {key: value for key, value in os.environ.items() if key != "BEADS_DIR"} | overrides
 
 
 def run_result(
-    argv: Sequence[str],
-    fix: str,
-    *,
-    cwd: str | Path | None = None,
-    timeout_s: int = DEFAULT_TIMEOUT_S,
-    ok_codes: tuple[int, ...] = (0,),
-    stdin: str | None = None,
-    env: Mapping[str, str] | None = None,
+    argv: Sequence[str], fix: str, *, cwd=None, timeout_s: int = 20, ok_codes=(0,), env=None
 ) -> Result[Output]:
-    """Run `argv`; an exit code outside `ok_codes` is CommandFailed carrying stderr (stdout when stderr is empty),
-    stripped; an expired timeout is Timeout; a missing program is CommandFailed with code 127; output that does
-    not decode is CommandFailed with code -1. `stdin` is sent as text; `env` replaces the child's environment.
-    `fix` is the caller's own advice for every failure."""
+    """Run `argv`: Ok(Output), or CommandFailed (exit outside `ok_codes`, with stderr or stdout; code 127 for a
+    missing program, -1 for output that does not decode) or Timeout, each carrying the caller's `fix`."""
     command = tuple(argv)
+    # Problem: a phase-file or code-checkout error; kind is not_found, config_invalid, io_failed or parse_failed.
     try:
         # WHY (owner): "a cron or hook script must never time out"; a grandchild holding the pipe would keep the
         # call alive past its timeout, so the child leads its own process group and the whole group is killed.
         child = subprocess.Popen(
-            command,
-            cwd=cwd,
-            env=env,
-            stdin=subprocess.PIPE if stdin is not None else None,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,
-            start_new_session=True,
+            command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
         )
     except OSError as error:
         return Err(CommandFailed("command_failed", command, MISSING_PROGRAM_CODE, str(error), fix))
     try:
-        stdout, stderr = child.communicate(stdin, timeout=timeout_s)
+        stdout, stderr = child.communicate(timeout=timeout_s)
     except subprocess.TimeoutExpired:
         os.killpg(child.pid, signal.SIGKILL)
         child.wait()  # reap only: reading the pipes would block on a grandchild that still holds them
-        for pipe in (child.stdin, child.stdout, child.stderr):
-            if pipe is not None:
-                pipe.close()
+        for pipe in (child.stdout, child.stderr):
+            pipe.close()  # pyright: ignore[reportOptionalMemberAccess]
         return Err(Timeout("timeout", command, timeout_s, fix))
     except UnicodeDecodeError as error:
         child.kill()
         child.wait()
-        return Err(CommandFailed("command_failed", command, NO_EXIT_CODE, str(error), fix))
-    done = subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
-    if done.returncode < 0:
-        number = -done.returncode
-        try:
-            name = f"{signal.Signals(number).name} ({number})"
-        except ValueError:
-            name = str(number)
-        return Err(
-            CommandFailed(
-                "command_failed",
-                command,
-                done.returncode,
-                (done.stderr or done.stdout).strip(),
-                f"interrupted by signal {name}; rerun the command",
-            )
-        )
-    if done.returncode not in ok_codes:
-        return Err(CommandFailed("command_failed", command, done.returncode, (done.stderr or done.stdout).strip(), fix))
-    return Ok(Output(done.returncode, done.stdout))
+        return Err(CommandFailed("command_failed", command, -1, str(error), fix))
+    code = child.returncode
+    if code < 0:
+        name = f"{signal.Signals(-code).name} ({-code})" if -code in set(signal.Signals) else str(-code)
+        fix = f"interrupted by signal {name}; rerun the command"
+    if code < 0 or code not in ok_codes:
+        return Err(CommandFailed("command_failed", command, code, (stderr or stdout).strip(), fix))
+    return Ok(Output(code, stdout))

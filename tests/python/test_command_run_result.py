@@ -54,12 +54,12 @@ def install(monkeypatch, *, timeout: bool) -> list[tuple[int, int]]:
 def test_timeout_kills_the_process_group_reaps_and_closes_pipes(monkeypatch: pytest.MonkeyPatch) -> None:
     # Owner: "a cron or hook script must never time out"; a grandchild holding the pipe must not outlive the timeout.
     kills = install(monkeypatch, timeout=True)
-    result = command.run_result(("bd", "list"), "retry", timeout_s=3, stdin="x")
+    result = command.run_result(("bd", "list"), "retry", timeout_s=3)
     child = FakePopen.last
     assert child is not None and child.kwargs["start_new_session"] is True
     assert kills == [(4242, signal.SIGKILL)]
     assert child.waited
-    assert child.stdin is not None and child.stdin.closed and child.stdout.closed and child.stderr.closed
+    assert child.stdout.closed and child.stderr.closed
     assert result == Err(Timeout("timeout", ("bd", "list"), 3, "retry"))
 
 
