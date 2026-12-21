@@ -90,6 +90,8 @@ def fixed_runner(seen=None):
             rows = ready_rows
         elif argv[:4] == ["atm", "task", "list", "--all"]:
             rows = task_rows
+        elif argv[:3] == ["atm", "cron", "list"]:
+            rows = []  # the atm collector reads cron state; no schedules: "cron stopped"
         elif argv[:3] == ["bd", "list", "--status"]:
             rows = closed_rows
         else:
@@ -127,6 +129,8 @@ def test_build_classifies_each_queue_from_fixed_json_and_uses_four_batched_reads
         ["bd", "--readonly", "list", *scoped],
         ["bd", "ready", *scoped],
         ["atm", "task", "list", "--all", "--json", "--team", "phase-team", "--as", "phase-lead"],
+        ["atm", "cron", "list", "--phase", "bj", "--json"],
+        ["atm", "cron", "list", "--phase", "bj-queues", "--json"],
         ["bd", "list", "--status", "closed", "-n", "0", "--id", "dev-closed", "--json"],
     ]
     assert all(cwd == Path("/fixture/product") for _, cwd in calls)
@@ -169,6 +173,23 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
     assert all("BEADS_DIR" not in env for _, env in seen)
     atm_env = next(env for program, env in seen if program == "atm")
     assert (atm_env["ATM_TEAM"], atm_env["ATM_IDENTITY"]) == ("sc-compose", "comps")
+
+
+def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys):
+    # #609, owner: "the 'atm-bd queues' is required to always return an actionable result."
+    base, _ = fixed_runner()
+
+    def run(argv, fix, **kw):
+        if argv[0] == "atm":
+            return Err(CommandFailed("command_failed", tuple(argv), 1, "daemon refused", fix))
+        return base(argv, fix, **kw)
+
+    args = SimpleNamespace(phase=None, root=ROOT, stack=False, json=False, all=False, min_age=10, state_file=None)
+    assert queues.main(args, repo_root=Path("/fixture/product"), runner=run, now=NOW) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[2].startswith("atm read failed: atm task list") and "daemon refused; run atm doctor" in out[2]
+    assert all(any(line.startswith(f"  {label:42}") for line in out) for _, label, _ in queues.QUEUES)
+    assert "== Dev ready -> needs dispatch (1)" in out and "== In flight (ATM task open) (1)" not in out
 
 
 def git_runner(replies: dict[str, Output | Err]):
