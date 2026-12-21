@@ -244,6 +244,7 @@ class CoreProfile:
         location.add_argument("--root", help="the phase root bead id")
         parser.add_argument("--all", action="store_true", help="also list not-ready beads with reasons")
         parser.add_argument("--stack", action="store_true", help="also read the phase stack from GitHub")
+        parser.add_argument("--timeout", type=float, default=30, help="seconds every bd call must finish within")
         parser.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
         parser.add_argument("--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported")
         parser.add_argument("--state-file")

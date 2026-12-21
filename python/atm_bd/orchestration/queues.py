@@ -1,21 +1,29 @@
-"""Read-only phase queue report, backed by bounded bead and ATM reads."""
+"""Read-only phase queue report. The collectors (bd, atm, host, git, github) run in parallel and each fails alone;
+queues classifies their rows. Readiness is the bd collector's answer only (bd ready, or ready_ids when bd ready
+failed): queues computes none itself (phase-m requirements 1-3)."""
 from __future__ import annotations
 
 import json
 import sys
+import time
 import tomllib
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from atm_bd.collectors import Failure, Result, atm, bd, git, github, host
+
 from . import atm_bd, command, config
 from .log import error_message
-from .result import CommandFailed, Err, Timeout
+from .result import Err
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
-FAILED = 2
+# #609, Rand: "the 'atm-bd queues' is required to always return an actionable result. if bd timeout occurs, the
+# known results must be shown and a reasonable message displayed." So: 0 complete, 3 partial, 2 nothing usable.
+COMPLETE, FAILED, PARTIAL = 0, 2, 3
 QA, FINDING, PLAN_REVIEW = "stage:qa", "stage:finding", "stage:plan-review"
 QUEUES = [
     ("in_flight", "In flight (ATM task open)", "assignee"),
@@ -34,6 +42,9 @@ QUEUES = [
     ("not_ready", "Not ready (prerequisite open)", "-"),
 ]
 QUIET = {"in_flight", "not_ready"}
+# With no bead rows (bd failed, no cache file) these still count, from ATM tasks whose id starts with "<root>.".
+ATM_ONLY = {"in_flight", "task_stalled"}
+NEEDS_ATM = ATM_ONLY | {"task_bead_closed", "claimed_no_task"}
 STALL_REMINDERS = 3
 NOT_READY_KINDS = {
     "sprint": "sprint", "group": "sprint", "dev": "dev", "fix": "fix", "finding": "fix",
@@ -41,36 +52,16 @@ NOT_READY_KINDS = {
 }
 
 
+ROOT_ERRORS = {  # Rand 2026-12-20: missing and unlabeled exit 2; undetermined shows what is known and exits 3
+    "missing": "phase {phase} has no root bead {root}: pour it, or restore it if it was removed",
+    "unlabeled": "root {root} lacks label phase-{phase}: run `bd update {root} --add-label phase-{phase}`",
+    "undetermined": "root {root} state unknown (bd did not answer in time): if it was never poured, pour it; "
+    "if it lacks the label, run `bd update {root} --add-label phase-{phase}`",
+}
+
+
 class QueueFailure(Exception):
-    """A failed or malformed source read; no partial report should be shown."""
-
-
-def _command_error(result: Err) -> str:
-    error = result.error
-    if isinstance(error, CommandFailed):
-        detail = (error.stderr.splitlines()[-1] if error.stderr.splitlines() else f"exit {error.code}")
-        return f"{' '.join(error.argv)}: {detail}: {error.fix}"
-    if isinstance(error, Timeout):
-        return f"{' '.join(error.argv)}: timed out after {error.seconds}s: {error.fix}"
-    return f"{error.kind}: {error}: inspect the command output and repair the source"
-
-
-def run_json(argv: list[str], *, cwd: str | Path, runner=command.run, env: dict[str, str] | None = None) -> Any:
-    """Run one read command with a 20-second bound and decode its JSON response. The repository decides the
-    child environment (`command.repo_env`), never the caller's shell."""
-    result = runner(argv, f"repair the source and retry `{' '.join(argv)}`", cwd=cwd, env=env or command.repo_env())
-    if isinstance(result, Err):
-        raise QueueFailure(_command_error(result))
-    try:
-        return json.loads(result.value.stdout or "[]")
-    except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
-        raise QueueFailure(f"{' '.join(argv)}: invalid JSON ({error}): repair the command's JSON output") from error
-
-
-def _array(value: Any, command_name: str) -> list[dict[str, Any]]:
-    if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
-        raise QueueFailure(f"{command_name}: expected a JSON array of objects: repair its JSON output")
-    return value
+    """The phase file cannot be read; nothing else is shown."""
 
 
 def _timestamp(value: str | None) -> datetime | None:
@@ -95,8 +86,8 @@ def _stage(bead: dict[str, Any]) -> str:
     return next((label for label in bead.get("labels") or [] if isinstance(label, str) and label.startswith("stage:")), "-")
 
 
-def _meta(bead: dict[str, Any]) -> dict[str, Any]:
-    metadata = bead.get("metadata")
+def _meta(bead: dict[str, Any] | None) -> dict[str, Any]:
+    metadata = (bead or {}).get("metadata")
     return metadata if isinstance(metadata, dict) else {}
 
 
@@ -108,97 +99,60 @@ def _not_ready_kind(bead: dict[str, Any]) -> str:
     return "other"
 
 
-def _resolve(args, repo_root: Path) -> tuple[str, str | None, Path, str | None]:
+def _resolve(args, repo_root: Path) -> tuple[str, str | None, str, Path]:
+    """root, integration branch, base branch and code checkout."""
     if args.phase:
         result = atm_bd.phase_file(str(repo_root), args.phase)
         if isinstance(result, Err):
             raise QueueFailure(f"atm-bd queues --phase {args.phase}: {error_message(asdict(result.error))}")
-        code_repo = config.code_repository(repo_root, result.value.code_checkout)
-        if isinstance(code_repo, Err):
-            raise QueueFailure(f"atm-bd queues --phase {args.phase}: {error_message(asdict(code_repo.error))}")
         phase_path = repo_root / ".atm-bd" / f"phase-{args.phase}.toml"
         try:
-            integration_branch = tomllib.loads(phase_path.read_text(encoding="utf-8")).get("integration_branch")
+            raw = tomllib.loads(phase_path.read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as error:
             raise QueueFailure(f"{phase_path}: {error}: repair the phase file") from error
-        return result.value.root_id, integration_branch, Path(code_repo.value[0]), code_repo.value[1]
+        base = raw.get("base_branch") or "origin/develop"
+        # Phase-m requirement 12: queues works for repositories not hosted on GitHub, so no GitHub origin is required.
+        checkout = result.value.code_checkout
+        return result.value.root_id, raw.get("integration_branch"), base, repo_root / checkout if checkout else repo_root
     root = args.root
     phase = root.rsplit("-phase-", 1)[-1]
     if not phase or phase == root:
         raise QueueFailure(f"atm-bd queues --root {root}: root must be <prefix>-phase-<phase>: provide a phase root id")
     # The root row supplies the integration branch when --root bypasses the phase file.
-    return root, None, repo_root, None
+    return root, None, "origin/develop", repo_root
 
 
-def _valid_id(row: dict[str, Any], command_name: str) -> str:
-    value = row.get("id")
-    if not isinstance(value, str) or not value:
-        raise QueueFailure(f"{command_name}: every bead row must have a nonempty id: repair its JSON output")
-    return value
+def _start(rows: list[dict[str, Any]] | None, root: str) -> str | None:
+    """The phase's start commit (Rand): the root's metadata.base, else metadata.base_commit on a <root>.end-* row."""
+    rows = rows or []
+    base = next((_meta(row).get("base") for row in rows if row["id"] == root), None)
+    ends = (_meta(row).get("base_commit") for row in rows if row["id"].startswith(f"{root}.end-"))
+    return base or next((value for value in ends if value), None)
 
 
-def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.run) -> dict[str, Any]:
-    """Read open, ready, task and relevant closed rows once each and classify the phase."""
-    now = now or datetime.now(UTC)
-    root, integration_branch, code_root, _ = _resolve(args, repo_root)
-    phase = root.rsplit("-phase-", 1)[-1]
-    # The phase decides the ATM team and identity, as in the console; the caller's ATM_TEAM and ATM_IDENTITY never do.
-    caller = config.phase_caller(repo_root, phase)
-    if isinstance(caller, Err):
-        raise QueueFailure(f"atm-bd queues: {error_message(asdict(caller.error))}")
-    team, lead = caller.value.team, caller.value.lead
-    label = f"phase-{phase}"
-    scoped = ["-l", label, "--exclude-label", "anchor", "-n", "0", "--json"]
-    beads = _array(run_json(["bd", "--readonly", "list", *scoped], cwd=repo_root, runner=runner), "bd list")
-    by_id = {_valid_id(bead, "bd list"): bead for bead in beads}
-    if root not in by_id:
-        raise QueueFailure(f"bd list: root bead {root} is closed, missing, or lacks {label}: restore the open phase root")
+def _root_state(root: str, beads: dict[str, Any]) -> dict[str, Any]:
+    """open or closed (title, closed_at, close_reason) from the root row; else the bd collector's root check."""
+    row = next((row for row in beads["rows"] or [] if row["id"] == root), None)
+    if row is None:
+        return {"state": beads["root"]}  # present (bd show found it; rows unread), missing, unlabeled, undetermined
+    keys = ("title", "closed_at", "close_reason")
+    return {"state": "closed" if row.get("status") == "closed" else "open"} | {key: row.get(key) for key in keys}
 
-    def deps(bead: dict[str, Any], kind: str | None = None) -> list[str]:
-        return [dep["depends_on_id"] for dep in bead.get("dependencies") or []
-                if isinstance(dep, dict) and dep.get("issue_id", bead["id"]) == bead["id"]
-                and (kind is None or dep.get("type") == kind) and isinstance(dep.get("depends_on_id"), str)]
 
-    external_ids = sorted({dep for bead in beads if _stage(bead) == "stage:sprint"
-                           for dep in deps(bead, "blocks") if dep not in by_id})
-    external: dict[str, dict[str, Any]] = {}
-    if external_ids:
-        rows = _array(run_json(["bd", "list", "--status", "open,in_progress,blocked,deferred,closed", "-n", "0",
-                                "--id", ",".join(external_ids), "--json"], cwd=repo_root, runner=runner), "bd list blockers")
-        external = {_valid_id(bead, "bd list blockers"): bead for bead in rows}
-    integration_branch = integration_branch or _meta(by_id[root]).get("integration_branch")
-    ready_rows = _array(run_json(["bd", "ready", *scoped], cwd=repo_root, runner=runner), "bd ready")
-    ready = {_valid_id(bead, "bd ready") for bead in ready_rows}
-    tasks = _array(run_json(["atm", "task", "list", "--all", "--json", "--team", team, "--as", lead], cwd=repo_root,
-                            runner=runner, env=command.repo_env(ATM_IDENTITY=lead, ATM_TEAM=team)), "atm task list")
-    task_by_id = {}
-    for task in tasks:
-        task_id = task.get("task_id")
-        if not isinstance(task_id, str) or not task_id:
-            raise QueueFailure("atm task list --all --json: every task row must have task_id: repair its JSON output")
-        task_by_id[task_id] = task
-    unknown = sorted(set(task_by_id) - set(by_id))
-    closed: dict[str, dict[str, Any]] = {}
-    if unknown:
-        closed_rows = _array(run_json(["bd", "list", "--status", "closed", "-n", "0", "--id", ",".join(unknown), "--json"], cwd=repo_root, runner=runner), "bd list --status closed")
-        closed = {_valid_id(bead, "bd list --status closed"): bead for bead in closed_rows}
-
-    children: dict[str, list[dict[str, Any]]] = {}
-    sprint_findings: dict[str, list[str]] = {}
-    for bead in beads:
-        parent = bead.get("parent")
-        if isinstance(parent, str) and parent:
-            children.setdefault(parent, []).append(bead)
-        sprint = _meta(bead).get("sprint_bead")
-        if _stage(bead) == FINDING and isinstance(sprint, str) and bead.get("status") != "closed":
-            sprint_findings.setdefault(sprint, []).append(bead["id"])
+def classify(rows, ready, tasks, root: str, now: datetime) -> dict[str, list[dict[str, Any]] | None]:
+    """Each bead into its queue (REQ-ABD-0090, queues and labels unchanged); a queue its sources cannot fill is None.
+    `ready` is the bd collector's set: readiness is never computed here (phase-m requirement 3)."""
+    queues: dict[str, Any] = {key: [] for key, _, _ in QUEUES}
+    by_id = {row["id"]: row for row in rows or []}
     scope = set(by_id) - {root}
 
-    queues: dict[str, list[dict[str, Any]]] = {key: [] for key, _, _ in QUEUES}
+    def deps(bead: dict[str, Any], kind: str) -> list[str]:
+        return [dep["depends_on_id"] for dep in bead.get("dependencies") or []
+                if isinstance(dep, dict) and dep.get("issue_id", bead["id"]) == bead["id"]
+                and dep.get("type") == kind and isinstance(dep.get("depends_on_id"), str)]
 
     def add(key: str, bead: dict[str, Any], when: str | None, detail: str = "") -> None:
-        bead_id = _valid_id(bead, "queue row")
-        row = {"queue": key, "id": bead_id, "stage": _stage(bead).removeprefix("stage:"),
+        row = {"queue": key, "id": bead["id"], "stage": _stage(bead).removeprefix("stage:"),
                "status": bead.get("status", "unknown"), "assignee": bead.get("assignee") or "-",
                "priority": bead.get("priority"), "since": when, "age": age(when, now),
                "title": bead.get("title", ""), "detail": detail}
@@ -206,8 +160,12 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
             row["kind"] = _not_ready_kind(bead)
         queues[key].append(row)
 
+    task_by_id = {task["task_id"]: task for task in tasks or []}
     for task_id, task in task_by_id.items():
-        bead = by_id.get(task_id) if task_id in scope else closed.get(task_id)
+        if rows is None:  # bead rows unread: ATM tasks of this phase alone
+            bead = {"id": task_id} if task_id.startswith(f"{root}.") else None
+        else:
+            bead = by_id.get(task_id) if task_id in scope else None
         if bead is None or _stage(bead) == "stage:stack":
             continue
         key = "task_bead_closed" if bead.get("status") == "closed" else "in_flight"
@@ -216,24 +174,21 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
         when = bead.get("closed_at") if key == "task_bead_closed" else task.get("assigned_at")
         add(key, bead, when, f"task {task.get('state')}, assignee {task.get('assignee')}, {task.get('reminder_count', 0)} reminders")
 
+    children: dict[str, list[dict[str, Any]]] = {}
+    for bead in rows or []:
+        parent = bead.get("parent")
+        if isinstance(parent, str) and parent and bead.get("status") != "closed":
+            children.setdefault(parent, []).append(bead)
     for bead_id in sorted(scope):
         bead = by_id[bead_id]
         stage, metadata = _stage(bead), _meta(bead)
-        if stage == "stage:stack" or bead_id in task_by_id:
+        if stage == "stage:stack" or bead_id in task_by_id or bead.get("status") == "closed":
             continue
         open_children = children.get(bead_id, [])
         since = bead.get("updated_at") or bead.get("created_at")
-        if stage == "stage:sprint":
-            blocker_rows = {**external, **by_id}
-            blockers = sorted({ident for ident in deps(bead, "blocks") + sprint_findings.get(bead_id, [])
-                               if blocker_rows.get(ident, {}).get("status") != "closed"})
-            if blockers:
-                detail = ", ".join(f"{ident} ({blocker_rows.get(ident, {}).get('status') or 'unknown'})" for ident in blockers)
-                add("not_ready", bead, since, f"blocked by {detail}")
-                continue
-            if not open_children:
-                add("container_closable", bead, since, "no open children")
-                continue
+        if stage == "stage:sprint" and not open_children:
+            add("container_closable", bead, since, "no open children")
+            continue
         if bead.get("status") == "in_progress":
             add("claimed_no_task", bead, bead.get("started_at") or bead.get("updated_at"))
             continue
@@ -256,130 +211,72 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
             add(key, bead, since, f"{metadata.get('severity', '-')} by {metadata.get('reviewer', '-')}")
         else:
             add("ready_other", bead, since)
-
-    stack_note = "not checked (--stack reads it)"
-    if args.stack:
-        if not integration_branch:
-            stack_note = "no integration_branch: stack not checked"
+    for key in queues:
+        if (rows is None and key not in ATM_ONLY | {"stack_incoherent"}) or (tasks is None and key in NEEDS_ATM):
+            queues[key] = None  # rendered as `?`, never as an empty queue
         else:
-            metas = [_meta(bead) for bead in beads]
-            layered = sorted((meta["layer"], meta["branch"]) for meta in metas
-                             if isinstance(meta.get("layer"), int) and not isinstance(meta["layer"], bool)
-                             and isinstance(meta.get("branch"), str) and meta["branch"])
-            layers = tuple(dict.fromkeys(branch for _, branch in layered))
-            stack_note = stacks(str(integration_branch), queues, now, code_root, runner, layers)
-    for rows in queues.values():
-        rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
-    return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "root": root,
-            "integration_branch": integration_branch, "stack": stack_note, "queues": queues}
+            queues[key].sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
+    return queues
 
 
-def _worktrees(repo_root: Path, runner=command.run) -> dict[str, str]:
-    result = runner(["git", "worktree", "list", "--porcelain"], "inspect the phase code checkout", cwd=repo_root)
-    if isinstance(result, Err):
-        raise QueueFailure(_command_error(result))
-    found: dict[str, str] = {}
-    path: str | None = None
-    for line in result.value.stdout.splitlines():
-        if line.startswith("worktree "):
-            path = line[9:]
-        elif line.startswith("branch refs/heads/") and path:
-            found[line[18:]] = path
-    return found
+def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.run, clock=time.monotonic,
+          collect_host=host.collect, collect_git=git.collect, collect_github=github.collect) -> dict[str, Any]:
+    """Run the collectors in parallel. git never waits on bd: only a landed trunk's start commit comes from bd's
+    rows, resolved lazily (Rand 2026-12-20). A failed collector is listed in `unavailable`; the others still show."""
+    now = now or datetime.now(UTC)
+    deadline = clock() + args.timeout  # --timeout bounds every bd call from here (phase-m requirement 8)
+    root, integration_branch, base_branch, code_root = _resolve(args, repo_root)
+    phase = root.rsplit("-phase-", 1)[-1]
+    # The phase decides the ATM team and identity, as in the console; the caller's ATM_TEAM and ATM_IDENTITY never do.
+    caller = config.phase_caller(repo_root, phase)
+    if isinstance(caller, Err):
+        raise QueueFailure(f"atm-bd queues: {error_message(asdict(caller.error))}")
 
+    def stack(beads) -> tuple[Result, Result | None]:
+        trunk = integration_branch or _meta(next((r for r in beads.result().data["rows"] or [] if r["id"] == root),
+                                                 None)).get("integration_branch")
+        if not trunk:
+            fix = "add integration_branch to the phase file"
+            return Result("git", failure=Failure("git", "no integration_branch: stack not checked", fix)), None
+        trunk = trunk if trunk.startswith("origin/") else f"origin/{trunk}"
+        found = collect_git(trunk, base_branch, code_root, runner, start=lambda: _start(beads.result().data["rows"], root))
+        if not (args.stack and found.data):  # --stack: also read the layers' PRs from GitHub (GitHub mode only)
+            return found, None
+        return found, collect_github(trunk, [layer["branch"] for layer in found.data["layers"]], code_root, runner)
 
-def _stack_view(trunk: str, candidates: list[str], paths: dict[str, str], runner=command.run) -> tuple[dict[str, Any] | None, list[str]]:
-    """The one `gh stack view --json` of the phase stack, read from the trunk worktree or, failing that, a layer worktree.
-    Returns (view, reasons). The view is None when no worktree can produce it (gh missing, no API, not a stack); the reasons then
-    carry every attempt's verbatim error so the caller can announce the fallback to local git."""
-    reasons: list[str] = []
-    for branch in list(dict.fromkeys([trunk, *candidates]))[:5]:
-        worktree = paths.get(branch)
-        if worktree is None:
-            continue
-        result = runner(["gh", "stack", "view", "--json"], "run `gh stack view --json` in a worktree of the phase stack", cwd=worktree)
-        if isinstance(result, Err):
-            reasons.append(f"{branch} ({worktree}): {error_message(asdict(result.error))}")
-            continue
-        try:
-            view = json.loads(result.value.stdout)
-        except ValueError as error:
-            reasons.append(f"{branch} ({worktree}): `gh stack view --json` output is not JSON: {error}")
-            continue
-        if isinstance(view, dict) and view.get("trunk") == trunk and isinstance(view.get("branches"), list):
-            return view, reasons
-        got = view.get("trunk") if isinstance(view, dict) else type(view).__name__
-        reasons.append(f"{branch} ({worktree}): `gh stack view --json` is for trunk {got!r} (expected {trunk!r}) "
-                       f"or has no `branches` list")
-    if not reasons:
-        reasons.append(f"no worktree of {trunk} or its layers to run `gh stack view --json` in")
-    return None, reasons
-
-
-def _sha(value: Any) -> str:
-    return str(value)[:9] if value else "unknown"
-
-
-def _view_issues(view: dict[str, Any], trunk: str, paths: dict[str, str]) -> list[str]:
-    """Every stack fault in one view: a layer needing rebase, or an unmerged layer with no PR. Reports only; never changes the stack."""
-    issues, lower, lower_head = [], trunk, None
-    for branch in view["branches"]:
-        name = branch.get("name")
-        if name == trunk:
-            lower, lower_head = trunk, branch.get("head")
-            continue
-        if not branch.get("isMerged"):
-            where = paths.get(name) or paths.get(trunk) or "<stack worktree>"
-            pr = branch.get("pr") or {}
-            label = f"{name} (PR #{pr['number']})" if pr.get("number") else name
-            if branch.get("needsRebase"):
-                issues.append(f"{label} needs rebase: its base {_sha(branch.get('base'))} is not the head {_sha(lower_head)} of {lower}; "
-                              f"the stack writer runs `gh stack rebase` in {where}")
-            if not pr:
-                issues.append(f"{name} has no PR; the stack writer runs `gh stack submit` in {where}")
-        lower, lower_head = name, branch.get("head")
-    return issues
-
-
-def _local_issues(trunk: str, layers: list[str], paths: dict[str, str], repo_root: Path, runner=command.run) -> list[str]:
-    """Read-only fallback when gh cannot give the stack: each layer must contain the head of the layer below."""
-    issues, lower = [], trunk
-    for name in layers:
-        if name not in paths or lower not in (paths.keys() | {trunk}):
-            continue
-        fix = f"inspect `git merge-base --is-ancestor {lower} {name}`"
-        result = runner(["git", "merge-base", "--is-ancestor", lower, name], fix, cwd=repo_root, ok_codes=(0, 1))
-        if isinstance(result, Err):
-            raise QueueFailure(_command_error(result))
-        if result.value.code == 1:
-            issues.append(f"{name} does not contain the head of {lower} (`git merge-base --is-ancestor {lower} {name}` exited 1); "
-                          f"the stack writer rebases it onto {lower} in {paths[name]}")
-        lower = name
-    return issues
-
-
-def _stack_row(row_id: str, title: str, detail: str, now: datetime) -> dict[str, Any]:
-    return {"queue": "stack_incoherent", "id": row_id, "stage": "stack", "status": "open", "assignee": "-",
-            "priority": None, "since": None, "age": age(None, now), "title": title, "detail": detail}
-
-
-def stacks(trunk: str, queues: dict[str, list[dict[str, Any]]], now: datetime, repo_root: Path, runner=command.run,
-           layers: tuple[str, ...] = ()) -> str:
-    """One stack check: one `gh stack view --json`, or the local read-only fallback, producing at most one queue row."""
-    paths = _worktrees(repo_root, runner)
-    view, reasons = _stack_view(trunk, list(reversed(layers)), paths, runner)
-    if view is not None:
-        issues, source = _view_issues(view, trunk, paths), "gh stack view"
-    else:
-        issues, source = _local_issues(trunk, list(layers), paths, repo_root, runner), "local git"
-        degraded = ("gh stack view unavailable, fell back to local git, which cannot see needsRebase or missing-PR faults: "
-                    + "; ".join(reasons))
-        print(f"atm-bd queues: {degraded}", file=sys.stderr)
-        source += ": " + "; ".join(reasons)
-        queues["stack_incoherent"].append(_stack_row(f"stack:{trunk}:gh-unavailable", f"stack on {trunk} (degraded)", degraded, now))
+    with ThreadPoolExecutor(4) as pool:
+        beads = pool.submit(bd.collect, phase, root, repo_root, args.timeout, runner, now, deadline, clock)
+        tasks = pool.submit(atm.collect, phase, caller.value.team, caller.value.lead, repo_root, runner)
+        hosted = pool.submit(collect_host, list(dict.fromkeys([repo_root, code_root])))
+        stacked = pool.submit(stack, beads)
+    beads, tasks, hosted, (stacked, hub) = beads.result(), tasks.result(), hosted.result(), stacked.result()
+    failures = beads.data["failures"] + [r.failure for r in (tasks, hosted, stacked, hub) if r and r.failure]
+    rows = beads.data["rows"]
+    queues = classify(rows, beads.data["ready"] or set(), tasks.data["tasks"] if tasks.data else None, root, now)
+    hub_data = hub.data if hub and hub.data and hub.data["mode"] == "github" else None
+    issues = (stacked.data or {}).get("issues", []) + (hub_data or {}).get("issues", [])
     if issues:
-        queues["stack_incoherent"].append(_stack_row(f"stack:{trunk}", f"stack on {trunk}", "; ".join(issues), now))
-    return f"{len(issues)} stack issue(s) on {trunk} ({source})"
+        trunk = stacked.data["trunk"] if stacked.data else ""
+        queues["stack_incoherent"] = [{"queue": "stack_incoherent", "id": f"stack:{trunk}", "stage": "stack",
+                                       "status": "open", "assignee": "-", "priority": None, "since": None, "age": "-",
+                                       "title": f"stack on {trunk}", "detail": "; ".join(issues)}]
+    state = _root_state(root, beads.data)
+    if state["state"] in ROOT_ERRORS:
+        fix = ROOT_ERRORS[state["state"]].format(phase=phase, root=root)
+        failures.append(Failure("bd", f"root {root}: {state['state']}", fix.split(": ", 1)[1]))
+    return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "phase": phase, "root": root,
+            "root_state": state, "integration_branch": integration_branch, "read_at": beads.data["read_at"],
+            "stale": beads.data["stale"], "ready_source": beads.data["ready_source"] if rows is not None else None,
+            "host": hosted.data, "stack": stacked.data, "github": hub_data, "queues": queues,
+            "unavailable": [asdict(failure) for failure in failures]}
+
+
+def exit_code(report: dict[str, Any]) -> int:
+    if report["root_state"]["state"] in ("missing", "unlabeled"):
+        return FAILED
+    if report["queues"]["needs_dev"] is None and report["queues"]["in_flight"] is None:
+        return FAILED  # neither bead rows nor ATM tasks: nothing usable
+    return PARTIAL if report["unavailable"] else COMPLETE
 
 
 def cron(report: dict[str, Any], state_file: Path, min_age: int, *, now: datetime | None = None) -> dict[str, Any] | None:
@@ -394,6 +291,9 @@ def cron(report: dict[str, Any], state_file: Path, min_age: int, *, now: datetim
     for key, rows in report["queues"].items():
         if key in QUIET:
             continue
+        if rows is None:  # unread this run: keep what was reported, so it neither re-fires nor reads as "no rows"
+            present |= {identity for identity in seen if identity.startswith(f"{key}:")}
+            continue
         for row in rows:
             identity = f"{key}:{row['id']}"
             entered = _timestamp(row["since"])
@@ -406,12 +306,13 @@ def cron(report: dict[str, Any], state_file: Path, min_age: int, *, now: datetim
     if state_file.parent.name == "bead-queues" and not (state_file.parent / ".gitignore").exists():
         (state_file.parent / ".gitignore").write_text("*\n", encoding="utf-8")
     state_file.write_text(json.dumps({"schema": SCHEMA, "reported": sorted(present)}, indent=1) + "\n", encoding="utf-8")
-    if not new_rows:
+    if not new_rows and not report["unavailable"]:
         return None
     labels = {key: (label, actor) for key, label, actor in QUEUES}
     for row in new_rows:
         row["label"], row["next_actor"] = labels[row["queue"]]
-    return {key: report[key] for key in ("schema", "generated_at", "root", "integration_branch", "stack")} | {"rows": new_rows}
+    keys = ("schema", "generated_at", "root", "integration_branch", "unavailable")
+    return {key: report[key] for key in keys} | {"rows": new_rows}
 
 
 def _short(text: str, size: int) -> str:
@@ -419,11 +320,30 @@ def _short(text: str, size: int) -> str:
 
 
 def render(report: dict[str, Any], show_all: bool) -> str:
-    queues = report["queues"]
-    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", f"stack: {report['stack']}", "",
-             f"  {'queue':42} {'count':>5}  next actor"]
+    queues, phase, root, state = report["queues"], report["phase"], report["root"], report["root_state"]
+    lines = [f"Bead queues · descendants of {root} · {report['generated_at']}"]
+    alerts = [f"  ! {f['source']}: {f['error']}: {f['fix']}" for f in report["unavailable"]
+              if not f["error"].startswith(f"root {root}: ")]
+    why = ROOT_ERRORS.get(state["state"], "").format(phase=phase, root=root)
+    if state["state"] in ("missing", "unlabeled"):
+        return "\n".join([*lines, why, host.render(report["host"]), *alerts])
+    if report["stale"]:
+        lines.append(f"STALE: rows as of {report['read_at']}")
+    if report["ready_source"] == "computed":
+        lines.append("ready: computed (bd ready timed out)")
+    if state["state"] == "closed":  # Rand: a closed phase shows the same table, to check it did not close early
+        lines += [f"phase {phase} is closed (closed {state['closed_at']})", f"title: {state['title']}",
+                  f"close reason: {state['close_reason']}"]
+    if why:
+        lines.append(why)
+    # bd timeouts in practice come from host CPU load, so every alert prints directly under the host line (Rand).
+    lines += [host.render(report["host"]), *alerts]
+    lines.append(git.render(report["stack"]) if report["stack"] else "stack: ? (git unavailable)")
+    if report["github"]:
+        lines.append(github.render(report["github"]))
+    lines += ["", f"  {'queue':42} {'count':>5}  next actor"]
     for key, label, actor in QUEUES:
-        lines.append(f"  {label:42} {len(queues[key]):>5}  {actor}")
+        lines.append(f"  {label:42} {'?' if queues[key] is None else len(queues[key]):>5}  {actor}")
     for key, label, _ in QUEUES:
         if not queues[key] or (key == "not_ready" and not show_all):
             continue
@@ -437,17 +357,18 @@ def render(report: dict[str, Any], show_all: bool) -> str:
     return "\n".join(lines)
 
 
-def main(args, *, repo_root: Path, runner=command.run, now: datetime | None = None) -> int:
+def main(args, *, repo_root: Path, now: datetime | None = None, **inject) -> int:
+    """`inject` (runner, clock, collect_host, collect_git, collect_github) replaces the real sources in tests."""
     try:
-        report = build(args, repo_root, now=now, runner=runner)
+        report = build(args, repo_root, now=now, **inject)
         if not args.json:
             print(render(report, args.all))
-            return 0
+            return exit_code(report)
         state_file = Path(args.state_file) if args.state_file else repo_root / ".atm-bd" / "bead-queues" / f"{report['root']}.json"
         result = cron(report, state_file, args.min_age, now=now)
         if result:
             print(json.dumps(result, indent=1))
-        return 0
+        return exit_code(report)
     except (QueueFailure, OSError, RuntimeError) as error:
         print(f"atm-bd queues: {error}", file=sys.stderr)
         return FAILED

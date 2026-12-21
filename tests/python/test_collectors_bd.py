@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from atm_bd.collectors import bd
 from atm_bd.orchestration.command import Output
-from atm_bd.orchestration.result import Err, Ok, Timeout
+from atm_bd.orchestration.result import CommandFailed, Err, Ok, Timeout
 
 NOW = datetime(2026, 12, 20, 18, 0, tzinfo=UTC)
 ROWS = [
@@ -81,3 +81,79 @@ def test_success_replaces_whole_file(tmp_path):
 def test_rows_without_ids_are_a_failure(tmp_path):
     result = collect(tmp_path, [{"status": "open"}], [])
     assert result.failure and "ids" in result.failure.error and not cache(tmp_path).exists()
+
+
+# Root check and deadline (Rand 2026-12-20, bd.py docstring): show runs in parallel only without a cache file, and
+# every call gets the time left before the deadline; none starts past it.
+ROOT = "abd-phase-x"
+
+
+def recording(listed, ready, show, seen):
+    def run(argv, fix, timeout_s=None, **_):
+        seen.append((argv[2], timeout_s))
+        value = {"list": listed, "ready": ready, "show": show}[argv[2]]
+        if isinstance(value, Err):
+            return value
+        if value is None:
+            return Err(Timeout("timeout", tuple(argv), 30, fix))
+        return Ok(Output(0, json.dumps(value)))
+
+    return run
+
+
+def root_state(tmp_path, listed, show, seen=None):
+    seen = [] if seen is None else seen
+    run = recording(listed, [], show, seen)
+    return bd.collect("x", ROOT, tmp_path, runner=run, now=NOW, deadline=100.0, clock=lambda: 90.0).data["root"]
+
+
+def failed(stderr):
+    return Err(CommandFailed("command_failed", ("bd",), 1, stderr, "fix"))
+
+
+def test_no_cache_show_runs_in_parallel_and_names_a_missing_root(tmp_path):
+    seen = []
+    ambiguous = failed('Error fetching abd-phase-x: ambiguous issue ID: "abd-phase-x" matches 4 issues')
+    assert root_state(tmp_path, None, ambiguous, seen) == "missing"
+    assert sorted(seen) == [("list", 10.0), ("ready", 10.0), ("show", 10.0)]
+
+
+def test_show_reply_with_another_id_is_missing(tmp_path):
+    assert root_state(tmp_path, ROWS, [{"id": "abd-phase-x.1", "labels": ["phase-x"]}]) == "missing"
+
+
+def test_show_unlabeled_root(tmp_path):
+    assert root_state(tmp_path, ROWS, [{"id": ROOT, "labels": []}]) == "unlabeled"
+
+
+def test_show_timeout_is_undetermined(tmp_path):
+    assert root_state(tmp_path, ROWS, None) == "undetermined"
+
+
+def test_cache_and_root_in_rows_makes_no_show_call(tmp_path):
+    seed(tmp_path, ROWS)
+    seen = []
+    assert root_state(tmp_path, [{"id": ROOT, "status": "open"}], None, seen) == "present"
+    assert [name for name, _ in seen if name == "show"] == []
+
+
+def test_cache_and_list_without_root_shows_within_time_left(tmp_path):
+    seed(tmp_path, ROWS)
+    seen = []
+    assert root_state(tmp_path, ROWS, [{"id": ROOT, "labels": ["phase-x"]}], seen) == "present"
+    assert ("show", 10.0) in seen
+
+
+def test_cache_and_failed_list_makes_no_show_call(tmp_path):
+    seed(tmp_path, ROWS)
+    seen = []
+    assert root_state(tmp_path, None, None, seen) == "undetermined"
+    assert [name for name, _ in seen if name == "show"] == []
+
+
+def test_no_call_starts_past_the_deadline(tmp_path):
+    seen = []
+    run = recording(ROWS, [], None, seen)
+    data = bd.collect("x", ROOT, tmp_path, runner=run, now=NOW, deadline=100.0, clock=lambda: 100.0).data
+    assert seen == [] and data["root"] == "undetermined"
+    assert all("not started" in failure.error for failure in data["failures"])

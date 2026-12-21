@@ -70,7 +70,8 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
             row = by_id[bead_id]
             parent = _parent(row)
             darkened[bead_id] = row.get("status") not in CLEARED and (
-                any(not inside(t, bead_id) for t in reasons(row)) or (parent in by_id and darkens(parent))
+                any(not inside(t, bead_id) for t in reasons(row))
+                or (parent is not None and parent in by_id and darkens(parent))
             )
         return darkened[bead_id]
 
@@ -82,7 +83,9 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     ready = set()
     for row in rows:
         parent = _parent(row)
-        if parent in by_id and (darkens(parent) or deferred(by_id[parent])):  # (1) ancestors first
+        if (
+            parent is not None and parent in by_id and (darkens(parent) or deferred(by_id[parent]))
+        ):  # (1) ancestors first
             continue
         if reasons(row):  # (2) own blocking edges
             continue

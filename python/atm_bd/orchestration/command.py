@@ -39,14 +39,28 @@ def run(argv: Sequence[str], fix: str, *, cwd: str | Path | None = None, timeout
     `fix` is the caller's own advice for every failure."""
     command = tuple(argv)
     try:
-        done = subprocess.run(command, cwd=cwd, input=stdin, env=env, capture_output=True, text=True, check=False,
-                              timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        return Err(Timeout("timeout", command, timeout_s, fix))
+        # Own session, so a timeout kills bd's whole process group (dolt helpers too), not only bd (#609).
+        child = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.PIPE if stdin is not None else None,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     except OSError as error:
         return Err(CommandFailed("command_failed", command, MISSING_PROGRAM_CODE, str(error), fix))
+    try:
+        out, err = child.communicate(input=stdin, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(child.pid, signal.SIGKILL)
+        except OSError:  # the group already exited
+            pass
+        child.wait()  # reap; never reads the pipes, which a killed grandchild could have held open
+        for stream in (child.stdin, child.stdout, child.stderr):
+            if stream:
+                stream.close()
+        return Err(Timeout("timeout", command, timeout_s, fix))
     except UnicodeDecodeError as error:
+        child.kill()
+        child.wait()
         return Err(CommandFailed("command_failed", command, NO_EXIT_CODE, str(error), fix))
+    done = subprocess.CompletedProcess(command, child.returncode, out, err)
     if done.returncode < 0:
         number = -done.returncode
         try:
