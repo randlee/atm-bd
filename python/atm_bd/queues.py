@@ -190,15 +190,17 @@ def build(
     timeout = args.timeout
     # Owner: a hook has 2.5 s and a cron 30 s, so the caller sets the deadline from its own context.
     deadline = clock() + timeout
-    # #609, owner: collectors in parallel so one slow source never hides the others. git needs bd's start commit,
-    # so the stack task waits for bd alone; host and atm never wait.
+    # #609, owner: collectors in parallel so one slow source never hides the others. git needs the start commit;
+    # owner 12-20: "Isn't this in cache after first run": the start never changes once a phase starts, so with a
+    # cache file git reads it there and runs beside bd; only with no cache file does the stack task wait for bd.
+    cache = bd._cached(repo_root / ".atm-bd" / "bead-queues" / f"{root}.beads.json")
     pool = ThreadPoolExecutor(4)
     bd_future = pool.submit(
         bd.collect, phase, root, repo_root, timeout_s=timeout, runner=runner, now=now, deadline=deadline
     )
     atm_future = pool.submit(atm.collect, phase, team, lead, repo_root, runner=runner)
     host_future = pool.submit(host.collect, list(dict.fromkeys([repo_root, code_root])))
-    stack_future = pool.submit(_stack, bd_future, root, integration_branch, code_root, args.stack, runner)
+    stack_future = pool.submit(_stack, cache or bd_future, root, integration_branch, code_root, args.stack, runner)
     pool.shutdown(wait=True)
     beads = bd_future.result()
     data = beads.data
@@ -379,9 +381,12 @@ def build(
     }
 
 
-def _stack(bd_future, root: str, integration_branch: str | None, repo: Path, with_github: bool, runner):
-    """(trunk, git result, github line or None) for the phase's integration branch; None without one."""
-    data = bd_future.result().data
+def _stack(source, root: str, integration_branch: str | None, repo: Path, with_github: bool, runner):
+    """(trunk, git result, github line or None) for the phase's integration branch; None without one.
+
+    source is the cache file's {rows} (no wait) or bd's future (waits for bd's rows)."""
+    data = source if isinstance(source, dict) else source.result().data
+    data = {"root_row": None, **data}
     by_id = {bead["id"]: bead for bead in data["rows"] or []}
     root_row = by_id.get(root) or data["root_row"] or {}
     trunk = integration_branch or _meta(root_row).get("integration_branch")
