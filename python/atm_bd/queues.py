@@ -1,26 +1,27 @@
 """Read-only phase queue report, backed by bounded bead and ATM reads."""
+
 from __future__ import annotations
 
 import json
 import sys
+import time
 import tomllib
 from collections import Counter
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import time
-from concurrent.futures import ThreadPoolExecutor
-
-from ..collectors import atm, bd, git, github, host
-from .. import command
-from . import atm_bd, config
-from .log import error_message
-from ..command import Err
+from . import command
+from . import phase as config
+from .collectors import atm, bd, git, github, host
+from .command import Err
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
-FAILED = 2
+# Owner, phase m: 0 complete, 3 partial, 2 nothing usable (no bead rows and atm failed).
+COMPLETE, PARTIAL, FAILED = 0, 3, 2
 QA, FINDING, PLAN_REVIEW = "stage:qa", "stage:finding", "stage:plan-review"
 QUEUES = [
     ("in_flight", "In flight (ATM task open)", "assignee"),
@@ -43,9 +44,54 @@ QUIET = {"in_flight", "not_ready"}
 ROWLESS = {"in_flight", "task_stalled", "stack_incoherent"}
 STALL_REMINDERS = 3
 NOT_READY_KINDS = {
-    "sprint": "sprint", "group": "sprint", "dev": "dev", "fix": "fix", "finding": "fix",
-    "qa": "qa", "plan-review": "review", "review": "review",
+    "sprint": "sprint",
+    "group": "sprint",
+    "dev": "dev",
+    "fix": "fix",
+    "finding": "fix",
+    "qa": "qa",
+    "plan-review": "review",
+    "review": "review",
 }
+
+
+# Phase m: error_message and _command_words moved here from orchestration/log.py (queues is the only caller).
+def error_message(error: Mapping[str, object]) -> str:
+    """Compose one useful, single-line message from a structured boundary error."""
+    kind = str(error.get("kind", "error"))
+    fix = " ".join(str(error.get("fix", "")).split())
+    prefix = f"`{fix}` " if fix else ""
+    argv_value = error.get("argv", ())
+    argv = tuple(str(part) for part in argv_value) if isinstance(argv_value, (list, tuple)) else ()
+    if kind == "command_failed":
+        command = _command_words(argv)
+        stderr_lines = str(error.get("stderr", "")).splitlines()
+        detail = next((" ".join(line.split()) for line in stderr_lines if line.strip()), "no stderr")
+        command_detail = f"{command} " if command else ""
+        return f"{prefix}{command_detail}[{error.get('code', '?')}] {detail}"
+    if kind == "timeout":
+        command = " ".join(" ".join(part.split()) for part in argv)
+        command_detail = f"{command} " if command else ""
+        return f"{prefix}{command_detail}timeout after {error.get('seconds', '?')}s"
+    if kind == "parse_failed":
+        source = " ".join(str(error.get("source", "")).split())
+        message = " ".join(str(error.get("message", "")).split())
+        detail = f"{source}: {message}" if source and message else source or message
+        return f"{prefix}{kind}" + (f" {detail}" if detail else "")
+    detail_value = next((error[key] for key in ("message", "what", "path", "key", "source") if error.get(key)), None)
+    detail = " ".join(str(detail_value).split()) if detail_value is not None else None
+    if kind == "rejected" and error.get("status") is not None:
+        detail = f"HTTP {error['status']}" + (f": {detail}" if detail else "")
+    return f"{prefix}{kind}" + (f" {detail}" if detail else "")
+
+
+def _command_words(argv: tuple[str, ...]) -> str:
+    words = []
+    for part in argv:
+        if part.startswith("-"):
+            break
+        words.append(part)
+    return " ".join(" ".join(word.split()) for word in words)
 
 
 class QueueFailure(Exception):
@@ -67,11 +113,19 @@ def age(value: str | None, now: datetime) -> str:
     if stamp is None:
         return "-"
     minutes = int((now - stamp).total_seconds() // 60)
-    return f"{minutes}m" if minutes < 60 else f"{minutes // 60}h{minutes % 60:02d}" if minutes < 2880 else f"{minutes // 1440}d"
+    return (
+        f"{minutes}m"
+        if minutes < 60
+        else f"{minutes // 60}h{minutes % 60:02d}"
+        if minutes < 2880
+        else f"{minutes // 1440}d"
+    )
 
 
 def _stage(bead: dict[str, Any]) -> str:
-    return next((label for label in bead.get("labels") or [] if isinstance(label, str) and label.startswith("stage:")), "-")
+    return next(
+        (label for label in bead.get("labels") or [] if isinstance(label, str) and label.startswith("stage:")), "-"
+    )
 
 
 def _meta(bead: dict[str, Any]) -> dict[str, Any]:
@@ -81,7 +135,12 @@ def _meta(bead: dict[str, Any]) -> dict[str, Any]:
 
 def _not_ready_kind(bead: dict[str, Any]) -> str:
     metadata = _meta(bead)
-    for value in (_stage(bead).removeprefix("stage:"), metadata.get("template_kind"), metadata.get("kind"), metadata.get("role")):
+    for value in (
+        _stage(bead).removeprefix("stage:"),
+        metadata.get("template_kind"),
+        metadata.get("kind"),
+        metadata.get("role"),
+    ):
         if isinstance(value, str) and value in NOT_READY_KINDS:
             return NOT_READY_KINDS[value]
     return "other"
@@ -89,7 +148,7 @@ def _not_ready_kind(bead: dict[str, Any]) -> str:
 
 def _resolve(args, repo_root: Path) -> tuple[str, str | None, Path, str | None]:
     if args.phase:
-        result = atm_bd.phase_file(str(repo_root), args.phase)
+        result = config.phase_file(str(repo_root), args.phase)
         if isinstance(result, Err):
             raise QueueFailure(f"atm-bd queues --phase {args.phase}: {error_message(asdict(result.error))}")
         code_repo = config.code_repository(repo_root, result.value.code_checkout)
@@ -157,8 +216,11 @@ def build(
     header = [alerts[data["root"]]] if data["root"] in alerts else []
     if root_row.get("status") == "closed":
         # Owner, rule 13: closed phases show the same information, e.g. to check one was not closed prematurely.
-        header += [f"phase {phase} is closed (closed {root_row.get('closed_at')})", f"title: {root_row.get('title')}",
-                   f"close reason: {root_row.get('close_reason')}"]
+        header += [
+            f"phase {phase} is closed (closed {root_row.get('closed_at')})",
+            f"title: {root_row.get('title')}",
+            f"close reason: {root_row.get('close_reason')}",
+        ]
     notes = [f"STALE: bead rows as of {data['read_at']} (bd list failed)"] if data["stale"] else []
     if data["ready_source"] == "computed" and data["ready"] is not None:
         notes.append("ready: computed (bd ready timed out or failed)")
@@ -174,9 +236,14 @@ def build(
         atm_note = f"atm: {len(task_by_id)} tasks · cron {tasks.data['cron']}"
 
     def deps(bead: dict[str, Any], kind: str | None = None) -> list[str]:
-        return [dep["depends_on_id"] for dep in bead.get("dependencies") or []
-                if isinstance(dep, dict) and dep.get("issue_id", bead["id"]) == bead["id"]
-                and (kind is None or dep.get("type") == kind) and isinstance(dep.get("depends_on_id"), str)]
+        return [
+            dep["depends_on_id"]
+            for dep in bead.get("dependencies") or []
+            if isinstance(dep, dict)
+            and dep.get("issue_id", bead["id"]) == bead["id"]
+            and (kind is None or dep.get("type") == kind)
+            and isinstance(dep.get("depends_on_id"), str)
+        ]
 
     children: dict[str, list[dict[str, Any]]] = {}
     for bead in by_id.values():
@@ -189,10 +256,18 @@ def build(
 
     def add(key: str, bead: dict[str, Any], when: str | None, detail: str = "") -> None:
         bead_id = _valid_id(bead, "queue row")
-        row = {"queue": key, "id": bead_id, "stage": _stage(bead).removeprefix("stage:"),
-               "status": bead.get("status", "unknown"), "assignee": bead.get("assignee") or "-",
-               "priority": bead.get("priority"), "since": when, "age": age(when, now),
-               "title": bead.get("title", ""), "detail": detail}
+        row = {
+            "queue": key,
+            "id": bead_id,
+            "stage": _stage(bead).removeprefix("stage:"),
+            "status": bead.get("status", "unknown"),
+            "assignee": bead.get("assignee") or "-",
+            "priority": bead.get("priority"),
+            "since": when,
+            "age": age(when, now),
+            "title": bead.get("title", ""),
+            "detail": detail,
+        }
         if key == "not_ready":
             row["kind"] = _not_ready_kind(bead)
         queues[key].append(row)
@@ -205,10 +280,19 @@ def build(
         if bead is None or _stage(bead) == "stage:stack":
             continue
         key = "task_bead_closed" if bead.get("status") == "closed" else "in_flight"
-        if key == "in_flight" and task.get("state") == "active" and (task.get("reminder_count") or 0) >= STALL_REMINDERS:
+        if (
+            key == "in_flight"
+            and task.get("state") == "active"
+            and (task.get("reminder_count") or 0) >= STALL_REMINDERS
+        ):
             key = "task_stalled"
         when = bead.get("closed_at") if key == "task_bead_closed" else task.get("assigned_at")
-        add(key, bead, when, f"task {task.get('state')}, assignee {task.get('assignee')}, {task.get('reminder_count', 0)} reminders")
+        add(
+            key,
+            bead,
+            when,
+            f"task {task.get('state')}, assignee {task.get('assignee')}, {task.get('reminder_count', 0)} reminders",
+        )
 
     for bead_id in sorted(scope):
         bead = by_id[bead_id]
@@ -226,7 +310,12 @@ def build(
             continue
         if bead.get("status") != "open" or bead_id not in ready:
             blockers = [dep for dep in deps(bead, "blocks") if by_id.get(dep, {}).get("status") not in (None, "closed")]
-            add("not_ready", bead, since, "blocked by " + ",".join(blockers) if blockers else f"status {bead.get('status')}")
+            add(
+                "not_ready",
+                bead,
+                since,
+                "blocked by " + ",".join(blockers) if blockers else f"status {bead.get('status')}",
+            )
             continue
         if open_children:
             add("not_ready", bead, since, "open children " + ",".join(child["id"] for child in open_children[:3]))
@@ -235,7 +324,12 @@ def build(
         elif stage == "stage:dev":
             add("needs_dev", bead, since, f"difficulty {metadata.get('difficulty', '-')}")
         elif stage == "stage:fix":
-            add("needs_fix", bead, since, f"{metadata.get('finding_ref', '-')} round {metadata.get('round', '-')} filed by {metadata.get('filed_by', '-')}")
+            add(
+                "needs_fix",
+                bead,
+                since,
+                f"{metadata.get('finding_ref', '-')} round {metadata.get('round', '-')} filed by {metadata.get('filed_by', '-')}",
+            )
         elif stage == QA:
             add("needs_qa", bead, since)
         elif stage == FINDING:
@@ -245,20 +339,44 @@ def build(
             add("ready_other", bead, since)
 
     stack_note, hub = "no integration_branch: stack not checked", stack_future.result()
+    stack_failed = False
     if hub is not None:
         stack_note = _git_stack(hub[0], hub[1], queues, now)
+        stack_failed = bool(hub[1].failure) or bool(hub[2] and hub[2].startswith("github read failed"))
         hub = hub[2]
     # Owner: a host line on every run, each alert under it.
     hosted = host_future.result()
     host_lines = [host.render(hosted.data)]
     if hosted.failure:
         host_lines.append(f"host read failed: {hosted.failure.error}; {hosted.failure.fix}")
+    # Owner, phase m: partial on any collector failure, STALE rows, computed readiness, or a root that is not ok.
+    partial = (
+        bool(data["failures"])
+        or data["stale"]
+        or data["ready_source"] == "computed"
+        or data["root"] != "ok"
+        or bool(tasks.failure)
+        or bool(hosted.failure)
+        or stack_failed
+    )
+    status = FAILED if rows is None and tasks.failure else PARTIAL if partial else COMPLETE
     for queue_rows in queues.values():
         queue_rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
-    return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "root": root,
-            "integration_branch": integration_branch, "stack": stack_note, "atm": atm_note, "host": host_lines,
-            "github": hub, "queues": queues,
-            "header": header, "notes": notes, "rows_unknown": rows is None}
+    return {
+        "schema": SCHEMA,
+        "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "root": root,
+        "integration_branch": integration_branch,
+        "stack": stack_note,
+        "atm": atm_note,
+        "host": host_lines,
+        "github": hub,
+        "queues": queues,
+        "header": header,
+        "notes": notes,
+        "rows_unknown": rows is None,
+        "exit": status,
+    }
 
 
 def _stack(bd_future, root: str, integration_branch: str | None, repo: Path, with_github: bool, runner):
@@ -272,7 +390,8 @@ def _stack(bd_future, root: str, integration_branch: str | None, repo: Path, wit
     # The owner: "start w/ git query of branches 'based' on specified integration branch": git runs on every queues run.
     end_rows = (bead for bid, bead in by_id.items() if bid.startswith(f"{root}.end-"))
     start = _meta(root_row).get("base") or next(
-        (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None)
+        (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None
+    )
     found = git.collect(str(trunk), "origin/develop", repo, runner=runner, start=start)
     # Owner: --stack stays; it selects the github collector (the PRs of the layers git found).
     if not with_github or found.failure:
@@ -290,14 +409,27 @@ def _git_stack(trunk: str, result, queues: dict[str, list[dict[str, Any]]], now:
         return f"git read failed: {result.failure.error}; {result.failure.fix}"
     data = result.data
     for i, issue in enumerate(data["issues"], 1):
-        queues["stack_incoherent"].append({"queue": "stack_incoherent", "id": f"stack:{trunk}:{i}", "stage": "stack",
-                                           "status": "open", "assignee": "-", "priority": None, "since": None,
-                                           "age": age(None, now), "title": f"stack on {trunk}", "detail": issue})
+        queues["stack_incoherent"].append(
+            {
+                "queue": "stack_incoherent",
+                "id": f"stack:{trunk}:{i}",
+                "stage": "stack",
+                "status": "open",
+                "assignee": "-",
+                "priority": None,
+                "since": None,
+                "age": age(None, now),
+                "title": f"stack on {trunk}",
+                "detail": issue,
+            }
+        )
     # The git collector's summary format the owner saw in the demo; render() adds the "stack: " prefix.
     return git.render(data).splitlines()[0].removeprefix("stack: ")
 
 
-def cron(report: dict[str, Any], state_file: Path, min_age: int, *, now: datetime | None = None) -> dict[str, Any] | None:
+def cron(
+    report: dict[str, Any], state_file: Path, min_age: int, *, now: datetime | None = None
+) -> dict[str, Any] | None:
     try:
         seen = set(json.loads(state_file.read_text(encoding="utf-8")).get("reported", []))
     except FileNotFoundError:
@@ -320,25 +452,36 @@ def cron(report: dict[str, Any], state_file: Path, min_age: int, *, now: datetim
     state_file.parent.mkdir(parents=True, exist_ok=True)
     if state_file.parent.name == "bead-queues" and not (state_file.parent / ".gitignore").exists():
         (state_file.parent / ".gitignore").write_text("*\n", encoding="utf-8")
-    state_file.write_text(json.dumps({"schema": SCHEMA, "reported": sorted(present)}, indent=1) + "\n", encoding="utf-8")
+    state_file.write_text(
+        json.dumps({"schema": SCHEMA, "reported": sorted(present)}, indent=1) + "\n", encoding="utf-8"
+    )
     if not new_rows:
         return None
     labels = {key: (label, actor) for key, label, actor in QUEUES}
     for row in new_rows:
         row["label"], row["next_actor"] = labels[row["queue"]]
-    return {key: report[key] for key in ("schema", "generated_at", "root", "integration_branch", "stack")} | {"rows": new_rows}
+    return {key: report[key] for key in ("schema", "generated_at", "root", "integration_branch", "stack")} | {
+        "rows": new_rows
+    }
 
 
 def _short(text: str, size: int) -> str:
-    return text if len(text) <= size else text[:size - 1] + "…"
+    return text if len(text) <= size else text[: size - 1] + "…"
 
 
 def render(report: dict[str, Any], show_all: bool) -> str:
     queues = report["queues"]
-    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", *report["host"],
-             *report["header"], f"stack: {report['stack']}", *([report["github"]] if report["github"] else []),
-             report["atm"], *report["notes"], "",
-             f"  {'queue':42} {'count':>5}  next actor"]
+    lines = [
+        f"Bead queues · descendants of {report['root']} · {report['generated_at']}",
+        *report["host"],
+        *report["header"],
+        f"stack: {report['stack']}",
+        *([report["github"]] if report["github"] else []),
+        report["atm"],
+        *report["notes"],
+        "",
+        f"  {'queue':42} {'count':>5}  next actor",
+    ]
     for key, label, actor in QUEUES:
         count = "?" if report["rows_unknown"] and key not in ROWLESS else len(queues[key])
         lines.append(f"  {label:42} {count:>5}  {actor}")
@@ -347,10 +490,14 @@ def render(report: dict[str, Any], show_all: bool) -> str:
             continue
         lines.extend((f"\n== {label} ({len(queues[key])})",))
         for row in queues[key]:
-            lines.append(f"  {_short(row['id'], 44):44} {_short(str(row['assignee']), 10):10} {row['age']:>6}  {_short(str(row['detail'] or row['title']), 70)}")
+            lines.append(
+                f"  {_short(row['id'], 44):44} {_short(str(row['assignee']), 10):10} {row['age']:>6}  {_short(str(row['detail'] or row['title']), 70)}"
+            )
     if queues["not_ready"] and not show_all:
         counts = Counter(row["kind"] for row in queues["not_ready"])
-        summary = " | ".join(f"{counts[kind]} {kind}" for kind in ("sprint", "dev", "fix", "qa", "review", "other") if counts[kind])
+        summary = " | ".join(
+            f"{counts[kind]} {kind}" for kind in ("sprint", "dev", "fix", "qa", "review", "other") if counts[kind]
+        )
         lines.append(f"\nbd not-ready: {summary}")
     return "\n".join(lines)
 
@@ -360,12 +507,16 @@ def main(args, *, repo_root: Path, runner=command.run_result, now: datetime | No
         report = build(args, repo_root, now=now, runner=runner)
         if not args.json:
             print(render(report, args.all))
-            return 0
-        state_file = Path(args.state_file) if args.state_file else repo_root / ".atm-bd" / "bead-queues" / f"{report['root']}.json"
+            return report["exit"]
+        state_file = (
+            Path(args.state_file)
+            if args.state_file
+            else repo_root / ".atm-bd" / "bead-queues" / f"{report['root']}.json"
+        )
         result = cron(report, state_file, args.min_age, now=now)
         if result:
             print(json.dumps(result, indent=1))
-        return 0
+        return report["exit"]
     except (QueueFailure, OSError, RuntimeError) as error:
         print(f"atm-bd queues: {error}", file=sys.stderr)
         return FAILED

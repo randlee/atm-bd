@@ -23,7 +23,7 @@ def test_stable_modules_import():
         "atm_bd.site_build",
         "atm_bd.venvs",
         "atm_bd.qa",
-        "atm_bd.orchestration",
+        "atm_bd.queues",
         "atm_bd_types",
     )
 

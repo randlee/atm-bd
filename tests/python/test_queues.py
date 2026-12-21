@@ -12,9 +12,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from atm_bd import phase as config
+from atm_bd import queues
 from atm_bd.collectors import Failure, Result
 from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
-from atm_bd.orchestration import config, queues
 
 NOW = datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
 ROOT = "atm-phase-bj"
@@ -165,12 +166,14 @@ def timeout(argv, fix):
     return Err(Timeout("timeout", tuple(argv), 30, fix))
 
 
-def main_lines(tmp_path, capsys, bd_reply, tasks=None) -> list[str]:
+def main_lines(tmp_path, capsys, bd_reply, tasks=None, code=queues.COMPLETE, atm_down=False) -> list[str]:
     base, _ = fixed_runner()
 
     def run(argv, fix, **kw):
         if argv[0] == "bd" and (reply := bd_reply(argv, fix)) is not None:
             return reply
+        if atm_down and argv[0] == "atm":
+            return Err(CommandFailed("command_failed", tuple(argv), 1, "daemon refused", fix))
         if tasks is not None and argv[:3] == ["atm", "task", "list"]:
             return Ok(Output(0, json.dumps(tasks)))
         return base(argv, fix, **kw)
@@ -178,7 +181,7 @@ def main_lines(tmp_path, capsys, bd_reply, tasks=None) -> list[str]:
     args = SimpleNamespace(
         phase=None, root=ROOT, stack=False, timeout=30, json=False, all=False, min_age=10, state_file=None
     )
-    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == code
     return capsys.readouterr().out.splitlines()
 
 
@@ -190,7 +193,7 @@ def count(lines: list[str], key: str) -> str:
 def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_root_prefix(tmp_path, capsys):
     # Layer 5 (owner): rows None -> "?" for bead-state queues; ATM queues count tasks whose id starts "<root>.".
     tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
-    out = main_lines(tmp_path, capsys, timeout, tasks)
+    out = main_lines(tmp_path, capsys, timeout, tasks, queues.PARTIAL)
     assert out[2].startswith(f"root bead {ROOT} not checked in time")
     assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 2
     assert (count(out, "in_flight"), count(out, "task_stalled"), count(out, "needs_dev")) == ("1", "1", "?")
@@ -201,13 +204,17 @@ def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
     cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:00:00+00:00"}))
-    out = main_lines(tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "list" in argv else None)
+    out = main_lines(
+        tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "list" in argv else None, code=queues.PARTIAL
+    )
     assert out[4] == "STALE: bead rows as of 2026-10-19T11:00:00+00:00 (bd list failed)"
     assert out[5].startswith("bd read failed: bd --readonly list --all") and count(out, "needs_dev") == "1"
 
 
 def test_ready_failure_prints_computed_line(tmp_path, capsys):
-    out = main_lines(tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "ready" in argv else None)
+    out = main_lines(
+        tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "ready" in argv else None, code=queues.PARTIAL
+    )
     assert out[4] == "ready: computed (bd ready timed out or failed)" and out[5].startswith("bd read failed")
 
 
@@ -220,14 +227,14 @@ def without_root(argv, fix, show):
 def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, capsys):
     # #609: the root problem is a line with its fix; the rest of the report still prints.
     gone = Err(CommandFailed("command_failed", (), 1, f"Issue {ROOT} not found", "x"))
-    out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: gone))
+    out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: gone), code=queues.PARTIAL)
     assert out[2] == f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed"
     assert count(out, "needs_dev") == "1"
 
 
 def test_unlabeled_root_names_the_label_command(tmp_path, capsys):
     row = Ok(Output(0, json.dumps([bead(ROOT, "root")])))
-    out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: row))
+    out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: row), code=queues.PARTIAL)
     assert out[2] == f"root bead {ROOT} lacks phase-bj: run bd update {ROOT} --add-label phase-bj"
 
 
@@ -270,7 +277,7 @@ def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys, tmp_
     args = SimpleNamespace(
         phase=None, root=ROOT, stack=False, timeout=30, json=False, all=False, min_age=10, state_file=None
     )
-    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == queues.PARTIAL
     out = capsys.readouterr().out.splitlines()
     assert out[3].startswith("atm read failed: atm task list") and "daemon refused; run atm doctor" in out[3]
     assert all(any(line.startswith(f"  {label:42}") for line in out) for _, label, _ in queues.QUEUES)
@@ -342,7 +349,7 @@ def test_start_comes_from_root_base_metadata():
     assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
 
 
-def stack_main(capsys, tmp_path, stack, gh_reply):
+def stack_main(capsys, tmp_path, stack, gh_reply, code=queues.COMPLETE):
     """main() with an origin on github.com and one open layer b; gh api answers gh_reply."""
     refs = "refs/heads/b\tB\t\t\nrefs/remotes/origin/b\tB\t\t\n"
     runner, calls = git_runner(
@@ -365,7 +372,7 @@ def stack_main(capsys, tmp_path, stack, gh_reply):
     args = SimpleNamespace(
         phase=None, root=ROOT, stack=stack, timeout=30, json=False, all=False, min_age=10, state_file=None
     )
-    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == code
     return capsys.readouterr().out.splitlines(), [argv for argv, _ in calls]
 
 
@@ -385,7 +392,7 @@ def test_host_failure_is_a_line_under_the_host_line_and_the_report_still_prints(
     # #609: a host failure prints "host read failed: <error>; <fix>" and nothing stops.
     failed = Result("host", HOST, Failure("host", "/x: denied", "check that /x exists and is readable"))
     monkeypatch.setattr(queues.host, "collect", lambda paths: failed)
-    out = main_lines(tmp_path, capsys, lambda argv, fix: None)
+    out = main_lines(tmp_path, capsys, lambda argv, fix: None, code=queues.PARTIAL)
     assert out[1:3] == [HOST_LINE, "host read failed: /x: denied; check that /x exists and is readable"]
     assert out[3].startswith("stack: ") and count(out, "needs_dev") == "1"
 
@@ -407,7 +414,33 @@ def test_without_stack_no_gh_call(tmp_path, capsys):
 def test_one_failing_collector_leaves_the_others_output(tmp_path, capsys):
     # #609: collectors run in parallel; one failure never hides the others.
     gh_down = Err(CommandFailed("command_failed", ("gh",), 4, "gh auth login required", "f"))
-    out, _ = stack_main(capsys, tmp_path, True, gh_down)
+    out, _ = stack_main(capsys, tmp_path, True, gh_down, queues.PARTIAL)
     assert "github read failed: gh api: gh auth login required; run gh auth login, then rerun" in out
     assert out[1] == HOST_LINE and any(line.startswith("stack: 1 layers") for line in out)
     assert any(line.startswith("atm: ") for line in out) and count(out, "needs_dev") == "1"
+
+
+def test_exit_complete_when_every_collector_reads(tmp_path, capsys):
+    # Owner, phase m: exit 0 = complete.
+    main_lines(tmp_path, capsys, lambda argv, fix: None, code=queues.COMPLETE)
+
+
+def test_exit_nothing_usable_when_bd_has_no_rows_and_atm_failed(tmp_path, capsys):
+    # Owner, phase m: exit 2 = nothing usable (bd rows None AND atm failed); the report still prints.
+    out = main_lines(tmp_path, capsys, timeout, code=queues.FAILED, atm_down=True)
+    assert any(line.startswith("atm read failed: ") for line in out)
+
+
+def test_exit_partial_on_git_failure(tmp_path, capsys):
+    # Owner, phase m: exit 3 = partial on any collector failure, here git.
+    base, _ = fixed_runner()
+
+    def run(argv, fix, **kw):
+        if argv[0] == "git":
+            return Err(CommandFailed("command_failed", tuple(argv), 128, "not a git repository", fix))
+        return base(argv, fix, **kw)
+
+    args = SimpleNamespace(
+        phase=None, root=ROOT, stack=False, timeout=30, json=True, all=False, min_age=10, state_file=None
+    )
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == queues.PARTIAL

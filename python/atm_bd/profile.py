@@ -236,7 +236,7 @@ class CoreProfile:
 
     def queues(self, ctx: PhaseContext) -> int:
         """REQ-ABD-0036, ADR-ABD-0011: run the copied default report unless a profile overrides it."""
-        from .orchestration import queues as baseline
+        from . import queues as baseline
 
         parser = argparse.ArgumentParser(prog="atm-bd queues")
         location = parser.add_mutually_exclusive_group(required=True)

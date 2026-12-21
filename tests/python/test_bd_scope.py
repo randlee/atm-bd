@@ -11,8 +11,6 @@ def test_no_bd_lists_outside_shared_module():
     for name in names.splitlines():
         if any(part in {"test", "tests", "fixtures"} for part in Path(name).parts) or name.endswith("/atm_bd/bd.py"):
             continue
-        if "/atm_bd/orchestration/" in name:  # queues copy (abd-phase-d.21), lists scoped by phase label
-            continue
         if not (repo / name).is_file():
             continue
         tree = ast.parse((repo / name).read_text(), filename=name)
