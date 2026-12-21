@@ -7,8 +7,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from ..orchestration import command
-from ..orchestration.result import Err
+from .. import command
+from ..command import Err
 from . import Failure, Result
 
 _FORMAT = "%(refname)%09%(objectname)%09%(upstream:short)%09%(upstream:track)"
@@ -21,7 +21,7 @@ class _Fail(Exception):
 
 
 def collect(
-    trunk: str, base_branch: str, repo: Path, runner=command.run, timeout_s: int = 10, start: str | None = None
+    trunk: str, base_branch: str, repo: Path, runner=command.run_result, timeout_s: int = 10, start: str | None = None
 ) -> Result:
     """Layers above `trunk` ordered by ancestry, forks, issues and worktree paths; a landed trunk has no layers.
     `start` is the commit the trunk was cut from (the phase-end beads' metadata.base_commit); given, the phase's own

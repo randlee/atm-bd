@@ -5,8 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from atm_bd.collectors import git
-from atm_bd.orchestration.command import Output
-from atm_bd.orchestration.result import CommandFailed, Err, Ok
+from atm_bd.command import CommandFailed, Err, Ok, Output
 
 TRUNK, BASE = "integrate/phase-f", "origin/develop"
 
