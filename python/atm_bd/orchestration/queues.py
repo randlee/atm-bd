@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 
-from ..collectors import atm, bd, git
+from ..collectors import atm, bd, git, github, host
 from .. import command
 from . import atm_bd, config
 from .log import error_message
@@ -129,7 +130,18 @@ def build(
     team, lead = caller.value.team, caller.value.lead
     timeout = args.timeout
     # Owner: a hook has 2.5 s and a cron 30 s, so the caller sets the deadline from its own context.
-    beads = bd.collect(phase, root, repo_root, timeout_s=timeout, runner=runner, now=now, deadline=clock() + timeout)
+    deadline = clock() + timeout
+    # #609, owner: collectors in parallel so one slow source never hides the others. git needs bd's start commit,
+    # so the stack task waits for bd alone; host and atm never wait.
+    pool = ThreadPoolExecutor(4)
+    bd_future = pool.submit(
+        bd.collect, phase, root, repo_root, timeout_s=timeout, runner=runner, now=now, deadline=deadline
+    )
+    atm_future = pool.submit(atm.collect, phase, team, lead, repo_root, runner=runner)
+    host_future = pool.submit(host.collect, list(dict.fromkeys([repo_root, code_root])))
+    stack_future = pool.submit(_stack, bd_future, root, integration_branch, code_root, args.stack, runner)
+    pool.shutdown(wait=True)
+    beads = bd_future.result()
     data = beads.data
     rows: list[dict[str, Any]] | None = data["rows"]
     by_id = {bead["id"]: bead for bead in rows or []}
@@ -154,7 +166,7 @@ def build(
     integration_branch = integration_branch or _meta(root_row).get("integration_branch")
     # #609, owner: "the 'atm-bd queues' is required to always return an actionable result": an atm failure is the
     # atm line with its fix and no task rows, never a raise.
-    tasks = atm.collect(phase, team, lead, repo_root, runner=runner)
+    tasks = atm_future.result()
     if tasks.failure:
         atm_note, task_by_id = f"atm read failed: {tasks.failure.error}; {tasks.failure.fix}", {}
     else:
@@ -232,25 +244,47 @@ def build(
         else:
             add("ready_other", bead, since)
 
-    # The owner: "start w/ git query of branches 'based' on specified integration branch": git runs on every queues run.
-    # --stack stays accepted; it will select the github collector in a later layer.
-    stack_note = "no integration_branch: stack not checked"
-    if integration_branch:
-        end_rows = (bead for bid, bead in by_id.items() if bid.startswith(f"{root}.end-"))
-        start = _meta(root_row).get("base") or next(
-            (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None)
-        stack_note = _git_stack(str(integration_branch), start, code_root, queues, now, runner)
+    stack_note, hub = "no integration_branch: stack not checked", stack_future.result()
+    if hub is not None:
+        stack_note = _git_stack(hub[0], hub[1], queues, now)
+        hub = hub[2]
+    # Owner: a host line on every run, each alert under it.
+    hosted = host_future.result()
+    host_lines = [host.render(hosted.data)]
+    if hosted.failure:
+        host_lines.append(f"host read failed: {hosted.failure.error}; {hosted.failure.fix}")
     for queue_rows in queues.values():
         queue_rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "root": root,
-            "integration_branch": integration_branch, "stack": stack_note, "atm": atm_note, "queues": queues,
+            "integration_branch": integration_branch, "stack": stack_note, "atm": atm_note, "host": host_lines,
+            "github": hub, "queues": queues,
             "header": header, "notes": notes, "rows_unknown": rows is None}
 
 
-def _git_stack(trunk: str, start: str | None, repo: Path, queues: dict[str, list[dict[str, Any]]], now: datetime,
-               runner=command.run_result) -> str:
+def _stack(bd_future, root: str, integration_branch: str | None, repo: Path, with_github: bool, runner):
+    """(trunk, git result, github line or None) for the phase's integration branch; None without one."""
+    data = bd_future.result().data
+    by_id = {bead["id"]: bead for bead in data["rows"] or []}
+    root_row = by_id.get(root) or data["root_row"] or {}
+    trunk = integration_branch or _meta(root_row).get("integration_branch")
+    if not trunk:
+        return None
+    # The owner: "start w/ git query of branches 'based' on specified integration branch": git runs on every queues run.
+    end_rows = (bead for bid, bead in by_id.items() if bid.startswith(f"{root}.end-"))
+    start = _meta(root_row).get("base") or next(
+        (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None)
+    found = git.collect(str(trunk), "origin/develop", repo, runner=runner, start=start)
+    # Owner: --stack stays; it selects the github collector (the PRs of the layers git found).
+    if not with_github or found.failure:
+        return str(trunk), found, None
+    hub = github.collect(str(trunk), [layer["branch"] for layer in found.data["layers"]], repo, runner=runner)
+    if hub.failure:
+        return str(trunk), found, f"github read failed: {hub.failure.error}; {hub.failure.fix}"
+    return str(trunk), found, github.render(hub.data)
+
+
+def _git_stack(trunk: str, result, queues: dict[str, list[dict[str, Any]]], now: datetime) -> str:
     """The stack line and one stack_incoherent row per issue, from the git collector against origin/develop."""
-    result = git.collect(trunk, "origin/develop", repo, runner=runner, start=start)
     if result.failure:
         # #609: always an actionable result: the failure and its fix, no row, no raise.
         return f"git read failed: {result.failure.error}; {result.failure.fix}"
@@ -301,8 +335,9 @@ def _short(text: str, size: int) -> str:
 
 def render(report: dict[str, Any], show_all: bool) -> str:
     queues = report["queues"]
-    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", *report["header"],
-             f"stack: {report['stack']}", report["atm"], *report["notes"], "",
+    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", *report["host"],
+             *report["header"], f"stack: {report['stack']}", *([report["github"]] if report["github"] else []),
+             report["atm"], *report["notes"], "",
              f"  {'queue':42} {'count':>5}  next actor"]
     for key, label, actor in QUEUES:
         count = "?" if report["rows_unknown"] and key not in ROWLESS else len(queues[key])

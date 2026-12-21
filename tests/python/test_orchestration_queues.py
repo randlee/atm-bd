@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from atm_bd.collectors import Failure, Result
 from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
 from atm_bd.orchestration import config, queues
 
@@ -25,6 +26,16 @@ READY = {"dev-ready", "plan-review", "qa-ready", "fix-ready", "finding-minor", "
 def phase_caller(monkeypatch):
     """Fixture repositories have no phase file; the caller tests below read a real one."""
     monkeypatch.setattr(config, "phase_caller", lambda root, phase: Ok(config.Caller("phase-team", "phase-lead")))
+
+
+HOST = {"load": 1.0, "cores": 8, "load_pct": 12, "disks": []}
+HOST_LINE = "host: load 1.0 on 8 cores (12%)"
+
+
+@pytest.fixture(autouse=True)
+def fixed_host(monkeypatch):
+    """The host collector reads this machine in-process; tests give it fixed values."""
+    monkeypatch.setattr(queues.host, "collect", lambda paths: Result("host", HOST))
 
 
 def bead(ident: str, stage: str, *, status: str = "open", parent: str | None = None, **extra):
@@ -180,7 +191,7 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
     # Layer 5 (owner): rows None -> "?" for bead-state queues; ATM queues count tasks whose id starts "<root>.".
     tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
     out = main_lines(tmp_path, capsys, timeout, tasks)
-    assert out[1].startswith(f"root bead {ROOT} not checked in time")
+    assert out[2].startswith(f"root bead {ROOT} not checked in time")
     assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 2
     assert (count(out, "in_flight"), count(out, "task_stalled"), count(out, "needs_dev")) == ("1", "1", "?")
     assert not any(line.startswith(("STALE", "ready: computed")) for line in out)
@@ -191,13 +202,13 @@ def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:00:00+00:00"}))
     out = main_lines(tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "list" in argv else None)
-    assert out[3] == "STALE: bead rows as of 2026-10-19T11:00:00+00:00 (bd list failed)"
-    assert out[4].startswith("bd read failed: bd --readonly list --all") and count(out, "needs_dev") == "1"
+    assert out[4] == "STALE: bead rows as of 2026-10-19T11:00:00+00:00 (bd list failed)"
+    assert out[5].startswith("bd read failed: bd --readonly list --all") and count(out, "needs_dev") == "1"
 
 
 def test_ready_failure_prints_computed_line(tmp_path, capsys):
     out = main_lines(tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "ready" in argv else None)
-    assert out[3] == "ready: computed (bd ready timed out or failed)" and out[4].startswith("bd read failed")
+    assert out[4] == "ready: computed (bd ready timed out or failed)" and out[5].startswith("bd read failed")
 
 
 def without_root(argv, fix, show):
@@ -210,14 +221,14 @@ def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, ca
     # #609: the root problem is a line with its fix; the rest of the report still prints.
     gone = Err(CommandFailed("command_failed", (), 1, f"Issue {ROOT} not found", "x"))
     out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: gone))
-    assert out[1] == f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed"
+    assert out[2] == f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed"
     assert count(out, "needs_dev") == "1"
 
 
 def test_unlabeled_root_names_the_label_command(tmp_path, capsys):
     row = Ok(Output(0, json.dumps([bead(ROOT, "root")])))
     out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: row))
-    assert out[1] == f"root bead {ROOT} lacks phase-bj: run bd update {ROOT} --add-label phase-bj"
+    assert out[2] == f"root bead {ROOT} lacks phase-bj: run bd update {ROOT} --add-label phase-bj"
 
 
 def test_closed_phase_prints_closed_title_and_reason_then_the_full_table(tmp_path, capsys):
@@ -226,7 +237,7 @@ def test_closed_phase_prints_closed_title_and_reason_then_the_full_table(tmp_pat
     rows[0] |= {"status": "closed", "closed_at": "2026-10-19T11:50:00Z", "close_reason": "done"}
     reply = Ok(Output(0, json.dumps(rows)))
     out = main_lines(tmp_path, capsys, lambda argv, fix: reply if "list" in argv else None)
-    assert out[1:4] == ["phase bj is closed (closed 2026-10-19T11:50:00Z)", f"title: {ROOT}", "close reason: done"]
+    assert out[2:5] == ["phase bj is closed (closed 2026-10-19T11:50:00Z)", f"title: {ROOT}", "close reason: done"]
     assert count(out, "needs_dev") == "1"
 
 
@@ -261,7 +272,7 @@ def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys, tmp_
     )
     assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
     out = capsys.readouterr().out.splitlines()
-    assert out[2].startswith("atm read failed: atm task list") and "daemon refused; run atm doctor" in out[2]
+    assert out[3].startswith("atm read failed: atm task list") and "daemon refused; run atm doctor" in out[3]
     assert all(any(line.startswith(f"  {label:42}") for line in out) for _, label, _ in queues.QUEUES)
     assert "== Dev ready -> needs dispatch (1)" in out and "== In flight (ATM task open) (1)" not in out
 
@@ -329,3 +340,74 @@ def test_start_comes_from_root_base_metadata():
 
     queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), Path("/x"), now=NOW, runner=run)
     assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
+
+
+def stack_main(capsys, tmp_path, stack, gh_reply):
+    """main() with an origin on github.com and one open layer b; gh api answers gh_reply."""
+    refs = "refs/heads/b\tB\t\t\nrefs/remotes/origin/b\tB\t\t\n"
+    runner, calls = git_runner(
+        {
+            "rev-parse": Ok(Output(0, "T\nD\n")),
+            "merge-base": Ok(Output(1, "")),
+            "for-each-ref": Ok(Output(0, refs)),
+            "remote": Ok(Output(0, "git@github.com:o/r.git\n")),
+        }
+    )
+
+    def run(argv, fix, **kw):
+        if argv[0] == "gh":
+            calls.append((list(argv), None))
+            return gh_reply
+        if argv[:2] == ["git", "merge-base"] and argv[-2:] == ["T", "B"]:
+            return Ok(Output(0, ""))  # b contains the trunk: one layer
+        return runner(argv, fix, **kw)
+
+    args = SimpleNamespace(
+        phase=None, root=ROOT, stack=stack, timeout=30, json=False, all=False, min_age=10, state_file=None
+    )
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
+    return capsys.readouterr().out.splitlines(), [argv for argv, _ in calls]
+
+
+GH_PULLS = Ok(
+    Output(
+        0, json.dumps([{"head": {"ref": "b"}, "base": {"ref": "integrate/phase-bj"}, "number": 7, "html_url": "u/7"}])
+    )
+)
+
+
+def test_host_line_on_every_run(tmp_path, capsys):
+    # Owner: a host line on every run, each alert under it.
+    assert main_lines(tmp_path, capsys, lambda argv, fix: None)[1] == HOST_LINE
+
+
+def test_host_failure_is_a_line_under_the_host_line_and_the_report_still_prints(monkeypatch, tmp_path, capsys):
+    # #609: a host failure prints "host read failed: <error>; <fix>" and nothing stops.
+    failed = Result("host", HOST, Failure("host", "/x: denied", "check that /x exists and is readable"))
+    monkeypatch.setattr(queues.host, "collect", lambda paths: failed)
+    out = main_lines(tmp_path, capsys, lambda argv, fix: None)
+    assert out[1:3] == [HOST_LINE, "host read failed: /x: denied; check that /x exists and is readable"]
+    assert out[3].startswith("stack: ") and count(out, "needs_dev") == "1"
+
+
+def test_stack_runs_github_and_prints_its_line_after_the_stack_line(tmp_path, capsys):
+    # Owner: --stack stays; it selects the github collector.
+    out, argvs = stack_main(capsys, tmp_path, True, GH_PULLS)
+    assert ["gh", "api", "--paginate", "repos/o/r/pulls?state=open&per_page=100"] in argvs
+    at = next(i for i, line in enumerate(out) if line.startswith("stack: "))
+    assert out[at + 1 : at + 3] == ["github: 1 PRs · 0 issues", "  #7 b -> integrate/phase-bj"]
+
+
+def test_without_stack_no_gh_call(tmp_path, capsys):
+    # Owner: --stack selects the github collector; without it github is not called.
+    out, argvs = stack_main(capsys, tmp_path, False, GH_PULLS)
+    assert not any(argv[0] == "gh" for argv in argvs) and not any(line.startswith("github") for line in out)
+
+
+def test_one_failing_collector_leaves_the_others_output(tmp_path, capsys):
+    # #609: collectors run in parallel; one failure never hides the others.
+    gh_down = Err(CommandFailed("command_failed", ("gh",), 4, "gh auth login required", "f"))
+    out, _ = stack_main(capsys, tmp_path, True, gh_down)
+    assert "github read failed: gh api: gh auth login required; run gh auth login, then rerun" in out
+    assert out[1] == HOST_LINE and any(line.startswith("stack: 1 layers") for line in out)
+    assert any(line.startswith("atm: ") for line in out) and count(out, "needs_dev") == "1"
