@@ -24,7 +24,7 @@ class CommandFailed:
 class Timeout:
     kind: Literal["timeout"]
     argv: tuple[str, ...]
-    seconds: int
+    seconds: float
     fix: str
 
 

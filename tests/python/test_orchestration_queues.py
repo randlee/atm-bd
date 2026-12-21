@@ -7,6 +7,7 @@ sanity-stage rows are left out because the copy drops that stage.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
@@ -211,7 +212,7 @@ def test_bd_failure_shows_known_sections_and_exits_partial(tmp_path, capsys):
     host_line = next(i for i, line in enumerate(out) if line.startswith("host: "))
     assert out[host_line + 1].startswith("  ! bd: bd --readonly ") and "bd doctor" in out[host_line + 1]
     assert any(line.startswith("stack: 0 layers") for line in out)
-    counts = {line[2:44].strip(): line[44:51].strip() for line in out if line.startswith("  ") and "  " in line[44:]}
+    counts = dict(re.findall(r"^  (\S.*?)\s+(\d+|\?)  \S", "\n".join(out), re.MULTILINE))
     assert counts["Dev ready -> needs dispatch"] == "?"
     assert counts["In flight (ATM task open)"] == "0"  # ATM queues: only tasks whose id starts with "<root>."
 
@@ -373,3 +374,31 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
     assert all("BEADS_DIR" not in env for _, env in seen)
     atm_env = next(env for program, env in seen if program == "atm")
     assert (atm_env["ATM_TEAM"], atm_env["ATM_IDENTITY"]) == ("sc-compose", "comps")
+
+
+def test_missing_root_still_shows_every_known_section(tmp_path, capsys):
+    # Coordinator: the error line first, then host, alerts, stack and the queue table; exit 2 stays.
+    rows = [row for row in fixture_rows() if row["id"] != ROOT]
+    runner, _ = fixed_runner(rows=rows, show=[{"id": f"{ROOT}.1"}])
+    assert queues.main(phase_file(tmp_path), repo_root=tmp_path, now=NOW, **inject(runner)) == queues.FAILED
+    out = capsys.readouterr().out.splitlines()
+    assert out[1] == "phase bj has no root bead atm-phase-bj: pour it, or restore it if it was removed"
+    assert out[2].startswith("host: ") and any(line.startswith("stack: 0 layers") for line in out)
+    assert any(line.startswith("  In flight (ATM task open)") for line in out)
+
+
+def test_closed_state_comes_from_bd_show_when_list_failed_without_cache(tmp_path, capsys):
+    root = fixture_rows("closed")[0]
+    runner, _ = fixed_runner(fail=("list", "ready"), show=[root])
+    queues.main(phase_file(tmp_path), repo_root=tmp_path, now=NOW, **inject(runner))
+    assert "phase bj is closed (closed 2026-10-19T11:30:00Z)" in capsys.readouterr().out
+
+
+def test_every_table_row_aligns(tmp_path, capsys):
+    # Coordinator: the label column is as wide as the longest label, so every count sits in one column.
+    runner, _ = fixed_runner()
+    queues.main(args(), repo_root=tmp_path, now=NOW, **inject(runner))
+    out = capsys.readouterr().out.splitlines()
+    start = out.index("") + 1
+    table = out[start : start + 1 + len(queues.QUEUES)]
+    assert len({re.match(r"^  .*?\s(count|\d+|\?)  ", line).end() for line in table}) == 1  # type: ignore[union-attr]

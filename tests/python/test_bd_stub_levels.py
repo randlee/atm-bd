@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 from atm_bd.orchestration import queues
 
+WIDTH = max(len(label) for _, label, _ in queues.QUEUES)
+
 REPO = Path(__file__).resolve().parents[2]
 BIN = Path(__file__).resolve().parent / "support" / "bin"
 FIXTURES = REPO / "tests" / "fixtures" / "bd-stub"
@@ -114,8 +116,8 @@ def test_queues_table_through_real_runner(stub, capsys, listed, ready, cache):
     code, out = run_queues(repo, capsys)
     assert code == (queues.PARTIAL if "hang" in (listed, ready) else queues.COMPLETE)
     assert out.startswith("Bead queues · descendants of abd-phase-l")
-    # The root row, fresh or cached; with neither, bd show only says the root is present.
-    assert ("phase l is closed (closed 2026-12-20T12:53:03Z)" in out) == (listed == "ok" or cache == "present")
+    # The root row, fresh, cached, or from bd show when neither exists.
+    assert "phase l is closed (closed 2026-12-20T12:53:03Z)" in out
     if listed == "ok":
         assert json.loads(cache_file(repo).read_text())["read_at"] != SEED  # written whole after the fresh list
     elif cache == "present":
@@ -126,10 +128,10 @@ def test_queues_table_through_real_runner(stub, capsys, listed, ready, cache):
     assert (f"STALE: rows as of {SEED}" in out) == (listed == "hang" and cache == "present")
     assert ("ready: computed (bd ready timed out)" in out) == (ready == "hang" and rows)
     if not rows:  # no rows: bead-state queues show `?`, ATM queues still count
-        assert "Dev ready -> needs dispatch                    ?" in out
-        assert "In flight (ATM task open)                      0" in out
+        assert f"{'Dev ready -> needs dispatch':{WIDTH}}     ?" in out
+        assert f"{'In flight (ATM task open)':{WIDTH}}     0" in out
     if "hang" in (listed, ready):
-        assert "bd did not answer in time: check the dolt server (bd doctor) and host load, then rerun" in out
+        assert "bd did not answer within " in out and "s: check the dolt server (bd doctor) and host load" in out
     else:
         assert "Dev ready -> needs dispatch" in out and "    0  lead -> dev" in out
 
@@ -144,7 +146,7 @@ def test_dolt_drop_shows_known_results_with_cause_and_next_step(stub, capsys, ca
         seed(repo)
     code, out = run_queues(repo, capsys)
     assert code == queues.PARTIAL
-    assert DOLT_DROP in out and "then rerun" in out  # the cause and one next step
+    assert DOLT_DROP in out and "bd failed: retry; if it repeats run bd doctor" in out  # the cause and one next step
     assert "host" in out.lower()  # the agent host line
     assert "In flight (ATM task open)" in out  # ATM section
     assert out.count("stack:") == 1 and "git unavailable" not in out  # git section read

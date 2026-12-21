@@ -34,27 +34,35 @@ from typing import Any
 
 from atm_bd.collectors import Failure, Result
 from atm_bd.orchestration import command
-from atm_bd.orchestration.result import Err
+from atm_bd.orchestration.result import Err, Timeout
 from atm_bd.ready import ready_ids
 
 SOURCE = "bd"
 
 
-FIX = "bd did not answer in time: check the dolt server (bd doctor) and host load, then rerun"
+FIX = "bd failed: retry; if it repeats run bd doctor"
+
+
+def _late(seconds: float) -> str:
+    return f"bd did not answer within {seconds:g}s: check the dolt server (bd doctor) and host load, then rerun"
 
 
 def _read(argv: list[str], repo: Path, runner, timeout_s: float) -> list[dict[str, Any]] | Failure:
     if timeout_s <= 0:  # Rand: no call starts past the deadline
-        return Failure(SOURCE, f"{' '.join(argv)}: not started, the --timeout deadline had passed", FIX)
+        return Failure(SOURCE, f"{' '.join(argv)}: not started, the --timeout deadline had passed", _late(0))
     done = runner(argv, FIX, cwd=repo, env=command.repo_env(), timeout_s=timeout_s)
     if isinstance(done, Err):
-        return Failure(SOURCE, f"{' '.join(argv)}: {done.error.kind} {getattr(done.error, 'stderr', '')}".strip(), FIX)
+        error = done.error  # the fix names the failure kind: a timeout, or bd failing (#609 dolt drop)
+        fix = _late(error.seconds) if isinstance(error, Timeout) else FIX
+        return Failure(SOURCE, f"{' '.join(argv)}: {error.kind} {getattr(error, 'stderr', '')}".strip(), fix)
     try:
         rows = json.loads(done.value.stdout or "[]")
     except ValueError as error:
-        return Failure(SOURCE, f"{' '.join(argv)}: invalid JSON ({error})", FIX)
+        return Failure(SOURCE, f"{' '.join(argv)}: invalid JSON ({error})", "bd returned invalid JSON: " + FIX)
     if not isinstance(rows, list) or any(not isinstance(row, dict) or not row.get("id") for row in rows):
-        return Failure(SOURCE, f"{' '.join(argv)}: expected a JSON array of beads with ids", FIX)
+        return Failure(
+            SOURCE, f"{' '.join(argv)}: expected a JSON array of beads with ids", "bd returned unexpected JSON: " + FIX
+        )
     return rows
 
 
@@ -73,24 +81,25 @@ def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | No
     return None
 
 
-def _show(root: str, phase: str, repo: Path, runner, timeout_s: float) -> str:
+def _show(root: str, phase: str, repo: Path, runner, timeout_s: float) -> tuple[str, dict[str, Any] | None]:
+    """The root's state and, when bd found it, its row (so a closed phase shows as closed without list)."""
     if timeout_s <= 0:
-        return "undetermined"
+        return "undetermined", None
     done = runner(
         ["bd", "--readonly", "show", root, "--json"], FIX, cwd=repo, env=command.repo_env(), timeout_s=timeout_s
     )
     if isinstance(done, Err):
         text = getattr(done.error, "stderr", "")
         # bd show matches id prefixes (Rand): "ambiguous issue ID" means no bead has exactly the root's id.
-        return "missing" if "ambiguous issue ID" in text or "not found" in text else "undetermined"
+        return ("missing" if "ambiguous issue ID" in text or "not found" in text else "undetermined"), None
     try:
         found = json.loads(done.value.stdout or "[]")
     except ValueError:
-        return "undetermined"
+        return "undetermined", None
     row = (found or [{}])[0] if isinstance(found, list) else found
     if not isinstance(row, dict) or row.get("id") != root:
-        return "missing"
-    return "present" if f"phase-{phase}" in (row.get("labels") or []) else "unlabeled"
+        return "missing", None
+    return ("present" if f"phase-{phase}" in (row.get("labels") or []) else "unlabeled"), row
 
 
 def _cached(path: Path) -> dict[str, Any] | None:
@@ -124,11 +133,11 @@ def collect(
         shown = pool.submit(_show, root, phase, repo, runner, deadline - clock()) if no_cache else None
         rows = listed.result()
         if isinstance(rows, list) and any(row["id"] == root for row in rows):
-            root_state = "present"
+            root_state, root_row = "present", None
         elif shown is None and isinstance(rows, list):  # cache file: ask only now, with the time left
-            root_state = _show(root, phase, repo, runner, deadline - clock())
+            root_state, root_row = _show(root, phase, repo, runner, deadline - clock())
         else:  # with a cache file and a failed list, the caller decides from the cached rows
-            root_state = shown.result() if shown else "undetermined"
+            root_state, root_row = shown.result() if shown else ("undetermined", None)
         ready = readied.result()
     failures = [value for value in (rows, ready) if isinstance(value, Failure)]
     read_at, stale = now.isoformat(timespec="seconds"), False
@@ -151,5 +160,6 @@ def collect(
         "ready_source": source,
         "failures": failures,
         "root": root_state,
+        "root_row": root_row,
     }
     return Result(SOURCE, data, failures[0] if failures else None)

@@ -209,3 +209,14 @@ def test_callable_start_is_called_once_for_a_landed_trunk():
     result = git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start=lambda: asked.append(1) or "E2")
     assert asked == [1] and [x["branch"] for x in result.data["merged"]] == ["s/1"]
     assert ["git", "rev-list", "--first-parent", "E2..F2"] in calls
+
+
+# Coordinator: with no start commit (bd unavailable, no cache) git claims no other phase's branches.
+def test_unknown_start_skips_the_landing_check():
+    runner, _ = fake(heads(e__1="EA", s__1="A", e__2="W"), STACKED, STACKED_TIPS)
+    data = git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start=lambda: None).data
+    assert (data["state"], data["landing"], data["merged"], data["issues"]) == ("unknown", None, [], [])
+    assert data["layers"] == data["forks"] == []  # e/1 and e/2 belong to phase e
+    assert git.render(data).splitlines()[0] == (
+        "stack: phase start unknown (bd unavailable); layers listed without landing check"
+    )

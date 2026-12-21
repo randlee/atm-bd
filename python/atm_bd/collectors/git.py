@@ -33,7 +33,9 @@ def collect(
     `start` is the commit the trunk was cut from (the phase-end beads' metadata.base_commit); given, the phase's own
     commits are start..trunk, so a phase cut from an earlier phase's unlanded trunk does not claim that phase's work.
     A callable `start` is called only for a landed trunk: queues passes bd's rows lazily, so git never waits on bd
-    (Rand 2026-12-20) except for the one read that needs the start commit."""
+    (Rand 2026-12-20) except for the one read that needs the start commit. A callable that returns None means the
+    start is unknown (bd unavailable): the landing check is skipped so no other phase's branches are claimed, and
+    only the branches based on the trunk are listed (state "unknown"); "" keeps the ancestry fallback."""
 
     def git(*args: str, fix: str, ok_codes: tuple[int, ...] = (0,)) -> tuple[int, str]:
         result = runner(["git", *args], fix, cwd=repo, timeout_s=timeout_s, ok_codes=ok_codes)
@@ -85,15 +87,21 @@ def collect(
             "rev-parse", trunk, base_branch, fix=f"fetch origin and check {trunk} and {base_branch} exist"
         )[1].split()
         merged: list[dict[str, Any]] = []
-        landing = None
-        if trunk_sha != base_sha and contains(base_sha, trunk_sha):
+        landing, unknown = None, False
+        if trunk_sha != base_sha and contains(base_sha, trunk_sha) and callable(start):
+            start = start()
+            unknown = start is None
+        if unknown:  # branches on the trunk that do not carry its landing on base: no merged/unlanded verdicts
+            landed_at = git(
+                "rev-list", "--first-parent", "--ancestry-path", f"{trunk_sha}..{base_sha}", fix="fetch origin"
+            )[1].split()[-1]
+            raw = refs("--contains", trunk_sha, "--no-contains", landed_at, "--no-merged", trunk_sha)
+        elif trunk_sha != base_sha and contains(base_sha, trunk_sha):
             landing = git(
                 "rev-list", "--first-parent", "--ancestry-path", f"{trunk_sha}..{base_sha}", fix="fetch origin"
             )[1].split()[-1]
             first = trunk_sha
-            if callable(start):
-                start = start()
-            if start:
+            if isinstance(start, str) and start:
                 own = git(
                     "rev-list", "--first-parent", f"{start}..{trunk_sha}", fix=f"fetch origin and check {start} exists"
                 )
@@ -130,7 +138,9 @@ def collect(
             if a not in line
         ]
         layers = [found[a] for a in line]
-        if landing:
+        if unknown:
+            issues = []
+        elif landing:
             issues = [f"{x['branch']} has phase commits that never landed" for x in layers + forks]
         else:
             issues = [f"{f['branch']} needs rebase onto {line[-1]} (fork off {f['off']})" for f in forks if line]
@@ -149,7 +159,7 @@ def collect(
             "git",
             {
                 "trunk": trunk,
-                "state": "landed" if landing else "open",
+                "state": "unknown" if unknown else "landed" if landing else "open",
                 "landing": landing,
                 "layers": layers,
                 "forks": forks,
@@ -179,6 +189,18 @@ def _remote(name: str, r: dict[str, str], contains) -> str:
 
 def render(data: dict[str, Any]) -> str:
     issues = data["issues"]
+    if data["state"] == "unknown":
+        rows = [
+            f"  {i} {x['branch']:<28} {x['remote']:<11} {x['worktree'] or '-'}"
+            for i, x in enumerate(data["layers"] + data["forks"], 1)
+        ]
+        return "\n".join(
+            [
+                "stack: phase start unknown (bd unavailable); layers listed without landing check",
+                *rows,
+                *(f"  ! {issue}" for issue in issues),
+            ]
+        )
     state = f"landed at {data['landing'][:8]}" if data["landing"] else "open"
     head = (
         f"stack: {len(data['layers'])} layers on {data['trunk']} ({state}, git) · {len(data['merged'])} merged"

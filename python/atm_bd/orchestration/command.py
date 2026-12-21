@@ -30,7 +30,7 @@ def repo_env(**overrides: str) -> dict[str, str]:
     return env | overrides
 
 
-def run(argv: Sequence[str], fix: str, *, cwd: str | Path | None = None, timeout_s: int = DEFAULT_TIMEOUT_S,
+def run(argv: Sequence[str], fix: str, *, cwd: str | Path | None = None, timeout_s: float = DEFAULT_TIMEOUT_S,
         ok_codes: tuple[int, ...] = (0,), stdin: str | None = None,
         env: Mapping[str, str] | None = None) -> Result[Output]:
     """Run `argv`; an exit code outside `ok_codes` is CommandFailed carrying stderr (stdout when stderr is empty),

@@ -157,3 +157,18 @@ def test_no_call_starts_past_the_deadline(tmp_path):
     data = bd.collect("x", ROOT, tmp_path, runner=run, now=NOW, deadline=100.0, clock=lambda: 100.0).data
     assert seen == [] and data["root"] == "undetermined"
     assert all("not started" in failure.error for failure in data["failures"])
+
+
+# Coordinator: the fix names the failure kind.
+def test_fix_text_per_failure_kind(tmp_path):
+    late = collect(tmp_path, None, []).data["failures"][0]
+    assert late.fix.startswith("bd did not answer within 30s: ")
+    run = recording(failed("invalid connection"), [], None, [])
+    dropped = bd.collect("x", ROOT, tmp_path, runner=run, now=NOW).data["failures"][0]
+    assert dropped.fix == "bd failed: retry; if it repeats run bd doctor"
+
+    def garbage(argv, fix, **_):
+        return Ok(Output(0, "not json"))
+
+    bad = bd.collect("x", ROOT, tmp_path, runner=garbage, now=NOW).data["failures"][0]
+    assert bad.fix.startswith("bd returned invalid JSON: ")

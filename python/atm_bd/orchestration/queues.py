@@ -124,16 +124,17 @@ def _resolve(args, repo_root: Path) -> tuple[str, str | None, str, Path]:
 
 def _start(rows: list[dict[str, Any]] | None, root: str) -> str | None:
     """The phase's start commit (Rand): the root's metadata.base, else metadata.base_commit on a <root>.end-* row."""
-    rows = rows or []
+    if rows is None:
+        return None  # no rows, no cache: unknown, so git skips the landing check
     base = next((_meta(row).get("base") for row in rows if row["id"] == root), None)
     ends = (_meta(row).get("base_commit") for row in rows if row["id"].startswith(f"{root}.end-"))
-    return base or next((value for value in ends if value), None)
+    return base or next((value for value in ends if value), "")  # "": git's ancestry fallback
 
 
 def _root_state(root: str, beads: dict[str, Any]) -> dict[str, Any]:
     """open or closed (title, closed_at, close_reason) from the root row; else the bd collector's root check."""
-    row = next((row for row in beads["rows"] or [] if row["id"] == root), None)
-    if row is None:
+    row = next((row for row in beads["rows"] or [] if row["id"] == root), None) or beads.get("root_row")
+    if row is None or beads["root"] in ("missing", "unlabeled"):
         return {"state": beads["root"]}  # present (bd show found it; rows unread), missing, unlabeled, undetermined
     keys = ("title", "closed_at", "close_reason")
     return {"state": "closed" if row.get("status") == "closed" else "open"} | {key: row.get(key) for key in keys}
@@ -325,8 +326,8 @@ def render(report: dict[str, Any], show_all: bool) -> str:
     alerts = [f"  ! {f['source']}: {f['error']}: {f['fix']}" for f in report["unavailable"]
               if not f["error"].startswith(f"root {root}: ")]
     why = ROOT_ERRORS.get(state["state"], "").format(phase=phase, root=root)
-    if state["state"] in ("missing", "unlabeled"):
-        return "\n".join([*lines, why, host.render(report["host"]), *alerts])
+    if state["state"] in ("missing", "unlabeled"):  # the primary error first; every known section still follows
+        lines.append(why)
     if report["stale"]:
         lines.append(f"STALE: rows as of {report['read_at']}")
     if report["ready_source"] == "computed":
@@ -334,16 +335,17 @@ def render(report: dict[str, Any], show_all: bool) -> str:
     if state["state"] == "closed":  # Rand: a closed phase shows the same table, to check it did not close early
         lines += [f"phase {phase} is closed (closed {state['closed_at']})", f"title: {state['title']}",
                   f"close reason: {state['close_reason']}"]
-    if why:
+    if state["state"] == "undetermined":
         lines.append(why)
     # bd timeouts in practice come from host CPU load, so every alert prints directly under the host line (Rand).
     lines += [host.render(report["host"]), *alerts]
     lines.append(git.render(report["stack"]) if report["stack"] else "stack: ? (git unavailable)")
     if report["github"]:
         lines.append(github.render(report["github"]))
-    lines += ["", f"  {'queue':42} {'count':>5}  next actor"]
+    width = max(len(label) for _, label, _ in QUEUES)
+    lines += ["", f"  {'queue':{width}} {'count':>5}  next actor"]
     for key, label, actor in QUEUES:
-        lines.append(f"  {label:42} {'?' if queues[key] is None else len(queues[key]):>5}  {actor}")
+        lines.append(f"  {label:{width}} {'?' if queues[key] is None else len(queues[key]):>5}  {actor}")
     for key, label, _ in QUEUES:
         if not queues[key] or (key == "not_ready" and not show_all):
             continue
