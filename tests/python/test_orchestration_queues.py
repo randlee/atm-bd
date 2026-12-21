@@ -12,7 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from atm_bd.command import CommandFailed, Err, Ok, Output
+from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
 from atm_bd.orchestration import config, queues
 
 NOW = datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
@@ -84,16 +84,16 @@ def fixed_runner(seen=None):
             return Ok(Output(1 if argv[1] == "merge-base" else 0, ""))
         if seen is not None:
             seen.append((argv[0], env))
-        if argv[:3] == ["bd", "--readonly", "list"]:
-            rows = open_rows
-        elif argv[:2] == ["bd", "ready"]:
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            rows = open_rows + closed_rows  # list --all: closed beads come in the same read
+        elif argv[:3] == ["bd", "--readonly", "ready"]:
             rows = ready_rows
+        elif argv[:3] == ["bd", "--readonly", "show"]:
+            rows = [open_rows[0]]
         elif argv[:4] == ["atm", "task", "list", "--all"]:
             rows = task_rows
         elif argv[:3] == ["atm", "cron", "list"]:
             rows = []  # the atm collector reads cron state; no schedules: "cron stopped"
-        elif argv[:3] == ["bd", "list", "--status"]:
-            rows = closed_rows
         else:
             raise AssertionError(f"unexpected source command: {argv}")
         return Ok(Output(0, json.dumps(rows)))
@@ -103,11 +103,11 @@ def fixed_runner(seen=None):
 
 def report():
     runner, calls = fixed_runner()
-    args = SimpleNamespace(phase=None, root=ROOT, stack=False)
+    args = SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30)
     return queues.build(args, Path("/fixture/product"), now=NOW, runner=runner), calls
 
 
-def test_build_classifies_each_queue_from_fixed_json_and_uses_four_batched_reads():
+def test_build_classifies_each_queue_from_fixed_json_and_uses_one_bd_collect():
     result, calls = report()
     q = result["queues"]
     assert [row["id"] for row in q["in_flight"]] == ["dev-flight"]
@@ -125,13 +125,16 @@ def test_build_classifies_each_queue_from_fixed_json_and_uses_four_batched_reads
     assert [row["id"] for row in q["not_ready"]] == ["blocked", "prereq"]
     scoped = ["-l", "phase-bj", "--exclude-label", "anchor", "-n", "0", "--json"]
     assert ["git", "rev-parse", "integrate/phase-bj", "origin/develop"] in [argv for argv, _ in calls]
-    assert [argv for argv, _ in calls if argv[0] != "git"] == [
-        ["bd", "--readonly", "list", *scoped],
-        ["bd", "ready", *scoped],
+    # The bd reads run in parallel: compared as a set, never in order.
+    assert sorted(argv for argv, _ in calls if argv[0] == "bd") == [
+        ["bd", "--readonly", "list", "--all", *scoped],
+        ["bd", "--readonly", "ready", *scoped],
+        ["bd", "--readonly", "show", ROOT, "--json"],
+    ]
+    assert [argv for argv, _ in calls if argv[0] == "atm"] == [
         ["atm", "task", "list", "--all", "--json", "--team", "phase-team", "--as", "phase-lead"],
         ["atm", "cron", "list", "--phase", "bj", "--json"],
         ["atm", "cron", "list", "--phase", "bj-queues", "--json"],
-        ["bd", "list", "--status", "closed", "-n", "0", "--id", "dev-closed", "--json"],
     ]
     assert all(cwd == Path("/fixture/product") for _, cwd in calls)
 
@@ -147,16 +150,84 @@ def test_cron_is_edge_triggered_and_rearms_after_a_row_leaves(tmp_path: Path):
     assert queues.cron(result, state, 0, now=NOW) is not None
 
 
-def test_failed_source_call_is_one_line_error_and_emits_no_partial_view(capsys):
-    def failed(argv, fix, *, cwd=None, **kwargs):
-        return Err(CommandFailed("command_failed", tuple(argv), 1, "first line\nlast failure", fix))
+def timeout(argv, fix):
+    return Err(Timeout("timeout", tuple(argv), 30, fix))
 
-    args = SimpleNamespace(phase=None, root=ROOT, stack=False, json=False, all=False, min_age=10, state_file=None)
-    assert queues.main(args, repo_root=Path("/fixture/product"), runner=failed, now=NOW) == 2
-    captured = capsys.readouterr()
-    assert captured.out == "" and captured.err.count("\n") == 1
-    assert "bd --readonly list -l phase-bj --exclude-label anchor" in captured.err
-    assert ": last failure:" in captured.err
+
+def main_lines(tmp_path, capsys, bd_reply, tasks=None) -> list[str]:
+    base, _ = fixed_runner()
+
+    def run(argv, fix, **kw):
+        if argv[0] == "bd" and (reply := bd_reply(argv, fix)) is not None:
+            return reply
+        if tasks is not None and argv[:3] == ["atm", "task", "list"]:
+            return Ok(Output(0, json.dumps(tasks)))
+        return base(argv, fix, **kw)
+
+    args = SimpleNamespace(
+        phase=None, root=ROOT, stack=False, timeout=30, json=False, all=False, min_age=10, state_file=None
+    )
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
+    return capsys.readouterr().out.splitlines()
+
+
+def count(lines: list[str], key: str) -> str:
+    label = next(label for k, label, _ in queues.QUEUES if k == key)
+    return next(line for line in lines if line.startswith(f"  {label:42}")).removeprefix(f"  {label:42}").split()[0]
+
+
+def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_root_prefix(tmp_path, capsys):
+    # Layer 5 (owner): rows None -> "?" for bead-state queues; ATM queues count tasks whose id starts "<root>.".
+    tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
+    out = main_lines(tmp_path, capsys, timeout, tasks)
+    assert out[1].startswith(f"root bead {ROOT} not checked in time")
+    assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 2
+    assert (count(out, "in_flight"), count(out, "task_stalled"), count(out, "needs_dev")) == ("1", "1", "?")
+    assert not any(line.startswith(("STALE", "ready: computed")) for line in out)
+
+
+def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
+    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache.parent.mkdir(parents=True)
+    cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:00:00+00:00"}))
+    out = main_lines(tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "list" in argv else None)
+    assert out[3] == "STALE: bead rows as of 2026-10-19T11:00:00+00:00 (bd list failed)"
+    assert out[4].startswith("bd read failed: bd --readonly list --all") and count(out, "needs_dev") == "1"
+
+
+def test_ready_failure_prints_computed_line(tmp_path, capsys):
+    out = main_lines(tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "ready" in argv else None)
+    assert out[3] == "ready: computed (bd ready timed out or failed)" and out[4].startswith("bd read failed")
+
+
+def without_root(argv, fix, show):
+    if "list" in argv:
+        return Ok(Output(0, json.dumps(fixture_rows()[1:])))
+    return show(argv, fix) if "show" in argv else None
+
+
+def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, capsys):
+    # #609: the root problem is a line with its fix; the rest of the report still prints.
+    gone = Err(CommandFailed("command_failed", (), 1, f"Issue {ROOT} not found", "x"))
+    out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: gone))
+    assert out[1] == f"phase bj has no root bead {ROOT}: pour it, or restore it if it was removed"
+    assert count(out, "needs_dev") == "1"
+
+
+def test_unlabeled_root_names_the_label_command(tmp_path, capsys):
+    row = Ok(Output(0, json.dumps([bead(ROOT, "root")])))
+    out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: row))
+    assert out[1] == f"root bead {ROOT} lacks phase-bj: run bd update {ROOT} --add-label phase-bj"
+
+
+def test_closed_phase_prints_closed_title_and_reason_then_the_full_table(tmp_path, capsys):
+    # Owner, rule 13: closed phases show the same information (e.g. to check one was not closed prematurely).
+    rows = fixture_rows()
+    rows[0] |= {"status": "closed", "closed_at": "2026-10-19T11:50:00Z", "close_reason": "done"}
+    reply = Ok(Output(0, json.dumps(rows)))
+    out = main_lines(tmp_path, capsys, lambda argv, fix: reply if "list" in argv else None)
+    assert out[1:4] == ["phase bj is closed (closed 2026-10-19T11:50:00Z)", f"title: {ROOT}", "close reason: done"]
+    assert count(out, "needs_dev") == "1"
 
 
 def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tmp_path: Path):
@@ -168,14 +239,15 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
     monkeypatch.setenv("BEADS_DIR", "/elsewhere")
     seen: list = []
     run, calls = fixed_runner(seen)
-    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False), tmp_path, now=NOW, runner=run)
-    assert calls[2][0] == ["atm", "task", "list", "--all", "--json", "--team", "sc-compose", "--as", "comps"]
+    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=run)
+    atm_calls = [argv for argv, _ in calls if argv[0] == "atm"]
+    assert atm_calls[0] == ["atm", "task", "list", "--all", "--json", "--team", "sc-compose", "--as", "comps"]
     assert all("BEADS_DIR" not in env for _, env in seen)
     atm_env = next(env for program, env in seen if program == "atm")
     assert (atm_env["ATM_TEAM"], atm_env["ATM_IDENTITY"]) == ("sc-compose", "comps")
 
 
-def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys):
+def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys, tmp_path: Path):
     # #609, owner: "the 'atm-bd queues' is required to always return an actionable result."
     base, _ = fixed_runner()
 
@@ -184,8 +256,10 @@ def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys):
             return Err(CommandFailed("command_failed", tuple(argv), 1, "daemon refused", fix))
         return base(argv, fix, **kw)
 
-    args = SimpleNamespace(phase=None, root=ROOT, stack=False, json=False, all=False, min_age=10, state_file=None)
-    assert queues.main(args, repo_root=Path("/fixture/product"), runner=run, now=NOW) == 0
+    args = SimpleNamespace(
+        phase=None, root=ROOT, stack=False, timeout=30, json=False, all=False, min_age=10, state_file=None
+    )
+    assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[2].startswith("atm read failed: atm task list") and "daemon refused; run atm doctor" in out[2]
     assert all(any(line.startswith(f"  {label:42}") for line in out) for _, label, _ in queues.QUEUES)
@@ -208,7 +282,10 @@ def git_runner(replies: dict[str, Output | Err]):
 def build_with(replies):
     runner, calls = git_runner(replies)
     return queues.build(
-        SimpleNamespace(phase=None, root=ROOT, stack=False), Path("/fixture/product"), now=NOW, runner=runner
+        SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30),
+        Path("/fixture/product"),
+        now=NOW,
+        runner=runner,
     ), calls
 
 
@@ -244,11 +321,11 @@ def test_start_comes_from_root_base_metadata():
 
     def run(argv, fix, **kw):
         out = runner(argv, fix, **kw)
-        if argv[:3] == ["bd", "--readonly", "list"]:
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
             rows = json.loads(out.value.stdout)
             rows.append(bead(f"{ROOT}.end-1", "phase-end", parent=ROOT, metadata={"base_commit": "S0"}))
             return Ok(Output(0, json.dumps(rows)))
         return out
 
-    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False), Path("/x"), now=NOW, runner=run)
+    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), Path("/x"), now=NOW, runner=run)
     assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
