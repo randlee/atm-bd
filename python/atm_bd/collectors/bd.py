@@ -77,8 +77,19 @@ def cached(path: Path) -> dict[str, Any] | None:
     return data | {"rows": [row for row in data["rows"] if isinstance(row, dict) and row.get("id")]}
 
 
-# fmt: off
-def collect(phase, root, repo: Path, timeout_s=30, runner=None, now=None, deadline=None, clock=time.monotonic, *, ready=True, ids=None):
+def collect(
+    phase,
+    root,
+    repo: Path,
+    timeout_s=30,
+    runner=command.run_result,
+    now=None,
+    deadline=None,
+    clock=time.monotonic,
+    *,
+    with_ready=True,
+    ids=None,
+):
     """data = {rows, ready, read_at, stale, ready_source, root, root_row}; failures go in data["failures"]
     (Result.failure holds the first, for callers that only check one)."""
     now = now or datetime.now(UTC)
@@ -124,15 +135,14 @@ def collect(phase, root, repo: Path, timeout_s=30, runner=None, now=None, deadli
     if ids is not None:
         rows = read(["bd", "show", *ids, "--json"])
         return Result(None, rows) if isinstance(rows, Failure) else Result({"rows": rows})
-    want_ready = ready
     # REQ-ABD-0092: bd ready runs on every collect; its answer is the readiness
     with ThreadPoolExecutor(3) as pool:
         listed = pool.submit(read, ["bd", "--readonly", "list", "--all", *scope])
-        readied = pool.submit(read, ["bd", "--readonly", "ready", *scope]) if want_ready else None
-        shown = None if has_cache or not want_ready else pool.submit(show)
+        readied = pool.submit(read, ["bd", "--readonly", "ready", *scope]) if with_ready else None
+        shown = None if has_cache or not with_ready else pool.submit(show)
     rows, ready = listed.result(), readied.result() if readied else None
     failures = [value for value in (rows, ready) if isinstance(value, Failure)]
-    if not want_ready:
+    if not with_ready:
         found, root_row = "undetermined", None
     elif isinstance(rows, list) and any(row["id"] == root for row in rows):
         found, root_row = "ok", None
@@ -161,7 +171,7 @@ def collect(phase, root, repo: Path, timeout_s=30, runner=None, now=None, deadli
     else:
         ids, source = None, "computed"
         try:  # #609: a malformed row is a Failure at this boundary, never a traceback in queues
-            ids = ready_ids(rows, now) if want_ready and rows is not None else None
+            ids = ready_ids(rows, now) if with_ready and rows is not None else None
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             failures.append(Failure(SOURCE, f"computed readiness: {error!r}", "repair or delete the malformed bead"))
     if found == "found":
@@ -173,5 +183,3 @@ def collect(phase, root, repo: Path, timeout_s=30, runner=None, now=None, deadli
     data = {"rows": rows, "ready": ids, "read_at": read_at, "stale": stale, "ready_source": source}
     data |= {"failures": failures, "root": found, "root_row": root_row}
     return Result(data, failures[0] if failures else None)
-
-# fmt: on

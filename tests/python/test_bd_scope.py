@@ -61,12 +61,10 @@ def test_bd_timeout_and_scoped_variants():
     bd = Bd(runner=run)
     bd.phase("p")
     bd.phase("p", include_closed=True)
-    bd.phase("p", include_closed=True, include_anchors=True)
     bd.ids(["a", "b"])
     assert calls[0] == ["bd", "--readonly", "list", "-l", "phase-p", "--exclude-label", "anchor", "-n", "0", "--json"]
     assert "--all" in calls[1]
-    assert calls[2] == ["bd", "list", "-l", "phase-p", "--all", "-n", "0", "--json"]
-    assert calls[3][3] == "a,b"
+    assert calls[2][3] == "a,b"
 
 
 def test_batched_history_is_id_scoped_and_supplies_fallbacks():

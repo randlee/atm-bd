@@ -210,6 +210,6 @@ def test_runner_error_is_a_failure_with_fix(tmp_path):
     def fail(argv, fix, **kwargs):
         return Err(CommandFailed("command_failed", tuple(argv), 1, "controlled failure", fix))
 
-    result = bd.collect("x", "p", tmp_path, runner=fail, ready=False)
+    result = bd.collect("x", "p", tmp_path, runner=fail, with_ready=False)
     assert result.data["rows"] is None
     assert "controlled failure" in result.failure.error and "bd doctor" in result.failure.fix

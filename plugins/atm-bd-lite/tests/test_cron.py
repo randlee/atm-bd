@@ -43,6 +43,12 @@ def setup_template(tmp_path, monkeypatch):
     (directory / "work.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd/phase-p1.toml").write_text('root = "abd-phase-p1"\n')
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
+    real_collect = cron.bd.collect
+    monkeypatch.setattr(
+        cron.bd,
+        "collect",
+        lambda *a, **k: real_collect(*a, runner=command.run_result, **k),
+    )
     monkeypatch.setattr(cron, "ROOT", tmp_path)
     monkeypatch.setattr(cron, "close_parents", lambda *_args, **_kwargs: ([], []))
     monkeypatch.setattr(
@@ -220,7 +226,7 @@ def test_failed_list_uses_cache_or_reports_once(tmp_path, monkeypatch, cached):
     assert result["result"] == ("handled" if cached else "pass-through")
     assert len(result["cron-output"]) == 1
     assert " ".join(calls[0]) in result["cron-output"][0]["body"]
-    assert "check bd is on PATH" in result["cron-output"][0]["body"]
+    assert "bd doctor" in result["cron-output"][0]["body"]
     assert bool(result.get("atm-action")) == cached
 
 

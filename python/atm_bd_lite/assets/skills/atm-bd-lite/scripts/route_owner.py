@@ -27,8 +27,6 @@ def read(req, ids, deadline):
         if f"Issue {ids[0]} not found" in str(error):  # bd 1.3.4 stderr
             return HookReply.not_applicable()  # ADR-ABD-0003: not a bead here
         return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
-    except (ValueError, TypeError) as error:
-        return Refusal(ErrorId.CACHE_UNAVAILABLE, phase=req.phase, reason=str(error))
 
 
 def run(req, _):

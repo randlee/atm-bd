@@ -31,17 +31,11 @@ def run(envelope):
     try:
         config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
         result = bd.collect(
-            envelope["phase"], config["root"], repo, deadline=deadline, ready=False
+            envelope["phase"], config["root"], repo, deadline=deadline, with_ready=False
         )
         rows = result.data["rows"]
-        skips = []
-        if result.failure:
-            error = result.failure.error
-            fix = result.failure.fix
-            if error.startswith("bd "):
-                cmd = error.partition(":")[0]
-                fix = f"Run `{cmd}` in the repo; check bd is on PATH and the phase beads db opens."
-            skips.append({"kind": "error", "body": f"{error}. {fix}"})
+        err = result.failure
+        skips = [{"kind": "error", "body": f"{err.error}. {err.fix}"}] if err else []
         if rows is None:
             return {"result": "pass-through", "cron-output": skips}
         _, close_skips = close_parents(rows, ROOT, deadline=deadline)
