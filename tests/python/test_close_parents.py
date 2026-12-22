@@ -53,6 +53,7 @@ def test_nested_parents_close_bottom_up(close):
 
 
 @pytest.mark.parametrize("blocker_status", [None, "open", "closed"])
+@pytest.mark.records("REQ-ABD-0099")
 def test_parent_blockers_are_resolved_only_from_phase_list(close, blocker_status):
     run, calls, _ = close
     rows = [

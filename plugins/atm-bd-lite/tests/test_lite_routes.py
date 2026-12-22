@@ -353,7 +353,6 @@ def test_route_specs_have_declared_values_and_reachable_decisions(name):
 
 
 def test_findings_support_stage_specific_metadata_models():
-    from atm_bd.models.beads import FindingBead, QaBead
 
     raw = json.loads(request("task.close", values={"phase": "lite", "ids": ["f1"]}))
     raw["request"]["message_source"]["Template"]["raw_file_bytes"] = list(
@@ -363,7 +362,7 @@ def test_findings_support_stage_specific_metadata_models():
     variables = load_model("models.close:Findings").model_validate(
         {"phase": "lite", "sprint": "s1", "ids": ["f1"]}
     )
-    qa = QaBead.model_validate(
+    qa = Bead.model_validate(
         {
             "id": "t1",
             "status": "closed",
@@ -380,7 +379,7 @@ def test_findings_support_stage_specific_metadata_models():
             },
         }
     )
-    finding = FindingBead.model_validate(
+    finding = Bead.model_validate(
         {
             "id": "f1",
             "metadata": {
@@ -446,3 +445,22 @@ def test_close_task_not_a_bead_is_not_applicable(monkeypatch):
     monkeypatch.setitem(run.__globals__["read"].__globals__, "Bd", MissingBd)
     reply = run(req, model)
     assert json.loads(reply.to_json(Hook.TASK_CLOSE))["result"] == "not-applicable"
+
+
+@pytest.mark.records("REQ-ABL-0038")
+def test_close_multi_bead_read_uses_collector(monkeypatch):
+    from types import SimpleNamespace
+    from atm_bd.collectors import Result
+
+    run = load_script(ROOT / "scripts/close_common.py")
+    read = run.__globals__["read"]
+    calls = []
+
+    def collect(phase, root, repo, **kwargs):
+        calls.append((phase, kwargs))
+        return Result({"rows": [{"id": "sprint"}, {"id": "finding"}]})
+
+    monkeypatch.setitem(read.__globals__, "bd", SimpleNamespace(collect=collect))
+    found = read(SimpleNamespace(phase="lite"), ["sprint", "finding"], 123.0)
+    assert set(found) == {"sprint", "finding"}
+    assert calls == [("lite", {"deadline": 123.0, "ids": ["sprint", "finding"]})]

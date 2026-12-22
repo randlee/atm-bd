@@ -9,7 +9,7 @@ from pathlib import Path
 
 from atm_bd import cron_collect
 from atm_bd.atm import json_call
-from atm_bd.bd import Bd
+from atm_bd.collectors import bd
 from atm_bd.cron_collect import assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
 from atm_bd.nag import nag_closed_tasks
@@ -29,10 +29,18 @@ def run(envelope):
         Path.cwd()
     )  # ADR-ABD-0001: route_hook runs cron in the owner's primary checkout
     try:
-        rows = Bd(repo, deadline=deadline).phase(
-            envelope["phase"], include_closed=True, include_anchors=True
+        config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
+        result = bd.collect(
+            envelope["phase"], config["root"], repo, deadline=deadline, with_ready=False
         )
-        _, skips = close_parents(rows, ROOT, deadline=deadline)
+        rows = result.data["rows"]
+        err = result.failure
+        skips = [{"kind": "error", "body": f"{err.error}. {err.fix}"}] if err else []
+        if rows is None:
+            return {"result": "pass-through", "cron-output": skips}
+        _, close_skips = close_parents(rows, ROOT, deadline=deadline)
+        skips.extend(close_skips)
+        # REQ-ABD-0092: readiness from ready.py
         ready = ready_ids(rows, datetime.now(UTC))
         beads = [
             r
@@ -47,7 +55,6 @@ def run(envelope):
         opened = [
             t for t in tasks if t.get("state", "").lower() in ("assigned", "active")
         ]
-        config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
         lead = config.get("phase-lead") if isinstance(config, dict) else None
 
         def run_atm(args, identity=None, team=None):

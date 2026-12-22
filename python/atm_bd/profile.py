@@ -78,6 +78,14 @@ def _config(ctx: PhaseContext) -> PhaseConfig:
     return ctx.config
 
 
+def phase_root(repo: Path, name: str) -> tuple[str | None, dict]:
+    raw = phase._raw(repo / ".atm-bd" / f"phase-{name}.toml")
+    if isinstance(raw, Refusal):
+        raise CommandFailure(raw.message(Hook.START))
+    root = raw.get("root")
+    return (root if isinstance(root, str) else None), raw
+
+
 def missing_attach(beads: list[dict], *, root: str, ref: str, error_id: str, remedy: str) -> Finding | None:
     if any(str(bead.get("id", "")).startswith(f"{root}.{ref}-") for bead in beads):
         return None
@@ -124,11 +132,8 @@ class CoreProfile:
 
     def cancel(self, ctx: PhaseContext, reason: str, *, runner=None) -> None:
         config, repo = _config(ctx), ctx.beads_repo
-        raw = phase._raw(repo / ".atm-bd" / f"phase-{config.phase}.toml")
-        if isinstance(raw, Refusal):
-            raise CommandFailure(raw.message(Hook.START))
-        root = raw.get("root")
-        if not isinstance(root, str) or not root:
+        root, _ = phase_root(repo, config.phase)
+        if not root:
             raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root")
         bd = Bd(repo, runner=runner)
         beads = bd.phase(config.phase)

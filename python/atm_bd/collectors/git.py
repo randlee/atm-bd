@@ -71,6 +71,7 @@ def collect(
             merged = [{"branch": n} for n in sorted(refs("--merged", trunk_sha, *scope))]
             raw = refs("--no-merged", trunk_sha, "--no-merged", base_sha, *scope)
         else:
+            # REQ-ABD-0100: stack layers are the branches whose history contains the trunk
             raw = refs("--contains", trunk, "--no-merged", trunk, "--no-merged", base_branch)
         head = {name: r.get("local") or r["origin"] for name, r in raw.items()}
         names = sorted(head)
@@ -82,6 +83,7 @@ def collect(
             issues = [f"{x} has phase commits that never landed" for x in [*line, *forks]]
         else:
             issues = [f"{f} needs rebase onto {line[-1]} (fork off {off})" for f, off in forks.items() if line]
+        # REQ-ABD-0100: each layer is marked unpushed when it has no origin ref
         issues += [f"{x} not pushed" for x in [*line, *forks] if "origin" not in raw[x]]
         layers = [{"branch": a, "head": head[a]} for a in line]
         data = {"state": "landed" if landing else "open", "landing": landing, "layers": layers, "merged": merged}

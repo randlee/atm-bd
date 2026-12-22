@@ -173,16 +173,14 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
         namespace = module["run"].__globals__
         namespace["close_parents"] = lambda *_args, **_kwargs: ([], [])
 
-        class FakeBd:
-            def __init__(self, *_args, **_kwargs):
-                pass
-
-            def phase(self, _phase, **_kwargs):
-                return []
-
-        namespace["Bd"] = FakeBd
+        namespace["bd"] = SimpleNamespace(
+            collect=lambda *_a, **_k: SimpleNamespace(data={"rows": []}, failure=None)
+        )
         namespace["json_call"] = lambda *_args, **_kwargs: []
-        namespace["_raw"] = lambda *_args, **_kwargs: {"phase-lead": "lead"}
+        namespace["_raw"] = lambda *_args, **_kwargs: {
+            "phase-lead": "lead",
+            "root": "abd-phase-lite",
+        }
         namespace["nag_closed_tasks"] = lambda *_args, **_kwargs: []
         namespace["assign_actions"] = lambda *_args, **_kwargs: ([], [])
         print(json.dumps(module["run"](json.loads(sys.stdin.read()))))

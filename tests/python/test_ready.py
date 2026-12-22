@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from atm_bd.ready import ready_ids
 
 NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
@@ -43,11 +44,13 @@ def test_blocker_outside_the_phase_is_ignored():
     assert ready_ids([bead("a", deps=[blocks("other-phase-bead")])], NOW) == {"a"}
 
 
+@pytest.mark.records("REQ-ABD-0092")
 def test_child_of_blocked_parent_is_not_ready():
     rows = [bead("x"), bead("p", status="in_progress", deps=[blocks("x")]), bead("c", parent="p")]
     assert ready_ids(rows, NOW) == {"x"}
 
 
+@pytest.mark.records("REQ-ABD-0092")
 def test_grandchild_of_blocked_grandparent_is_not_ready():
     rows = [
         bead("x"),

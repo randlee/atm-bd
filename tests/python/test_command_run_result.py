@@ -51,6 +51,7 @@ def install(monkeypatch, *, timeout: bool) -> list[tuple[int, int]]:
     return kills
 
 
+@pytest.mark.records("REQ-ABD-0094")
 def test_timeout_kills_the_process_group_reaps_and_closes_pipes(monkeypatch: pytest.MonkeyPatch) -> None:
     # Owner: "a cron or hook script must never time out"; a grandchild holding the pipe must not outlive the timeout.
     kills = install(monkeypatch, timeout=True)

@@ -56,6 +56,7 @@ def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | No
     """Replace the whole file (temp file, then os.replace); never an edit in place."""
     try:
         ensure_ignored(path.parent)
+        # REQ-ABD-0093: atomic replace of the whole {rows, read_at} file
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             json.dump({"rows": rows, "read_at": read_at}, out)
@@ -77,15 +78,27 @@ def cached(path: Path) -> dict[str, Any] | None:
 
 
 def collect(
-    phase, root, repo: Path, timeout_s=30, runner=command.run_result, now=None, deadline=None, clock=time.monotonic
+    phase,
+    root,
+    repo: Path,
+    timeout_s=30,
+    runner=command.run_result,
+    now=None,
+    deadline=None,
+    clock=time.monotonic,
+    *,
+    with_ready=True,
+    ids=None,
 ):
     """data = {rows, ready, read_at, stale, ready_source, root, root_row}; failures go in data["failures"]
     (Result.failure holds the first, for callers that only check one)."""
     now = now or datetime.now(UTC)
+    # REQ-ABD-0099: every bd read here carries the phase label (scope) or the root id
     scope = ["-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"]
     path = cache_path(repo, root)
     has_cache = path.exists()
 
+    # REQ-ABD-0094: each bd call is bounded by min(time left, timeout_s) through command.run_by
     def call(argv: list[str]) -> Any:
         return command.run_by(
             deadline, argv, _FIX, runner=runner, clock=clock, timeout_s=timeout_s, cwd=repo, env=command.repo_env()
@@ -105,6 +118,7 @@ def collect(
 
     def show() -> tuple[str, dict[str, Any] | None]:
         """(missing | found | undetermined, the row when bd answered with exactly the root)."""
+        # REQ-ABD-0096: the root state comes from bd show <root>
         done = call(["bd", "--readonly", "show", root, "--json"])
         if isinstance(done, Err):
             error = done.error
@@ -118,13 +132,19 @@ def collect(
         row = next((r for r in rows if isinstance(r, dict) and r.get("id") == root), None)
         return ("found" if row else "missing"), row
 
+    if ids is not None:
+        rows = read(["bd", "show", *ids, "--json"])
+        return Result(None, rows) if isinstance(rows, Failure) else Result({"rows": rows})
+    # REQ-ABD-0092: bd ready runs on every collect; its answer is the readiness
     with ThreadPoolExecutor(3) as pool:
         listed = pool.submit(read, ["bd", "--readonly", "list", "--all", *scope])
-        readied = pool.submit(read, ["bd", "--readonly", "ready", *scope])
-        shown = None if has_cache else pool.submit(show)
-    rows, ready = listed.result(), readied.result()
+        readied = pool.submit(read, ["bd", "--readonly", "ready", *scope]) if with_ready else None
+        shown = None if has_cache or not with_ready else pool.submit(show)
+    rows, ready = listed.result(), readied.result() if readied else None
     failures = [value for value in (rows, ready) if isinstance(value, Failure)]
-    if isinstance(rows, list) and any(row["id"] == root for row in rows):
+    if not with_ready:
+        found, root_row = "undetermined", None
+    elif isinstance(rows, list) and any(row["id"] == root for row in rows):
         found, root_row = "ok", None
     elif shown is not None:
         found, root_row = shown.result()
@@ -133,6 +153,7 @@ def collect(
     else:
         found, root_row = "cached", None
     read_at, stale = now.isoformat(timespec="seconds"), None
+    # REQ-ABD-0093: only a successful list rewrites the cache; a failed list returns cached rows + stale age
     if isinstance(rows, list):
         if written := _write(path, rows, read_at):
             failures.append(written)
@@ -144,12 +165,13 @@ def collect(
             stale = "?"
     else:
         rows, read_at = None, None
+    # REQ-ABD-0092: bd ready's beads when it answers, else ready_ids(rows) marked computed
     if isinstance(ready, list):
         ids, source = {row["id"] for row in ready}, "bd"
     else:
         ids, source = None, "computed"
         try:  # #609: a malformed row is a Failure at this boundary, never a traceback in queues
-            ids = ready_ids(rows, now) if rows is not None else None
+            ids = ready_ids(rows, now) if with_ready and rows is not None else None
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             failures.append(Failure(SOURCE, f"computed readiness: {error!r}", "repair or delete the malformed bead"))
     if found == "found":

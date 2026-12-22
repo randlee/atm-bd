@@ -14,8 +14,7 @@ def route(req, hook: str, repo: Path):
     kind, values = req.template_type(), req.template_vars()
     if kind is None or values is None:
         return HookReply.not_applicable()
-    name = values.get("phase")
-    if name != req.phase:
+    if values.get("phase") != req.phase:
         return HookReply.not_applicable()
     path = phase._path(repo, req.phase)
     if isinstance(path, Refusal) or not path.is_file():
@@ -24,10 +23,8 @@ def route(req, hook: str, repo: Path):
     if isinstance(config, Refusal):
         return config
     profile = (config.get("plugin") or {}).get("profile")
-    if not isinstance(profile, str) or not profile:
-        return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="install the phase profile")
-    root = plugins.profile_root(profile)
-    if root is None:
+    root = plugins.profile_root(profile) if isinstance(profile, str) and profile else None
+    if root is None or not isinstance(profile, str):
         return Refusal(ErrorId.PHASE_CONFIG_INVALID, cause="install the phase profile")
     row = next((r for r in route_table(root, profile) if r["hook"] == hook and kind in r["types"]), None)
     if row is None:

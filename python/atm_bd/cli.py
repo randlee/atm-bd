@@ -33,7 +33,7 @@ from .compiler import transaction_compiler
 from .cron_errors import CommandFailure
 from .models import beads, route_contract
 from .plan_graph import build_graph, export_graph
-from .profile import CoreProfile, _load_profile, _Loaded, context
+from .profile import CoreProfile, _load_profile, _Loaded, context, phase_root
 
 
 def _refusal(id: ErrorId, hook: Hook, **context: str) -> CommandFailure:
@@ -44,11 +44,9 @@ def plan_export(phase_name: str, *, cwd: Path | None = None) -> None:
     """Export the console index and DAG from a single live bead snapshot."""
     config, repo = _config(phase_name, cwd)
     profile = _load_profile(config, repo).profile
-    raw = phase._raw(repo / ".atm-bd" / f"phase-{phase_name}.toml")
-    if isinstance(raw, Refusal):
-        raise CommandFailure(raw.message(Hook.START))
+    root, raw = phase_root(repo, phase_name)
     settings = dict(raw.get("plugin") or {})
-    root = settings["root"] = raw.get("root")
+    settings["root"] = root
     plan = raw.get("plan")
     if not isinstance(root, str) or not root or not isinstance(plan, str):
         raise CommandFailure("PHASE_CONFIG_INVALID: phase file needs root and plan")
@@ -84,14 +82,6 @@ def _config(phase_name: str, cwd: Path | None) -> tuple[PhaseConfig, Path]:
 
 def _load(phase_name: str, cwd: Path | None, argv: Sequence[str] = ()) -> _Loaded:
     return _load_profile(*_config(phase_name, cwd), argv)
-
-
-def _phase_root(repo: Path, name: str) -> tuple[str | None, dict]:
-    raw = phase._raw(repo / ".atm-bd" / f"phase-{name}.toml")
-    if isinstance(raw, Refusal):
-        raise CommandFailure(raw.message(Hook.START))
-    root = raw.get("root")
-    return (root if isinstance(root, str) else None), raw
 
 
 def _run(commands: list[list[str]], loaded: _Loaded, hook: Hook) -> None:
@@ -168,7 +158,7 @@ def verify(
 ) -> None:
     repo = _repo(cwd)  # ADR-ABD-0001: atm-bd uses its primary checkout
     loaded = _load(phase_name, repo, argv)
-    root, raw = _phase_root(repo, phase_name)
+    root, raw = phase_root(repo, phase_name)
     profile = (raw.get("plugin") or {}).get("profile", "")
     check = partial(_validate_bead_models, root=root or "", profile=profile, match=raw.get("match"), phase=phase_name)
     if plan is None:
@@ -289,7 +279,6 @@ def queues(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()
 
 
 def cron(phase_name: str, *, cwd: Path | None = None, argv: Sequence[str] = ()) -> None:
-    """One headless tick: the core runs the atm commands the profile's cron method returns."""
     loaded = _load(phase_name, cwd, argv)
     _run(loaded.profile.cron(loaded.context), loaded, Hook.START)
 

@@ -1,0 +1,15 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+d:github-collector-abd-0090 a jj:Definition ; jj:term "github collector" ;
+    jj:text "The github collector is the part of `atm-bd queues` that, for each given stack layer, reads its open pull request from GitHub and checks that the pull request's base is the layer below." ;
+    jj:source "python/atm_bd/collectors/github.py" ; jj:attachedTo a:github-collector-abd-0090 .
+a:github-collector-abd-0090 a jj:Attachment ; jj:record r:REQ-ABD-0090 .
+d:git-collector-abd-0090 a jj:Definition ; jj:term "git collector" ;
+    jj:text "The git collector is the part of `atm-bd queues` that finds the stack layers from the local git repository." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:git-collector-abd-0090 .
+a:git-collector-abd-0090 a jj:Attachment ; jj:record r:REQ-ABD-0090 .
+<urn:judge-jev:attachment:abd-0090/stack-layers> a jj:Attachment ;
+    jj:definition d:stack-layers-abd-0100 ; jj:record r:REQ-ABD-0090 .

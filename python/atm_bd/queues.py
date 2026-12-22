@@ -14,10 +14,10 @@ from typing import Any
 from . import command
 from . import phase as config
 from .collectors import Failure, atm, bd, git, github, host
-from .ready import edges
+from .ready import blockers
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
-# Owner, phase m: 0 complete, 3 partial, 2 nothing usable (no bead rows and atm failed).
+# REQ-ABD-0095 (owner, phase m): 0 complete, 3 partial, 2 nothing usable (no bead rows and atm failed).
 COMPLETE, PARTIAL, FAILED = 0, 3, 2
 QUEUES = [
     ("in_flight", "In flight (ATM task open)", "assignee"),
@@ -117,6 +117,7 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
     # #609, owner: collectors in parallel so one slow source never hides the others. git needs the start commit;
     # owner 12-20: "Isn't this in cache after first run": the start never changes once a phase starts, so with a
     # cache file git reads it there and runs beside bd; only with no cache file does the stack task wait for bd.
+    # REQ-ABD-0100: queues tasks run concurrently; with a cache file the git start comes from it
     cache = bd.cached(bd.cache_path(repo_root, root))
     pool = ThreadPoolExecutor(4)
     bd_future = pool.submit(bd.collect, phase, root, repo_root, timeout, runner, now, deadline)
@@ -129,14 +130,15 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
     by_id = {bead["id"]: bead for bead in rows or []}
     root_row = by_id.get(root) or data["root_row"] or {}
     ready: set[str] = data["ready"] or set()
-    # #609: every bd problem is a line with its fix; the rest of the report still prints.
+    # REQ-ABD-0095, #609: every bd problem is a line with its fix; the rest of the report still prints.
     alerts = {"missing": f"phase {phase} has no root bead {root}: pour it, or restore it if it was removed"}
     alerts["unlabeled"] = f"root bead {root} lacks phase-{phase}: run bd update {root} --add-label phase-{phase}"
     alerts["undetermined"] = f"root bead {root} not checked in time: it is missing or lacks phase-{phase}; "
     alerts["undetermined"] += f"check with bd show {root}"
+    # REQ-ABD-0096: a missing, unlabeled or unchecked root is reported with its fix
     header = [alerts[data["root"]]] if data["root"] in alerts else []
     if root_row.get("status") == "closed":
-        # Owner, rule 13: closed phases show the same information, e.g. to check one was not closed prematurely.
+        # REQ-ABD-0098, owner rule 13: closed phases show the same information, e.g. to check one was not closed prematurely.
         header += [f"phase {phase} is closed (closed {root_row.get('closed_at')})", f"title: {root_row.get('title')}"]
         header.append(f"close reason: {root_row.get('close_reason')}")
     if isinstance(stale := data["stale"], int):  # REQ-ABD-0093: compact age, integer floor
@@ -200,9 +202,8 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
             add("claimed_no_task", bead, bead.get("started_at") or bead.get("updated_at"))
             continue
         if status != "open" or bead_id not in ready:
-            blockers = [d["depends_on_id"] for d in edges(bead, by_id, "blocks")]
-            blockers = [b for b in blockers if by_id[b].get("status") not in (None, "closed")]
-            add("not_ready", bead, since, "blocked by " + ",".join(blockers) if blockers else f"status {status}")
+            blocked = blockers(bead, by_id)
+            add("not_ready", bead, since, "blocked by " + ",".join(blocked) if blocked else f"status {status}")
             continue
         if open_children:
             add("not_ready", bead, since, "open children " + ",".join(child["id"] for child in open_children[:3]))
@@ -231,10 +232,10 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
             row |= {"assignee": "-", "priority": None, "since": None, "age": age(None, now)}
             queues["stack_incoherent"].append(row | {"title": f"stack on {trunk}", "detail": issue})
         hub = hub and (_failed(hub.failure) if hub.failure else _github_lines(hub.data))
-    # Owner: a host line on every run, each alert under it.
+    # REQ-ABD-0098, owner: a host line on every run, each alert under it.
     hosted = host_future.result()
     host_lines = [_host_line(hosted.data), *([_failed(hosted.failure)] if hosted.failure else [])]
-    # Owner, phase m: partial on any collector failure, STALE rows, computed readiness, or a root that is not ok.
+    # REQ-ABD-0095, owner phase m: partial on any collector failure, STALE rows, computed readiness, or a root that is not ok.
     partial = data["failures"] or stale is not None or data["ready_source"] == "computed" or data["root"] != "ok"
     partial = partial or tasks.failure or hosted.failure or stack_failed
     status = FAILED if rows is None and tasks.failure else PARTIAL if partial else COMPLETE
@@ -257,6 +258,7 @@ def _stack(source, root: str, integration_branch: str | None, repo: Path, with_g
     if not trunk:
         return None
     # The owner: "start w/ git query of branches 'based' on specified integration branch": git runs on every queues run.
+    # REQ-ABD-0100: the phase start commit is read from `source` (the cache file when it exists)
     end_rows = (bead for bid, bead in by_id.items() if bid.startswith(f"{root}.end-"))
     start = _meta(root_row).get("base") or next(
         (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None

@@ -119,6 +119,7 @@ def report():
     return queues.build(args, Path("/fixture/product"), now=NOW, runner=runner), calls
 
 
+@pytest.mark.records("REQ-ABD-0097")
 def test_build_classifies_each_queue_from_fixed_json_and_uses_one_bd_collect():
     result, calls = report()
     q = result["queues"]
@@ -190,6 +191,7 @@ def count(lines: list[str], key: str) -> str:
     return next(line for line in lines if line.startswith(f"  {label:42}")).removeprefix(f"  {label:42}").split()[0]
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_root_prefix(tmp_path, capsys):
     # Layer 5 (owner): rows None -> "?" for bead-state queues; ATM queues count tasks whose id starts "<root>.".
     tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
@@ -200,6 +202,7 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
     assert not any(line.startswith(("STALE", "ready: computed")) for line in out)
 
 
+@pytest.mark.records("REQ-ABD-0093")
 def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
     cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
     cache.parent.mkdir(parents=True)
@@ -211,6 +214,7 @@ def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
     assert out[5].startswith("bd read failed: bd --readonly list --all") and count(out, "needs_dev") == "1"
 
 
+@pytest.mark.records("REQ-ABD-0092")
 def test_ready_failure_prints_computed_line(tmp_path, capsys):
     out = main_lines(
         tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "ready" in argv else None, code=queues.PARTIAL
@@ -224,6 +228,7 @@ def without_root(argv, fix, show):
     return show(argv, fix) if "show" in argv else None
 
 
+@pytest.mark.records("REQ-ABD-0096")
 def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, capsys):
     # #609: the root problem is a line with its fix; the rest of the report still prints.
     gone = Err(CommandFailed("command_failed", (), 1, f"Issue {ROOT} not found", "x"))
@@ -232,12 +237,14 @@ def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, ca
     assert count(out, "needs_dev") == "1"
 
 
+@pytest.mark.records("REQ-ABD-0096")
 def test_unlabeled_root_names_the_label_command(tmp_path, capsys):
     row = Ok(Output(0, json.dumps([bead(ROOT, "root")])))
     out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: row), code=queues.PARTIAL)
     assert out[2] == f"root bead {ROOT} lacks phase-bj: run bd update {ROOT} --add-label phase-bj"
 
 
+@pytest.mark.records("REQ-ABD-0098")
 def test_closed_phase_prints_closed_title_and_reason_then_the_full_table(tmp_path, capsys):
     # Owner, rule 13: closed phases show the same information (e.g. to check one was not closed prematurely).
     rows = fixture_rows()
@@ -265,6 +272,7 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
     assert (atm_env["ATM_TEAM"], atm_env["ATM_IDENTITY"]) == ("sc-compose", "comps")
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys, tmp_path: Path):
     # #609, owner: "the 'atm-bd queues' is required to always return an actionable result."
     base, _ = fixed_runner()
@@ -323,6 +331,7 @@ def test_git_issue_is_one_stack_incoherent_row_per_issue():
     assert result["stack"] == "0 layers on integrate/phase-bj (open, git) · 0 merged · 1 issue"
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_git_failure_is_the_stack_line_with_its_fix_and_no_row():
     # #609: always an actionable result.
     failed = Err(CommandFailed("command_failed", ("git", "rev-parse"), 128, "fatal: bad revision", "fetch origin"))
@@ -349,6 +358,7 @@ def test_start_comes_from_root_base_metadata():
     assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
 
 
+@pytest.mark.records("REQ-ABD-0100")
 def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
     # Owner 12-20 ("Isn't this in cache after first run"): with a cache file git takes the cached start S0, never the
     # start B1 in bd's fresh rows, so git does not depend on (or wait for) bd's answer.
@@ -371,6 +381,7 @@ def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
     assert "S0..T" in revs and not any(rev.startswith("B1..") for rev in revs)
 
 
+@pytest.mark.records("REQ-ABD-0100")
 def test_no_cache_git_takes_the_start_from_bds_rows(tmp_path):
     # Owner 12-20: git waits for bd's rows only when no cache file exists; the start then comes from those rows.
     runner, calls = git_runner({"rev-parse": Ok(Output(0, "T\nD\n")), "rev-list": Ok(Output(0, "L\n"))})
@@ -421,11 +432,13 @@ GH_PULLS = Ok(
 )
 
 
+@pytest.mark.records("REQ-ABD-0098")
 def test_host_line_on_every_run(tmp_path, capsys):
     # Owner: a host line on every run, each alert under it.
     assert main_lines(tmp_path, capsys, lambda argv, fix: None)[1] == HOST_LINE
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_host_failure_is_a_line_under_the_host_line_and_the_report_still_prints(monkeypatch, tmp_path, capsys):
     # #609: a host failure prints "host read failed: <error>; <fix>" and nothing stops.
     failed = Result(HOST, Failure("host", "/x: denied", "check that /x exists and is readable"))
@@ -449,6 +462,7 @@ def test_without_stack_no_gh_call(tmp_path, capsys):
     assert not any(argv[0] == "gh" for argv in argvs) and not any(line.startswith("github") for line in out)
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_one_failing_collector_leaves_the_others_output(tmp_path, capsys):
     # #609: collectors run in parallel; one failure never hides the others.
     gh_down = Err(CommandFailed("command_failed", ("gh",), 4, "gh auth login required", "f"))
@@ -458,17 +472,20 @@ def test_one_failing_collector_leaves_the_others_output(tmp_path, capsys):
     assert any(line.startswith("atm: ") for line in out) and count(out, "needs_dev") == "1"
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_exit_complete_when_every_collector_reads(tmp_path, capsys):
     # Owner, phase m: exit 0 = complete.
     main_lines(tmp_path, capsys, lambda argv, fix: None, code=queues.COMPLETE)
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_exit_nothing_usable_when_bd_has_no_rows_and_atm_failed(tmp_path, capsys):
     # Owner, phase m: exit 2 = nothing usable (bd rows None AND atm failed); the report still prints.
     out = main_lines(tmp_path, capsys, timeout, code=queues.FAILED, atm_down=True)
     assert any(line.startswith("atm read failed: ") for line in out)
 
 
+@pytest.mark.records("REQ-ABD-0095")
 def test_exit_partial_on_git_failure(tmp_path, capsys):
     # Owner, phase m: exit 3 = partial on any collector failure, here git.
     base, _ = fixed_runner()
@@ -482,3 +499,47 @@ def test_exit_partial_on_git_failure(tmp_path, capsys):
         phase=None, root=ROOT, stack=False, timeout=30, json=True, all=False, min_age=10, state_file=None
     )
     assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == queues.PARTIAL
+
+
+@pytest.mark.records("REQ-ABD-0100")
+def test_queues_starts_independent_readers_concurrently(tmp_path):
+    from threading import Barrier
+
+    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache.parent.mkdir(parents=True)
+    cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T12:00:00+00:00"}))
+    base, _ = fixed_runner()
+    started = Barrier(3)
+
+    def runner(argv, fix, **kwargs):
+        if argv[:4] in (["bd", "--readonly", "list", "--all"], ["atm", "task", "list", "--all"]) or argv[:2] == [
+            "git",
+            "rev-parse",
+        ]:
+            started.wait()
+        return base(argv, fix, **kwargs)
+
+    result = queues.build(
+        SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=runner
+    )
+    assert result["exit"] == queues.COMPLETE
+
+
+@pytest.mark.records("REQ-ABD-0092")
+def test_not_ready_uses_shared_blockers_including_conditional_edges(tmp_path):
+    base, _ = fixed_runner()
+
+    def runner(argv, fix, **kwargs):
+        result = base(argv, fix, **kwargs)
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            rows = json.loads(result.value.stdout)
+            target = next(row for row in rows if row["id"] == "blocked")
+            target["dependencies"][0]["type"] = "conditional-blocks"
+            return Ok(Output(0, json.dumps(rows)))
+        return result
+
+    result = queues.build(
+        SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=runner
+    )
+    blocked = next(row for row in result["queues"]["not_ready"] if row["id"] == "blocked")
+    assert blocked["detail"] == "blocked by prereq"

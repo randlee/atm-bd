@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from atm_bd import command, cron_collect
+from atm_bd.collectors import Result
 from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
 from atm_bd.ready import ready_ids
 
@@ -40,7 +41,14 @@ def setup_template(tmp_path, monkeypatch):
     directory = tmp_path / ".atm-bd/atm-bd-lite/templates"
     directory.mkdir(parents=True)
     (directory / "work.xml.j2").write_text("{{ task_id }}")
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text('root = "abd-phase-p1"\n')
     (tmp_path / "profile.toml").write_text('close_types = ["molecule", "task"]\n')
+    real_collect = cron.bd.collect
+    monkeypatch.setattr(
+        cron.bd,
+        "collect",
+        lambda *a, **k: real_collect(*a, runner=command.run_result, **k),
+    )
     monkeypatch.setattr(cron, "ROOT", tmp_path)
     monkeypatch.setattr(cron, "close_parents", lambda *_args, **_kwargs: ([], []))
     monkeypatch.setattr(
@@ -77,6 +85,7 @@ def reader(*, rows=(), ready=(), tasks=(), members=()):
     return read
 
 
+@pytest.mark.records("REQ-ABD-0099")
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
     rows = [
@@ -91,10 +100,35 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
         seen.append(args)
         return rows
 
-    monkeypatch.setattr(cron.Bd, "run", read)
+    def fake(args, fix, **kw):
+        if args[0] == "bd":
+            seen.append(args)
+            return Ok(Output(0, json.dumps(rows)))
+        return Ok(
+            Output(
+                0,
+                json.dumps([] if args[1] == "task" else {"members": [{"name": "dev"}]}),
+            )
+        )
+
+    monkeypatch.setattr(command, "run_result", fake)
     result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["in"]
-    assert seen == [["list", "-l", "phase-p1", "--all", "-n", "0", "--json"]]
+    assert seen == [
+        [
+            "bd",
+            "--readonly",
+            "list",
+            "--all",
+            "-l",
+            "phase-p1",
+            "--exclude-label",
+            "anchor",
+            "-n",
+            "0",
+            "--json",
+        ]
+    ]
 
 
 def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
@@ -102,11 +136,11 @@ def test_dev_assignment_does_not_read_phase_provider(tmp_path, monkeypatch):
     (tmp_path / ".atm-bd/atm-bd-lite/templates/dev.xml.j2").write_text("{{ task_id }}")
     (tmp_path / ".atm-bd").mkdir(exist_ok=True)
     (tmp_path / ".atm-bd/phase-p1.toml").write_text(
-        '[provider]\ncreate = "invalid config"\n'
+        'root = "abd-phase-p1"\n[provider]\ncreate = "invalid config"\n'
     )
     monkeypatch.chdir(tmp_path)
     row = bead("dev", assignee="dev", metadata={"template": "templates/dev.xml.j2"})
-    monkeypatch.setattr(cron.Bd, "run", lambda *_args, **_kwargs: [row])
+    monkeypatch.setattr(cron.bd, "collect", lambda *a, **k: Result({"rows": [row]}))
     result = cron.run(envelope())
     values = result["atm-action"][0]["request"]["message_source"]["Template"][
         "explicit_values"
@@ -147,30 +181,53 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
 
     monkeypatch.setattr(cron, "close_parents", close)
     monkeypatch.setattr(cron, "assign_actions", assign)
-    monkeypatch.setattr(cron.Bd, "run", read)
+    monkeypatch.setattr(
+        cron.bd,
+        "collect",
+        lambda *a, **k: Result(
+            {"rows": read(type("Ctx", (), {"deadline": k["deadline"]})(), [])}
+        ),
+    )
     assert cron.run(envelope()) == {"result": "pass-through"}
     assert seen == [("list", 128.0), ("close", 128.0), ("assign", 128.0)]
 
 
-def test_bd_read_failure_is_refused(tmp_path, monkeypatch):
+@pytest.mark.records("REQ-ABL-0045")
+@pytest.mark.parametrize("cached", [True, False])
+def test_failed_list_uses_cache_or_reports_once(tmp_path, monkeypatch, cached):
     setup_template(tmp_path, monkeypatch)
-
-    from atm_bd.bd import BdError
-
-    command = "bd list -l phase-p1 --all -n 0 --json"
-
-    def fail(*args, **kwargs):
-        raise BdError(
-            f"bd command failed: {command}: controlled bd failure. Run `{command}` in the repo; check bd is on PATH and the phase beads db opens."
+    path = cron.bd.cache_path(tmp_path, "abd-phase-p1")
+    if cached:
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            json.dumps(
+                {
+                    "rows": [bead("task", assignee="dev")],
+                    "read_at": "2026-01-01T00:00:00+00:00",
+                }
+            )
         )
+    real = command.run_result
+    calls = []
 
-    monkeypatch.setattr(cron.Bd, "run", fail)
+    def fail(args, fix, **kwargs):
+        if args[0] == "bd":
+            calls.append(args)
+            return Err(
+                CommandFailed(
+                    "command_failed", tuple(args), 1, "controlled failure", fix
+                )
+            )
+        return real(args, fix, **kwargs)
+
+    monkeypatch.setattr(command, "run_result", fail)
     result = cron.run(envelope())
-    command = "bd list -l phase-p1 --all -n 0 --json"
-    assert result["result"] == "refused"
-    assert f"bd command failed: {command}: controlled bd failure" in result["message"]
-    assert f"Run `{command}` in the repo" in result["message"]
-    assert "check bd is on PATH and the phase beads db opens" in result["message"]
+    assert len(calls) == 1 and "ready" not in calls[0]
+    assert result["result"] == ("handled" if cached else "pass-through")
+    assert len(result["cron-output"]) == 1
+    assert " ".join(calls[0]) in result["cron-output"][0]["body"]
+    assert "bd doctor" in result["cron-output"][0]["body"]
+    assert bool(result.get("atm-action")) == cached
 
 
 def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
@@ -189,7 +246,9 @@ def test_failed_assignment_does_not_block_next_bead(tmp_path, monkeypatch):
         return read_bytes(path)
 
     monkeypatch.setattr(Path, "read_bytes", controlled_read)
-    monkeypatch.setattr(cron.Bd, "run", lambda *_args, **_kwargs: [broken, good])
+    monkeypatch.setattr(
+        cron.bd, "collect", lambda *a, **k: Result({"rows": [broken, good]})
+    )
     result = cron.run(envelope())
     assert [a["request"]["task_id"] for a in result["atm-action"]] == ["good"]
     assert (
@@ -245,6 +304,7 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
     assert steps["phase_report"]["metadata"]["root"] == "p1"
 
 
+@pytest.mark.records("REQ-ABD-0092")
 def test_real_bd_ready_matches_phase_list(tmp_path):
     import os
     import subprocess
@@ -333,7 +393,9 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
 
 def test_nags_only_closed_beads_from_phase_list(tmp_path, monkeypatch):
     setup_template(tmp_path, monkeypatch)
-    (tmp_path / ".atm-bd/phase-p1.toml").write_text('phase-lead = "lead"\n')
+    (tmp_path / ".atm-bd/phase-p1.toml").write_text(
+        'root = "abd-phase-p1"\nphase-lead = "lead"\n'
+    )
     tasks = [
         {"task_id": "qa-task", "assignee": "qa", "state": "active"},
         {
@@ -347,7 +409,9 @@ def test_nags_only_closed_beads_from_phase_list(tmp_path, monkeypatch):
         {"id": "qa-task", "status": "closed", "closed_at": "2026-01-01T00:00:00Z"}
     ]
     monkeypatch.setattr(cron, "json_call", lambda args, team, deadline: tasks)
-    monkeypatch.setattr(cron.Bd, "run", lambda self, args: phase_rows)
+    monkeypatch.setattr(
+        cron.bd, "collect", lambda *a, **k: Result({"rows": phase_rows})
+    )
     seen = []
     monkeypatch.setattr(
         cron,
@@ -387,7 +451,17 @@ def test_one_phase_read_shares_the_tick_deadline(tmp_path, monkeypatch):
         seen.append(("atm", deadline))
         return [{"state": "active", "task_id": "t1"}]
 
-    monkeypatch.setattr(cron, "Bd", FakeBd)
+    monkeypatch.setattr(
+        cron.bd,
+        "collect",
+        lambda phase, root, repo, **kw: Result(
+            {
+                "rows": FakeBd(repo, deadline=kw["deadline"]).phase(
+                    phase, include_closed=True, include_anchors=True
+                )
+            }
+        ),
+    )
     monkeypatch.setattr(cron, "close_parents", close_parents)
     monkeypatch.setattr(cron, "json_call", atm)
     monkeypatch.setattr(cron, "nag_closed_tasks", lambda *args, **kwargs: [])
@@ -425,7 +499,17 @@ def test_tick_reads_once_and_skips_bad_bead_in_list_order(tmp_path, monkeypatch)
         def close(self, ident):
             calls.append(("close", ident))
 
-    monkeypatch.setattr(cron, "Bd", FakeBd)
+    monkeypatch.setattr(
+        cron.bd,
+        "collect",
+        lambda phase, root, repo, **kw: Result(
+            {
+                "rows": FakeBd(repo).phase(
+                    phase, include_closed=True, include_anchors=True
+                )
+            }
+        ),
+    )
     monkeypatch.setattr(cron_collect, "Bd", FakeBd)
     monkeypatch.setattr(cron, "close_parents", cron_collect.close_parents)
     reply = cron.run(envelope())
@@ -476,7 +560,7 @@ def test_worktree_path_is_template_info_and_never_blocks_dispatch(
         bead("good", assignee="dev", metadata={"branch": "fix/good"}),
         bead("missing", assignee="qa", metadata={"branch": "fix/missing"}),
     ]
-    monkeypatch.setattr(cron.Bd, "run", lambda *_args, **_kwargs: rows)
+    monkeypatch.setattr(cron.bd, "collect", lambda *a, **k: Result({"rows": rows}))
     seen = []
     monkeypatch.setattr(
         cron_collect,
@@ -510,11 +594,11 @@ def test_worktree_path_is_template_info_and_never_blocks_dispatch(
 def test_git_failure_still_dispatches(tmp_path, monkeypatch, error):
     setup_template(tmp_path, monkeypatch)
     monkeypatch.setattr(
-        cron.Bd,
-        "run",
-        lambda *_args, **_kwargs: [
-            bead("task", assignee="dev", metadata={"branch": "fix/a"})
-        ],
+        cron.bd,
+        "collect",
+        lambda *a, **k: Result(
+            {"rows": [bead("task", assignee="dev", metadata={"branch": "fix/a"})]}
+        ),
     )
     real = command.run_result
 
