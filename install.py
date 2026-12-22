@@ -210,6 +210,8 @@ def load_install_values(path: Path) -> dict[str, object]:
         _require_string(crate_value.get("artifact"), f"crates[{position}].artifact")
         _require_string(crate_value.get("package"), f"crates[{position}].package")
         _require_string(crate_value.get("cargo_toml"), f"crates[{position}].cargo_toml")
+        if "version" in crate_value:
+            _require_string(crate_value["version"], f"crates[{position}].version")
         publish = _require_boolean(crate_value.get("publish"), f"crates[{position}].publish")
         if "verify_registry_visibility" in crate_value:
             _require_boolean(
@@ -275,11 +277,14 @@ def load_install_values(path: Path) -> dict[str, object]:
         if set(selectors) != {"darwin", "linux", "windows"}:
             raise argparse.ArgumentTypeError("prerelease.selector_dir must declare darwin, linux, and windows")
 
-    _require_entries(
+    python_packages = _require_entries(
         values.get("python_packages"),
         "python_packages",
-        ("artifact", "package", "manifest", "module", "publish"),
+        ("artifact", "package", "manifest", "module"),
     )
+    for position, package in enumerate(python_packages, start=1):
+        if "publish" in package:
+            _require_string(package["publish"], f"python_packages[{position}].publish")
     distributions = _require_entries(
         values.get("python_distributions"),
         "python_distributions",
@@ -346,6 +351,16 @@ def load_install_values(path: Path) -> dict[str, object]:
         channel = _require_mapping(channels[name], f"channels.{name}")
         _require_string(channel.get("workflow"), f"channels.{name}.workflow")
         _require_string_mapping(channel.get("dispatch_inputs"), f"channels.{name}.dispatch_inputs")
+        if "credential_rehearsal_inputs" in channel:
+            _require_string_mapping(channel["credential_rehearsal_inputs"], f"channels.{name}.credential_rehearsal_inputs")
+        if "credential_rehearsal_workflow" in channel:
+            workflow = _require_string(channel["credential_rehearsal_workflow"], f"channels.{name}.credential_rehearsal_workflow")
+            if not re.fullmatch(r"[A-Za-z0-9_-]+\.ya?ml", workflow) or not (PACKAGE_ROOT / ".github/workflows" / workflow).is_file():
+                raise argparse.ArgumentTypeError(f"channels.{name}.credential_rehearsal_workflow must name an installed kit workflow")
+        if "credential_rehearsal_tag_input" in channel:
+            tag_input = _require_string(channel["credential_rehearsal_tag_input"], f"channels.{name}.credential_rehearsal_tag_input")
+            if not PREFLIGHT_WORKFLOW_INPUT.fullmatch(tag_input) or tag_input in channel.get("credential_rehearsal_inputs", {}):
+                raise argparse.ArgumentTypeError(f"channels.{name}.credential_rehearsal_tag_input must be a unique workflow input identifier")
     if "pypi" in channels:
         pypi = _require_mapping(channels["pypi"], "channels.pypi")
         _require_string_mapping(pypi.get("credential_rehearsal_inputs", {}), "channels.pypi.credential_rehearsal_inputs")
@@ -659,6 +674,7 @@ def template_values(values: dict[str, object]) -> dict[str, object]:
     for crate_value in _require_array(values["crates"], "crates"):
         crate = _require_mapping(crate_value, "crates entry")
         converted = _toml_scalars(crate)
+        converted["has_version"] = "version" in crate
         converted["has_verify_registry_visibility"] = "verify_registry_visibility" in crate
         converted.setdefault("verify_registry_visibility", "false")
         converted_crates.append(converted)
@@ -729,6 +745,14 @@ def template_values(values: dict[str, object]) -> dict[str, object]:
         "python_distributions": distributions,
         "npm_packages": [_toml_scalars(entry) for entry in values.get("npm_packages", [])],
         "channels": converted_channels,
+        **{
+            f"channel_rehearsal_{name}": "".join(
+                f"\n{key} = {_toml_literal(channels[name][key])}"
+                for key in ("credential_rehearsal_workflow", "credential_rehearsal_tag_input", "credential_rehearsal_inputs")
+                if name in channels and key in channels[name] and not (name == "pypi" and key == "credential_rehearsal_inputs")
+            )
+            for name in CHANNEL_NAMES
+        },
         "prerelease": template_prerelease,
         "has_readme_dependency_crate": "readme_dependency_crate" in project,
         "has_renderer_archive_path": "renderer_archive_path" in project,
@@ -810,16 +834,26 @@ def render_template(template: Path, values: dict[str, object], output: Path) -> 
             "sc-compose Python bindings are required to install; run "
             ".github/scripts/bootstrap_sc_compose.py first"
         ) from error
+
+    # Remove the 1.9.0 fallback when SC_COMPOSE_VERSION is 1.10.0 or later.
+    def checked(value):
+        if isinstance(value, getattr(sc_compose, "ScError", ())):
+            raise RuntimeError(value.message)
+        return value
+
+    policy = getattr(sc_compose.ComposePolicy, "create", sc_compose.ComposePolicy)
+    request = getattr(sc_compose.ComposeRequest, "create", sc_compose.ComposeRequest)
     template_path = template if template.is_absolute() else PACKAGE_ROOT / template
-    request: ComposeRequest = sc_compose.ComposeRequest(
+    compose_request: ComposeRequest = checked(request(
         root=PACKAGE_ROOT,
-        mode=sc_compose.ComposeMode.file(str(template_path.relative_to(PACKAGE_ROOT))),
+        mode=checked(sc_compose.ComposeMode.file(str(template_path.relative_to(PACKAGE_ROOT)))),
         vars_input=template_values(values),
-        policy=sc_compose.ComposePolicy(strict_undeclared_variables=True),
-    )
-    rendered = sc_compose.compose_file(request).rendered_text
+        policy=checked(policy(strict_undeclared_variables=True)),
+    ))
+    rendered = checked(sc_compose.compose_file(compose_request)).rendered_text
     tomllib.loads(rendered)
-    output.write_text(rendered, encoding="utf-8")
+    # The binding omits the final newline that the sc-compose CLI prints.
+    output.write_text(rendered if rendered.endswith("\n") else rendered + "\n", encoding="utf-8")
 
 
 def main() -> int:
