@@ -7,6 +7,7 @@ sanity-stage rows are left out because the copy drops that stage.
 from __future__ import annotations
 
 import json
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -347,6 +348,51 @@ def test_start_comes_from_root_base_metadata():
 
     queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), Path("/x"), now=NOW, runner=run)
     assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
+
+
+def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
+    # Owner 12-20 ("Isn't this in cache after first run"): with a cache file git takes the cached start and runs
+    # beside bd. bd list blocks until the test has seen git's call, so a git that waited for bd would never run.
+    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache.parent.mkdir(parents=True)
+    cached_rows = [bead(ROOT, "root", metadata={"integration_branch": "integrate/phase-bj", "base": "S0"})]
+    cache.write_text(json.dumps({"rows": cached_rows, "read_at": "earlier"}), encoding="utf-8")
+    runner, calls = git_runner({"rev-parse": Ok(Output(0, "T\nD\n")), "rev-list": Ok(Output(0, "L\n"))})
+    git_seen, release = threading.Event(), threading.Event()
+
+    def run(argv, fix, **kw):
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            release.wait()
+        out = runner(argv, fix, **kw)
+        if argv[:2] == ["git", "rev-list"]:
+            git_seen.set()
+        return out
+
+    args = SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30)
+    worker = threading.Thread(target=queues.build, args=(args, tmp_path), kwargs={"now": NOW, "runner": run})
+    worker.start()
+    try:
+        assert git_seen.wait(60), "git never ran while bd list was held"
+        assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
+    finally:
+        release.set()
+        worker.join()
+
+
+def test_no_cache_git_takes_the_start_from_bds_rows(tmp_path):
+    # Owner 12-20: git waits for bd's rows only when no cache file exists; the start then comes from those rows.
+    runner, calls = git_runner({"rev-parse": Ok(Output(0, "T\nD\n")), "rev-list": Ok(Output(0, "L\n"))})
+
+    def run(argv, fix, **kw):
+        out = runner(argv, fix, **kw)
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            rows = json.loads(out.value.stdout)
+            rows[0]["metadata"]["base"] = "B1"
+            return Ok(Output(0, json.dumps(rows)))
+        return out
+
+    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=run)
+    assert ["git", "rev-list", "--first-parent", "B1..T"] in [argv for argv, _ in calls]
 
 
 def stack_main(capsys, tmp_path, stack, gh_reply, code=queues.COMPLETE):
