@@ -35,12 +35,10 @@ verify_registry_visibility = true
 
 
 [[python_packages]]
-# published from 0.25.0: #206 removed the bd_cache_rs dependency (Rand 11 Dec 09:28 PT)
 artifact = "atm-bd-wheel"
 package = "atm-bd"
 manifest = "pyproject.toml"
 module = "atm_bd_types"
-publish = true
 
 [[python_distributions]]
 name = "atm-bd"

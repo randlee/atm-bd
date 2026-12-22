@@ -33,8 +33,7 @@
       "artifact": "atm-bd-wheel",
       "package": "atm-bd",
       "manifest": "pyproject.toml",
-      "module": "atm_bd_types",
-      "publish": false
+      "module": "atm_bd_types"
     }
   ],
   "python_distributions": [
@@ -68,5 +67,25 @@
       "develop",
       "main"
     ]
-  }
+  },
+  "channels": {
+    "pypi": {
+      "workflow": "pypi-publish.yml",
+      "dispatch_inputs": {
+        "target": "production"
+      },
+      "credential_rehearsal_inputs": {
+        "target": "testpypi"
+      },
+      "test_repository": "testpypi",
+      "production_repository": "pypi"
+    }
+  },
+  "preflight_checks": [
+    {
+      "id": "release-reports",
+      "description": "Committed reports exist and are clean for every shipped profile",
+      "run": "python3 -m pip install . && python3 .github/scripts/check_release_reports.py --version \"$(python3 -c 'import tomllib; print(tomllib.load(open(\"Cargo.toml\", \"rb\"))[\"workspace\"][\"package\"][\"version\"]')\")\""
+    }
+  ]
 }
