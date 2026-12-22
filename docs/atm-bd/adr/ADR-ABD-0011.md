@@ -1,7 +1,7 @@
 # Decision: atm-bd queues is built from parallel collectors
 
 **Status:** Approved  
-**Version:** 1.2.1  
+**Version:** 1.2.2  
 **Created:** 2026-12-17  
 **Last Updated:** 2026-12-22  
 **Owner:** Rand Lee  
@@ -98,7 +98,7 @@ Revision 1.2.0: a report built from parallel collectors with a caller deadline s
 - (1.2.0) The report is no longer comparable line by line with the orchestration baseline at `9ab8be433`; that diff check no longer applies.
 - (1.2.0) A report built before the deadline may be partial; readers must check which collectors did not finish.
 - (1.2.0) atm-bd carries and maintains its own collectors, bead cache and readiness code instead of copied code.
-- (1.2.1) Queues and cron may disagree on which beads are ready: `atm-bd queues` reports `bd ready`'s beads when `bd ready` answers, while the lite cron never runs `bd ready` and takes `ready_ids` of the rows its tick read (REQ-ABL-0044), which ignores a blocker outside the phase.
+- (1.2.1) Queues and cron may disagree on which beads are ready: `atm-bd queues` reports `bd ready`'s beads when `bd ready` answers, while the lite cron never runs `bd ready` and takes `ready_ids` of the rows its tick read (REQ-ABL-0044), which treats a blocker outside the phase as blocking unless bd ready has cleared it (REQ-ABD-0101). Amended 1.2.2 for Rand Lee's rulings of 22 Dec 2026: "proceed w/ tracking outside blockers" and "anchors are not used to block. anchors are info".
 - It supersedes the parts of REQ-ABD-0039 and REQ-ABD-0041 that the copied command cannot meet: the old JSON keys `ready`, `assigned`, `in_flight`, `blocked`, `next_actions`, `must_fix`, `report`, `running`, `warnings` and `idle_agents` (REQ-ABD-0041 statements 2-18); running the `atm-bd verify` phase check (REQ-ABD-0041 statement 1); and the profile `queues` method lists and commands (REQ-ABD-0039 statements 2 and 3). REQ-ABD-0039 statement 1 (cron) stays. Consumers of the old keys must move to the baseline schema (REQ-ABD-0090); the phase file decides the ATM team and identity (REQ-ABD-0091).
 - atm-bd carries a second copy of the command; a fix in the baseline must be copied over by hand.
 - A profile that later adds a sanity stage must restore the removed rows through a new decision.
