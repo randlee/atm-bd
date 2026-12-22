@@ -32,10 +32,6 @@ def collect(
             continue
         devices.add(device)
         disks.append({"path": str(path), "free_bytes": usage.free, "total_bytes": usage.total})
-    data = {
-        "load": load,
-        "cores": cores,
-        "load_pct": None if load is None else round(load / cores * 100),
-        "disks": disks,
-    }
+    data = {"load": load, "cores": cores, "load_pct": None if load is None else round(load / cores * 100)}
+    data["disks"] = disks
     return Result(data, failures[0] if failures else None)

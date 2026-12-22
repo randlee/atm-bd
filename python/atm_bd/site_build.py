@@ -177,12 +177,12 @@ def semver_key(value: str) -> tuple:
     return major, minor, patch, (0, identifiers) if prerelease else (1, ())
 
 
+def is_generated_index(path: pathlib.Path) -> bool:
+    return BANNER in path.read_text(encoding="utf-8", errors="replace")[:500]
+
+
 def profile_reports(profile: pathlib.Path) -> list[tuple[pathlib.Path, str]]:
-    folders = {
-        index.parent
-        for index in profile.rglob("index.html")
-        if BANNER not in index.read_text(encoding="utf-8", errors="replace")[:500]
-    }
+    folders = {index.parent for index in profile.rglob("index.html") if not is_generated_index(index)}
     items = [(folder / "index.html", report_title(folder / "index.html", folder.name)) for folder in folders]
     items.extend(
         (path, report_title(path, path.stem))
