@@ -609,3 +609,17 @@ script = "scripts/missing.py"
 """)
     issues = compile_transactions(tmp_path)["issues"]
     assert {issue["status"] for issue in issues} >= {"MODEL INVALID", "SCRIPT MISSING", "DUPLICATE ROUTE"}
+
+
+def test_template_examples_reports_a_returned_sc_error_on_sc_compose_1_10(monkeypatch):
+    # sc-compose 1.10 returns ScError instead of raising (arch-comp@sc-compose, owner go-ahead 2026-12-21).
+    import sc_compose
+    from atm_bd.compiler import transaction_compiler
+
+    class ScError:
+        code, message = "ERR_PARSE", "bad front matter"
+
+    monkeypatch.setattr(sc_compose, "ScError", ScError, raising=False)
+    monkeypatch.setattr(sc_compose, "parse_template_document", lambda _text: ScError())
+    with pytest.raises(TypeError, match="ERR_PARSE: bad front matter"):
+        transaction_compiler._template_examples("x", required=True)
