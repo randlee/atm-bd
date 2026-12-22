@@ -77,6 +77,12 @@ def fixed_runner(seen=None):
 
     def run(argv, fix, *, cwd=None, env=None, **kwargs):
         calls.append((list(argv), cwd))
+        if argv[0] == "git":
+            # Git runs on every queues run (owner: "start w/ git query of branches 'based' on specified integration
+            # branch"); this fixed reply is an open trunk with no layers: an empty stack.
+            if argv[1] == "rev-parse":
+                return Ok(Output(0, "T\nB\n"))
+            return Ok(Output(1 if argv[1] == "merge-base" else 0, ""))
         if seen is not None:
             seen.append((argv[0], env))
         if argv[:3] == ["bd", "--readonly", "list"]:
@@ -117,7 +123,8 @@ def test_build_classifies_each_queue_from_fixed_json_and_uses_four_batched_reads
     assert [row["id"] for row in q["ready_other"]] == ["other-ready"]
     assert [row["id"] for row in q["not_ready"]] == ["blocked", "prereq"]
     scoped = ["-l", "phase-bj", "--exclude-label", "anchor", "-n", "0", "--json"]
-    assert [argv for argv, _ in calls] == [
+    assert ["git", "rev-parse", "integrate/phase-bj", "origin/develop"] in [argv for argv, _ in calls]
+    assert [argv for argv, _ in calls if argv[0] != "git"] == [
         ["bd", "--readonly", "list", *scoped],
         ["bd", "ready", *scoped],
         ["atm", "task", "list", "--all", "--json", "--team", "phase-team", "--as", "phase-lead"],
@@ -163,3 +170,65 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
     assert all("BEADS_DIR" not in env for _, env in seen)
     atm_env = next(env for program, env in seen if program == "atm")
     assert (atm_env["ATM_TEAM"], atm_env["ATM_IDENTITY"]) == ("sc-compose", "comps")
+
+
+def git_runner(replies: dict[str, Output | Err]):
+    """A fake runner: git subcommand -> fixed reply; bd/atm reads come from fixed_runner."""
+    base, calls = fixed_runner()
+
+    def run(argv, fix, *, cwd=None, env=None, **kwargs):
+        if argv[0] == "git":
+            calls.append((list(argv), cwd))
+            return replies.get(argv[1], Ok(Output(0, "")))
+        return base(argv, fix, cwd=cwd, env=env, **kwargs)
+
+    return run, calls
+
+
+def build_with(replies):
+    runner, calls = git_runner(replies)
+    return queues.build(
+        SimpleNamespace(phase=None, root=ROOT, stack=False), Path("/fixture/product"), now=NOW, runner=runner
+    ), calls
+
+
+def test_git_issue_is_one_stack_incoherent_row_per_issue():
+    # Owner: "start w/ git query of branches 'based' on specified integration branch" - git, not gh stack view.
+    refs = "refs/heads/a\tA\t\t\nrefs/remotes/origin/a\tA\t\t\nrefs/heads/b\tB\t\t\n"
+    result, _ = build_with(
+        {
+            "rev-parse": Ok(Output(0, "T\nD\n")),
+            "merge-base": Ok(Output(1, "")),
+            "for-each-ref": Ok(Output(0, refs)),
+            "worktree": Ok(Output(0, "")),
+        }
+    )
+    rows = result["queues"]["stack_incoherent"]
+    assert [(row["id"], row["detail"]) for row in rows] == [("stack:integrate/phase-bj:1", "b not pushed")]
+    assert result["stack"] == "0 layers on integrate/phase-bj (open, git) · 0 merged · 1 issue"
+
+
+def test_git_failure_is_the_stack_line_with_its_fix_and_no_row():
+    # #609: always an actionable result.
+    failed = Err(CommandFailed("command_failed", ("git", "rev-parse"), 128, "fatal: bad revision", "fetch origin"))
+    result, _ = build_with({"rev-parse": failed})
+    assert result["queues"]["stack_incoherent"] == []
+    assert result["stack"] == "git read failed: git rev-parse: fatal: bad revision; fetch origin"
+
+
+def test_start_comes_from_root_base_metadata():
+    # Item 3 ruling: start = root metadata "base", else base_commit on a <root>.end-* row.
+    runner, calls = git_runner(
+        {"rev-parse": Ok(Output(0, "T\nD\n")), "merge-base": Ok(Output(0, "")), "rev-list": Ok(Output(0, "L\n"))}
+    )
+
+    def run(argv, fix, **kw):
+        out = runner(argv, fix, **kw)
+        if argv[:3] == ["bd", "--readonly", "list"]:
+            rows = json.loads(out.value.stdout)
+            rows.append(bead(f"{ROOT}.end-1", "phase-end", parent=ROOT, metadata={"base_commit": "S0"}))
+            return Ok(Output(0, json.dumps(rows)))
+        return out
+
+    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False), Path("/x"), now=NOW, runner=run)
+    assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
