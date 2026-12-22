@@ -204,11 +204,11 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
 def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
     cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
     cache.parent.mkdir(parents=True)
-    cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:00:00+00:00"}))
+    cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:55:00+00:00"}))
     out = main_lines(
         tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "list" in argv else None, code=queues.PARTIAL
     )
-    assert out[4] == "STALE: bead rows as of 2026-10-19T11:00:00+00:00 (bd list failed)"
+    assert out[4] == "STALE 5m: bead rows as of 2026-10-19T11:55:00+00:00 (bd list failed)"
     assert out[5].startswith("bd read failed: bd --readonly list --all") and count(out, "needs_dev") == "1"
 
 

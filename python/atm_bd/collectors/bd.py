@@ -125,12 +125,16 @@ def collect(
         found, root_row = show()
     else:
         found, root_row = "cached", None
-    read_at, stale = now.isoformat(timespec="seconds"), False
+    read_at, stale = now.isoformat(timespec="seconds"), None
     if isinstance(rows, list):
         if written := _write(path, rows, read_at):
             failures.append(written)
     elif cache := _cached(path):
-        rows, read_at, stale = cache["rows"], cache.get("read_at", "unknown"), True
+        rows, read_at = cache["rows"], cache.get("read_at", "unknown")
+        try:  # REQ-ABD-0093: stale is the cache's age in whole seconds, "?" when read_at is missing or unparseable
+            stale = int((now - datetime.fromisoformat(read_at)).total_seconds())
+        except (TypeError, ValueError):
+            stale = "?"
     else:
         rows, read_at = None, None
     if isinstance(ready, list):
