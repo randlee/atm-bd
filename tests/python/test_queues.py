@@ -543,3 +543,37 @@ def test_not_ready_uses_shared_blockers_including_conditional_edges(tmp_path):
     )
     blocked = next(row for row in result["queues"]["not_ready"] if row["id"] == "blocked")
     assert blocked["detail"] == "blocked by prereq"
+
+
+@pytest.mark.records("REQ-ABD-0092")
+@pytest.mark.parametrize("cleared,ready", [([], False), (["outside"], True)])
+def test_queues_computed_readiness_uses_cached_outside_clearance(tmp_path, cleared, ready):
+    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache.parent.mkdir(parents=True)
+    cache.write_text(json.dumps({"rows": fixture_rows(), "cleared": cleared, "read_at": "2026-10-19T12:00:00+00:00"}))
+    base, _ = fixed_runner()
+
+    def runner(argv, fix, **kw):
+        if argv[:3] == ["bd", "--readonly", "ready"]:
+            return Err(Timeout("timeout", tuple(argv), 30, fix))
+        result = base(argv, fix, **kw)
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            rows = json.loads(result.value.stdout)
+            rows.append(
+                bead(
+                    "external-dependent",
+                    "dev",
+                    parent=ROOT,
+                    dependencies=[{"issue_id": "external-dependent", "depends_on_id": "outside", "type": "blocks"}],
+                )
+            )
+            return Ok(Output(0, json.dumps(rows)))
+        return result
+
+    report = queues.build(
+        SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=runner
+    )
+    assert any(row["id"] == "external-dependent" for row in report["queues"]["needs_dev"]) is ready
+    if not ready:
+        row = next(row for row in report["queues"]["not_ready"] if row["id"] == "external-dependent")
+        assert row["detail"] == "blocked by outside"

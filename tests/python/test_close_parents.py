@@ -25,7 +25,11 @@ def close(monkeypatch, tmp_path):
                 raise BdError(f"controlled close failure: {ident}")
 
     monkeypatch.setattr(cron_collect, "Bd", FakeBd)
-    return lambda rows: cron_collect.close_parents(rows, tmp_path, deadline=15), calls, failures
+    return (
+        lambda rows, cleared=(): cron_collect.close_parents(rows, tmp_path, deadline=15, cleared=cleared),
+        calls,
+        failures,
+    )
 
 
 @pytest.mark.parametrize(
@@ -63,9 +67,18 @@ def test_parent_blockers_are_resolved_only_from_phase_list(close, blocker_status
     if blocker_status is not None:
         rows.append(parent("blocker", status=blocker_status))
     closed, errors = run(rows)
-    # OWNER-DECISION: unseen blocker - a blocker not in the rows no longer holds the parent open (ready.blockers).
-    assert closed == (["p"] if blocker_status in (None, "closed") else [])
+    assert closed == (["p"] if blocker_status == "closed" else [])
     assert len(calls) == len(closed) and not errors
+
+
+@pytest.mark.records("REQ-ABD-0092")
+def test_parent_can_close_when_external_blocker_is_cleared(close):
+    run, _, _ = close
+    rows = [
+        parent("p", dependencies=[{"type": "blocks", "depends_on_id": "outside"}]),
+        parent("c", parent="p", status="closed"),
+    ]
+    assert run(rows, ["outside"]) == (["p"], [])
 
 
 def test_failed_parent_is_reported_and_other_parent_still_closes(close):

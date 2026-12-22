@@ -160,7 +160,13 @@ def collect(
     if isinstance(rows, list) and isinstance(ready, list):
         by_id = {row["id"]: row for row in rows}
         cleared = sorted(
-            {target for row in ready for target in blockers(by_id.get(row["id"], row), by_id) if target not in by_id}
+            {
+                target
+                for row in ready
+                for bead in (row, by_id.get(row["id"], {}))
+                for target in blockers(bead, by_id)
+                if target not in by_id
+            }
         )
     # REQ-ABD-0093: only a successful list rewrites the cache; a failed list returns cached rows + stale age
     if isinstance(rows, list):

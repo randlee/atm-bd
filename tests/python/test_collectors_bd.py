@@ -243,3 +243,10 @@ def test_ready_failure_preserves_previous_cleared(tmp_path):
     result = collect(tmp_path, [row], None)
     assert result.data["cleared"] == ["outside"] and result.data["ready"] == {"p"}
     assert json.loads(cache(tmp_path).read_text())["cleared"] == ["outside"]
+
+
+@pytest.mark.records("REQ-ABD-0092", "REQ-ABD-0093")
+def test_ready_row_dependencies_are_used_when_list_row_is_sparse(tmp_path):
+    listed = {"id": "p", "status": "open"}
+    ready = {**listed, "dependencies": [{"issue_id": "p", "depends_on_id": "outside", "type": "blocks"}]}
+    assert collect(tmp_path, [listed], [ready]).data["cleared"] == ["outside"]

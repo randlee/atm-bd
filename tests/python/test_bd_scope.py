@@ -4,6 +4,7 @@ import ast
 import subprocess
 from pathlib import Path
 
+import pytest
 from atm_bd.command import CommandFailed, Err, Ok, Output
 
 
@@ -186,3 +187,90 @@ def test_ids_select_all_statuses_and_preserve_missing():
     bd = Bd(runner=runner)
     assert bd.ids(["h", "p", "missing"]) == rows
     assert bd.ids(["missing"]) == []
+
+
+@pytest.mark.records("REQ-ABD-0097")
+def test_automated_bd_reads_use_collector():
+
+    root = Path(__file__).resolve().parents[2] / "python"
+    allow = {
+        "atm_bd/collectors/bd.py",
+        "atm_bd/bd.py",
+        "atm_bd/cli.py",
+        "atm_bd/profile.py",
+        "atm_bd/phase_report.py",
+        "atm_bd_lite/__init__.py",
+    }
+    reads = {
+        "phase",
+        "show",
+        "list",
+        "ready",
+        "history",
+        "plan_beads",
+        "ids",
+        "query",
+        "search",
+        "sql",
+        "export",
+        "count",
+    }
+    violations = []
+    for path in root.rglob("*.py"):
+        name = path.relative_to(root).as_posix()
+        if name in allow:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=name)
+        aliases = {"Bd"}
+        aliases.update(
+            alias.asname or alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+            if alias.name == "Bd"
+        )
+        instances = {
+            target.id
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name)
+            and node.value.func.id in aliases
+            for target in node.targets
+            if isinstance(target, ast.Name)
+        }
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Attribute) and node.func.attr in reads | {"run"}:
+                owner = node.func.value
+                is_bd = (isinstance(owner, ast.Name) and owner.id in instances) or (
+                    isinstance(owner, ast.Call) and isinstance(owner.func, ast.Name) and owner.func.id in aliases
+                )
+                single_show = (
+                    name.endswith("/route_owner.py")
+                    and node.func.attr == "show"
+                    and any(
+                        isinstance(parent, ast.If)
+                        and ast.unparse(parent.test) == "len(ids) > 1"
+                        and any(node is child for branch in parent.orelse for child in ast.walk(branch))
+                        for parent in ast.walk(tree)
+                    )
+                )
+                invoked_read = node.func.attr in reads or any(
+                    isinstance(arg, (ast.List, ast.Tuple))
+                    and any(isinstance(item, ast.Constant) and item.value in reads for item in arg.elts)
+                    for arg in node.args
+                )
+                if is_bd and invoked_read and not single_show:
+                    violations.append(f"{name}:{node.lineno}")
+            for arg in node.args:
+                if isinstance(arg, (ast.List, ast.Tuple)):
+                    words = [
+                        item.value
+                        for item in arg.elts
+                        if isinstance(item, ast.Constant) and isinstance(item.value, str)
+                    ]
+                    if words[:1] == ["bd"] and any(word in reads for word in words[1:]):
+                        violations.append(f"{name}:{node.lineno}")
+    assert not violations
