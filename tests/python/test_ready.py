@@ -40,8 +40,11 @@ def test_conditional_blocks_blocks_like_blocks():
     assert ready_ids(rows, NOW) == set()
 
 
-def test_blocker_outside_the_phase_is_ignored():
-    assert ready_ids([bead("a", deps=[blocks("other-phase-bead")])], NOW) == {"a"}
+@pytest.mark.records("REQ-ABD-0092")
+def test_outside_blocker_blocks_unless_cleared():
+    rows = [bead("a", deps=[blocks("other-phase-bead")])]
+    assert ready_ids(rows, NOW) == set()
+    assert ready_ids(rows, NOW, ["other-phase-bead"]) == {"a"}
 
 
 @pytest.mark.records("REQ-ABD-0092")
@@ -127,3 +130,37 @@ def test_eligibility():
         bead("past", defer_until=EARLIER),
     ]
     assert ready_ids(rows, NOW) == {"past"}
+
+
+@pytest.mark.records("REQ-ABD-0092")
+def test_cleared_does_not_override_open_in_phase_blocker():
+    rows = [bead("outside"), bead("a", deps=[blocks("outside")])]
+    assert "a" not in ready_ids(rows, NOW, ["outside"])
+
+
+@pytest.mark.records("REQ-ABD-0092")
+def test_readiness_consumers_do_not_inspect_dependency_fields():
+    import ast
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2] / "python"
+    failures = []
+    for path in root.rglob("*.py"):
+        if path == root / "atm_bd" / "ready.py":
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        consumers = any(
+            isinstance(node, ast.ImportFrom) and node.module in ("ready", "atm_bd.ready") for node in tree.body
+        )
+        for node in ast.walk(tree):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not consumers and not re.search(r"ready|blocker|dispatchable", node.name):
+                continue
+            literals = {
+                part.value for part in ast.walk(node) if isinstance(part, ast.Constant) and isinstance(part.value, str)
+            }
+            if literals & {"depends_on_id", "blocks", "conditional-blocks", "waits-for"}:
+                failures.append(f"{path.relative_to(root)}:{node.lineno}:{node.name}")
+    assert failures == []

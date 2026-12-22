@@ -35,7 +35,9 @@ def worktrees_by_branch(repo: Path, deadline: float | None = None) -> dict[str, 
     return paths
 
 
-def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:
+def close_parents(
+    rows, profile_root: Path, deadline: float | None = None, *, cleared=()
+) -> tuple[list[str], list[dict[str, str]]]:
     with (profile_root / "profile.toml").open("rb") as source:
         close_types = tomllib.load(source).get("close_types", [])
     bd = Bd(Path.cwd(), deadline=deadline)
@@ -55,7 +57,7 @@ def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tu
             and not row.get("assignee")
             and row.get("status") != "closed"
             and all(child.get("status") == "closed" for child in children[row["id"]])
-            and not blockers(row, by_id)
+            and not blockers(row, by_id, cleared)
         ]
         if not ready:
             return closed, errors

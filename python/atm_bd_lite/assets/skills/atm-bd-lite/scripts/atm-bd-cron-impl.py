@@ -38,15 +38,13 @@ def run(envelope):
         skips = [{"kind": "error", "body": f"{err.error}. {err.fix}"}] if err else []
         if rows is None:
             return {"result": "pass-through", "cron-output": skips}
-        _, close_skips = close_parents(rows, ROOT, deadline=deadline)
+        _, close_skips = close_parents(
+            rows, ROOT, deadline=deadline, cleared=result.data.get("cleared", [])
+        )
         skips.extend(close_skips)
         # REQ-ABD-0092: readiness from ready.py
-        ready = ready_ids(rows, datetime.now(UTC))
-        beads = [
-            r
-            for r in rows
-            if r["id"] in ready and "anchor" not in (r.get("labels") or [])
-        ]
+        ready = ready_ids(rows, datetime.now(UTC), result.data.get("cleared", []))
+        beads = [r for r in rows if r["id"] in ready]
 
         team = envelope["team"]
         tasks = json_call(

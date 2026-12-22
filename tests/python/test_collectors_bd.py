@@ -87,7 +87,11 @@ def test_no_cache_and_list_timeout(tmp_path):
 def test_success_replaces_whole_file(tmp_path):
     seed(tmp_path, [{"id": "old", "status": "open"}])
     collect(tmp_path, ROWS, [])
-    assert json.loads(cache(tmp_path).read_text()) == {"rows": ROWS, "read_at": NOW.isoformat(timespec="seconds")}
+    assert json.loads(cache(tmp_path).read_text()) == {
+        "rows": ROWS,
+        "cleared": [],
+        "read_at": NOW.isoformat(timespec="seconds"),
+    }
     assert sorted(p.name for p in cache(tmp_path).parent.iterdir()) == [".gitignore", "abd-phase-x.beads.json"]
 
 
@@ -213,3 +217,29 @@ def test_runner_error_is_a_failure_with_fix(tmp_path):
     result = bd.collect("x", "p", tmp_path, runner=fail, with_ready=False)
     assert result.data["rows"] is None
     assert "controlled failure" in result.failure.error and "bd doctor" in result.failure.fix
+
+
+@pytest.mark.records("REQ-ABD-0092", "REQ-ABD-0093")
+def test_ready_success_records_cleared_outside_blockers(tmp_path):
+    row = {
+        "id": "p",
+        "status": "open",
+        "dependencies": [{"issue_id": "p", "depends_on_id": "outside", "type": "blocks"}],
+    }
+    result = collect(tmp_path, [row], [row])
+    assert result.data["cleared"] == ["outside"]
+    assert json.loads(cache(tmp_path).read_text())["cleared"] == ["outside"]
+
+
+@pytest.mark.records("REQ-ABD-0092", "REQ-ABD-0093")
+def test_ready_failure_preserves_previous_cleared(tmp_path):
+    row = {
+        "id": "p",
+        "status": "open",
+        "dependencies": [{"issue_id": "p", "depends_on_id": "outside", "type": "blocks"}],
+    }
+    cache(tmp_path).parent.mkdir(parents=True)
+    cache(tmp_path).write_text(json.dumps({"rows": [], "cleared": ["outside"], "read_at": "2026-12-20T17:00:00+00:00"}))
+    result = collect(tmp_path, [row], None)
+    assert result.data["cleared"] == ["outside"] and result.data["ready"] == {"p"}
+    assert json.loads(cache(tmp_path).read_text())["cleared"] == ["outside"]

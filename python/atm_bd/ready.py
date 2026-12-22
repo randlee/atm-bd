@@ -1,7 +1,6 @@
 """The one readiness calculation: which beads `bd ready` would list, decided from one phase read
 (`bd --readonly list -l phase-<x> --all --exclude-label anchor -n 0 --json`). Line citations are to beads
-(github.com/steveyegge/beads) at d021f43ba. A blocker or spawner outside the phase is not in the rows and is ignored:
-the known limit, which `bd claim` still refuses."""
+(github.com/steveyegge/beads) at d021f43ba. Outside blockers stay blocked until bd ready confirms them cleared."""
 
 from __future__ import annotations
 
@@ -18,7 +17,7 @@ SUBTREE_DEPTH = 4
 
 
 # REQ-ABD-0092: the one readiness calculation in atm-bd
-def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
+def ready_ids(rows: list[dict[str, Any]], now: datetime, cleared=()) -> set[str]:
     by_id = {row["id"]: row for row in rows}
     children: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
@@ -38,7 +37,9 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     def reasons(row: dict[str, Any]) -> list[str]:
         # A bead's own blocking edges (blocked_consistency.go:1745-1756, legs 1, 2 and 5 of :1456-1503):
         # blocks and conditional-blocks onto a target that is not closed or pinned; a waits-for gate that holds.
-        return blockers(row, by_id) + [d["depends_on_id"] for d in edges(row, by_id, "waits-for") if gate_holds(d)]
+        return blockers(row, by_id, cleared) + [
+            d["depends_on_id"] for d in edges(row, by_id, "waits-for") if gate_holds(d)
+        ]
 
     def inside(target: str, root: str) -> bool:
         for _ in range(SUBTREE_DEPTH):
@@ -85,13 +86,17 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     return ready
 
 
-def blockers(row: dict[str, Any], by_id: dict[str, Any]) -> list[str]:
+def blockers(row: dict[str, Any], by_id: dict[str, Any], cleared=()) -> list[str]:
     """The ids a row's blocks and conditional-blocks edges point at that are not closed or pinned; cron uses it too."""
-    targets = (d["depends_on_id"] for d in edges(row, by_id, "blocks", "conditional-blocks"))
-    return [target for target in targets if by_id[target].get("status") not in CLEARED]
+    targets = (d["depends_on_id"] for d in edges(row, by_id, "blocks", "conditional-blocks", external=True))
+    return [
+        target
+        for target in targets
+        if (target not in cleared if target not in by_id else by_id[target].get("status") not in CLEARED)
+    ]
 
 
-def edges(row: dict[str, Any], by_id: dict[str, Any], *kinds: str) -> list[dict[str, Any]]:
+def edges(row: dict[str, Any], by_id: dict[str, Any], *kinds: str, external=False) -> list[dict[str, Any]]:
     """A row's own dependency edges of `kinds` onto a bead in `by_id`; queues' blocker line uses it too."""
     return [
         d
@@ -99,8 +104,8 @@ def edges(row: dict[str, Any], by_id: dict[str, Any], *kinds: str) -> list[dict[
         if isinstance(d, dict)
         and d.get("type") in kinds
         and d.get("issue_id", row["id"]) == row["id"]
-        # OWNER-DECISION: unseen blocker - a target not in the rows never blocks (bd claim still refuses it).
-        and d.get("depends_on_id") in by_id
+        and isinstance(d.get("depends_on_id"), str)
+        and (external or d["depends_on_id"] in by_id)
     ]
 
 

@@ -103,7 +103,14 @@ def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch
     def fake(args, fix, **kw):
         if args[0] == "bd":
             seen.append(args)
-            return Ok(Output(0, json.dumps(rows)))
+            return Ok(
+                Output(
+                    0,
+                    json.dumps(
+                        [r for r in rows if "anchor" not in r.get("labels", [])]
+                    ),
+                )
+            )
         return Ok(
             Output(
                 0,
@@ -167,7 +174,7 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
     monkeypatch.setattr(cron.time, "monotonic", lambda: 100.0)
     seen = []
 
-    def close(rows, root, *, deadline=None):
+    def close(rows, root, *, deadline=None, **kwargs):
         seen.append(("close", deadline))
         return [], []
 
@@ -443,7 +450,7 @@ def test_one_phase_read_shares_the_tick_deadline(tmp_path, monkeypatch):
             )
             return []
 
-    def close_parents(rows, root, *, deadline):
+    def close_parents(rows, root, *, deadline, **kwargs):
         seen.append(("parents", deadline))
         return [], []
 
@@ -611,3 +618,25 @@ def test_git_failure_still_dispatches(tmp_path, monkeypatch, error):
         "explicit_values"
     ]
     assert "worktree_path" not in values
+
+
+@pytest.mark.records("REQ-ABD-0092")
+@pytest.mark.parametrize("cleared,expected", [([], False), (["outside"], True)])
+def test_cron_uses_collector_cleared_for_external_blocker(
+    tmp_path, monkeypatch, cleared, expected
+):
+    setup_template(tmp_path, monkeypatch)
+    row = bead("task", assignee="dev")
+    row["dependencies"] = [
+        {"issue_id": "task", "depends_on_id": "outside", "type": "blocks"}
+    ]
+    monkeypatch.setattr(
+        cron.bd, "collect", lambda *a, **kw: Result({"rows": [row], "cleared": cleared})
+    )
+    seen = []
+    monkeypatch.setattr(
+        cron, "close_parents", lambda *a, **kw: (seen.append(kw["cleared"]) or [], [])
+    )
+    result = cron.run(envelope())
+    assert bool(result.get("atm-action")) is expected
+    assert seen == [cleared]

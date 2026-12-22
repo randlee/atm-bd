@@ -34,7 +34,7 @@ from typing import Any
 
 from .. import command
 from ..command import CommandFailed, Err
-from ..ready import ready_ids
+from ..ready import blockers, ready_ids
 from . import Failure, Result, failed
 
 SOURCE = "bd"
@@ -52,14 +52,14 @@ def ensure_ignored(folder: Path) -> None:
         ignore.write_text("*\n", encoding="utf-8")
 
 
-def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | None:
+def _write(path: Path, rows: list[dict[str, Any]], cleared: list[str], read_at: str) -> Failure | None:
     """Replace the whole file (temp file, then os.replace); never an edit in place."""
     try:
         ensure_ignored(path.parent)
         # REQ-ABD-0093: atomic replace of the whole {rows, read_at} file
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as out:
-            json.dump({"rows": rows, "read_at": read_at}, out)
+            json.dump({"rows": rows, "cleared": cleared, "read_at": read_at}, out)
         os.replace(tmp, path)
     except OSError as error:
         return Failure(SOURCE, f"{path}: {error}", f"make {path.parent} writable, then rerun")
@@ -153,9 +153,18 @@ def collect(
     else:
         found, root_row = "cached", None
     read_at, stale = now.isoformat(timespec="seconds"), None
+    old = cached(path) or {}
+    cleared = old.get("cleared", [])
+    if not isinstance(cleared, list):
+        cleared = []
+    if isinstance(rows, list) and isinstance(ready, list):
+        by_id = {row["id"]: row for row in rows}
+        cleared = sorted(
+            {target for row in ready for target in blockers(by_id.get(row["id"], row), by_id) if target not in by_id}
+        )
     # REQ-ABD-0093: only a successful list rewrites the cache; a failed list returns cached rows + stale age
     if isinstance(rows, list):
-        if written := _write(path, rows, read_at):
+        if written := _write(path, rows, cleared, read_at):
             failures.append(written)
     elif cache := cached(path):
         rows, read_at = cache["rows"], cache.get("read_at", "unknown")
@@ -171,7 +180,7 @@ def collect(
     else:
         ids, source = None, "computed"
         try:  # #609: a malformed row is a Failure at this boundary, never a traceback in queues
-            ids = ready_ids(rows, now) if with_ready and rows is not None else None
+            ids = ready_ids(rows, now, cleared) if with_ready and rows is not None else None
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             failures.append(Failure(SOURCE, f"computed readiness: {error!r}", "repair or delete the malformed bead"))
     if found == "found":
@@ -180,6 +189,6 @@ def collect(
         found = "unlabeled" if unlabeled else "ok"
     elif found == "cached":
         found = "ok" if rows is not None and any(row["id"] == root for row in rows) else "undetermined"
-    data = {"rows": rows, "ready": ids, "read_at": read_at, "stale": stale, "ready_source": source}
+    data = {"rows": rows, "ready": ids, "cleared": cleared, "read_at": read_at, "stale": stale, "ready_source": source}
     data |= {"failures": failures, "root": found, "root_row": root_row}
     return Result(data, failures[0] if failures else None)

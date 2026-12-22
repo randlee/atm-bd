@@ -202,7 +202,7 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
             add("claimed_no_task", bead, bead.get("started_at") or bead.get("updated_at"))
             continue
         if status != "open" or bead_id not in ready:
-            blocked = blockers(bead, by_id)
+            blocked = blockers(bead, by_id, data.get("cleared", []))
             add("not_ready", bead, since, "blocked by " + ",".join(blocked) if blocked else f"status {status}")
             continue
         if open_children:
