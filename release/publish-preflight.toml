@@ -7,4 +7,4 @@ schema_version = 1
 [[checks]]
 id = "release-reports"
 description = "Committed reports exist and are clean for every shipped profile"
-run = "python3 -m pip install . && python3 .github/scripts/check_release_reports.py --version \"$(python3 -c 'import tomllib; print(tomllib.load(open(\"Cargo.toml\", \"rb\"))[\"workspace\"][\"package\"][\"version\"]')\")\""
+run = "python3 -m pip install . && python3 .github/scripts/check_release_reports.py --version \"$(python3 -c 'import tomllib; print(tomllib.load(open(\"Cargo.toml\", \"rb\"))[\"workspace\"][\"package\"][\"version\"])')\""
