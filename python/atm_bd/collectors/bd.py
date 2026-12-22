@@ -52,8 +52,10 @@ def ensure_ignored(folder: Path) -> None:
         ignore.write_text("*\n", encoding="utf-8")
 
 
-def _write(path: Path, rows: list[dict[str, Any]], cleared: list[str], read_at: str) -> Failure | None:
+def save(path: Path, rows: list[dict[str, Any]], read_at: str, cleared: list[str] | None = None) -> Failure | None:
     """Replace the whole file (temp file, then os.replace); never an edit in place."""
+    if cleared is None:
+        cleared = (cached(path) or {}).get("cleared", [])
     try:
         ensure_ignored(path.parent)
         # REQ-ABD-0093: atomic replace of the whole {rows, read_at} file
@@ -74,7 +76,11 @@ def cached(path: Path) -> dict[str, Any] | None:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
         return None
-    return data | {"rows": [row for row in data["rows"] if isinstance(row, dict) and row.get("id")]}
+    cleared = data.get("cleared")
+    return data | {
+        "rows": [row for row in data["rows"] if isinstance(row, dict) and row.get("id")],
+        "cleared": cleared if isinstance(cleared, list) else [],
+    }
 
 
 def collect(
@@ -153,24 +159,15 @@ def collect(
     else:
         found, root_row = "cached", None
     read_at, stale = now.isoformat(timespec="seconds"), None
-    old = cached(path) or {}
-    cleared = old.get("cleared", [])
-    if not isinstance(cleared, list):
-        cleared = []
+    cleared = (cached(path) or {}).get("cleared", [])
     if isinstance(rows, list) and isinstance(ready, list):
         by_id = {row["id"]: row for row in rows}
         cleared = sorted(
-            {
-                target
-                for row in ready
-                for bead in (row, by_id.get(row["id"], {}))
-                for target in blockers(bead, by_id)
-                if target not in by_id
-            }
+            {target for row in ready for target in blockers(by_id.get(row["id"], row), by_id) if target not in by_id}
         )
     # REQ-ABD-0093: only a successful list rewrites the cache; a failed list returns cached rows + stale age
     if isinstance(rows, list):
-        if written := _write(path, rows, cleared, read_at):
+        if written := save(path, rows, read_at, cleared):
             failures.append(written)
     elif cache := cached(path):
         rows, read_at = cache["rows"], cache.get("read_at", "unknown")

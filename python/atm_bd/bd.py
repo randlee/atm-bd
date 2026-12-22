@@ -10,6 +10,7 @@ from typing import Any
 from atm_bd_types import ErrorId, Refusal, Status
 
 from . import command
+from .collectors import bd as collector
 from .command import Err, Timeout
 from .cron_errors import CronFailure
 
@@ -59,15 +60,11 @@ class Bd:
         args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
         rows = self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
         if include_closed:
-            if not isinstance(rows, list) or any(not isinstance(row, dict) or not row.get("id") for row in rows):
-                raise BdError("bd list returned invalid rows; run bd doctor and retry")
-            from .collectors import bd as collector
-
-            path = collector.cache_path(self.cwd or Path.cwd(), phase)
-            cleared = (collector.cached(path) or {}).get("cleared", [])
-            failure = collector._write(path, rows, cleared, datetime.now(UTC).isoformat(timespec="seconds"))
-            if failure:
-                raise BdError(f"{failure.error}. {failure.fix}")
+            collector.save(
+                collector.cache_path(self.cwd or Path.cwd(), phase),
+                rows,
+                datetime.now(UTC).isoformat(timespec="seconds"),
+            )
         return rows
 
     def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:

@@ -295,8 +295,7 @@ def test_bd_phase_full_list_updates_phase_cache_preserving_clearance(tmp_path):
 
 
 @pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
-@pytest.mark.parametrize("output", [Err(Timeout("timeout", ("bd",), 1, "fix")), Ok(Output(0, "{}"))])
-def test_bd_phase_failed_or_invalid_list_keeps_cache_bytes(tmp_path, output):
+def test_bd_phase_failed_list_keeps_cache_bytes(tmp_path):
     from atm_bd.bd import Bd, BdError
     from atm_bd.collectors.bd import cache_path
 
@@ -305,5 +304,17 @@ def test_bd_phase_failed_or_invalid_list_keeps_cache_bytes(tmp_path, output):
     before = b'{"rows": [], "cleared": ["outside"], "read_at": "old"}\n'
     path.write_bytes(before)
     with pytest.raises(BdError):
-        Bd(tmp_path, runner=lambda *a, **k: output).phase("p", include_closed=True)
+        Bd(tmp_path, runner=lambda *a, **k: Err(Timeout("timeout", ("bd",), 1, "fix"))).phase("p", include_closed=True)
     assert path.read_bytes() == before
+
+
+@pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
+def test_bd_phase_cache_write_failure_does_not_fail_read(tmp_path, monkeypatch):
+    import json
+
+    from atm_bd.bd import Bd
+    from atm_bd.collectors import Failure, bd
+
+    rows = [{"id": "p"}]
+    monkeypatch.setattr(bd, "save", lambda *a, **k: Failure("bd", "cache unavailable", "repair cache"))
+    assert Bd(tmp_path, runner=lambda *a, **k: Ok(Output(0, json.dumps(rows)))).phase("p", include_closed=True) == rows
