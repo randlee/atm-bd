@@ -590,3 +590,38 @@ a:ap-abd-0031 a jj:Attachment ; jj:definition d:assignment-pass ; jj:record <urn
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ; jj:attachedTo <urn:judge-jev:attachment:profile-base-abd-0069>, <urn:judge-jev:attachment:profile-base-abd-0070> .
 <urn:judge-jev:attachment:profile-base-abd-0069> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0069> .
 <urn:judge-jev:attachment:profile-base-abd-0070> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0070> .
+
+d:queues-source a jj:Definition ; jj:term "queues source" ; jj:text "A queues source is one of the reads `atm-bd queues` builds its report from: bd, atm, the git host and git." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:queues-source-1 .
+a:queues-source-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0095> .
+d:partial-report a jj:Definition ; jj:term "partial report" ; jj:text "A partial report is an `atm-bd queues` report printed while at least one queues source failed or timed out." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:partial-report-1 .
+a:partial-report-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0095> .
+<urn:judge-jev:definition:abd-0094-bd-call> a jj:Definition ; jj:term "bd call" ;
+    jj:text "A bd call is one run of the `bd` command-line program, started as a child process to read beads." ;
+    jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:bd-call-abd-0094> .
+<urn:judge-jev:attachment:bd-call-abd-0094> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0094> .
+<urn:judge-jev:definition:abd-0094-deadline> a jj:Definition ; jj:term "deadline" ;
+    jj:text "The deadline is the moment by which `atm-bd queues` must return: the time it started plus its `--timeout` value." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo <urn:judge-jev:attachment:deadline-abd-0094> .
+<urn:judge-jev:attachment:deadline-abd-0094> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0094> .
+<urn:judge-jev:definition:abd-0097-automated-bd-read> a jj:Definition ; jj:term "automated bd read" ;
+    jj:text "An automated bd read is a bd command that reads beads and is run by `atm-bd queues`, by a cron or by a hook." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo <urn:judge-jev:attachment:automated-bd-read-abd-0097> .
+<urn:judge-jev:attachment:automated-bd-read-abd-0097> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0097> .
+<urn:judge-jev:definition:abd-0097-bd-collector> a jj:Definition ; jj:term "bd collector" ;
+    jj:text "The bd collector is the code in `python/atm_bd/collectors/bd.py` that runs a phase's bd reads and rewrites that phase's cache file `.atm-bd/bead-queues/<root>.beads.json` after each successful `bd list`." ;
+    jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:bd-collector-abd-0097> .
+<urn:judge-jev:attachment:bd-collector-abd-0097> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0097> .
+<urn:judge-jev:definition:abd-0099-bd-query> a jj:Definition ; jj:term "bd query" ;
+    jj:text "A bd query is a bd command that reads beads, such as `bd list`, `bd ready` or `bd show`, run by atm-bd code." ;
+    jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:bd-query-abd-0099> .
+<urn:judge-jev:attachment:bd-query-abd-0099> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0099> .
+<urn:judge-jev:definition:abd-0099-phase-filter> a jj:Definition ; jj:term "phase filter" ;
+    jj:text "A phase filter is the bd option `-l phase-<x>`, which limits the result to beads labeled with phase <x>." ;
+    jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:phase-filter-abd-0099> .
+<urn:judge-jev:attachment:phase-filter-abd-0099> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0099> .
+<urn:judge-jev:definition:abd-0099-bead-filter> a jj:Definition ; jj:term "bead filter" ;
+    jj:text "A bead filter is a bead id given to a bd command, such as `bd show <id>`, which limits the result to that bead." ;
+    jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:bead-filter-abd-0099> .
+<urn:judge-jev:attachment:bead-filter-abd-0099> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0099> .

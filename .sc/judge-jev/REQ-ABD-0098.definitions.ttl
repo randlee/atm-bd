@@ -1,0 +1,13 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+d:host-line-abd-0098 a jj:Definition ; jj:term "host line" ;
+    jj:text "The host line is the line of an `atm-bd queues` report that starts with `host:` and gives the host's CPU load and the free space of each disk queues reads." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:host-line-abd-0098 .
+a:host-line-abd-0098 a jj:Attachment ; jj:record r:REQ-ABD-0098 .
+d:phase-root-bead-abd-0098 a jj:Definition ; jj:term "phase's root bead" ;
+    jj:text "The phase's root bead is the bead named by the `root` key of the phase file of the phase `atm-bd queues` reports on." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:phase-root-bead-abd-0098 .
+a:phase-root-bead-abd-0098 a jj:Attachment ; jj:record r:REQ-ABD-0098 .

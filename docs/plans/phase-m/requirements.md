@@ -26,3 +26,17 @@ Only what Rand stated. Proposals are not included; open points are listed as ope
 ## Open (not agreed)
 A. What exactly the bd collector writes to the cache, and when, when one of the two bd calls succeeds and the other times out.
 B. How queues runs on cron, given rule 4 and rule 5.
+
+## Settled later (Rand, 2026-12-20 to 12-22)
+16. Open point A, as Rand's table (rows = bd list, readiness = bd ready; only `bd list` rows are cached, as {rows, read_at}; `bd ready` is never cached):
+    | bd list | bd ready | rows from | readiness from | cache file |
+    |---|---|---|---|---|
+    | ok | ok | fresh | bd | written |
+    | ok | timeout | fresh | computed from the rows (rule 2), marked computed | written |
+    | timeout | ok | the cache file, marked stale | bd | unchanged |
+    | timeout | timeout | the cache file, marked stale | computed from the cached rows, marked computed | unchanged |
+17. The caller sets the deadline (a hook has 2.5 s, cron 30 s); each bd call gets the time left, never more than `--timeout`; a call with no time left is not run and counts as timed out.
+18. #609 (verbatim): "the 'atm-bd queues' is required to always return an actionable result. if bd timeout occurs, the known results must be shown and a reasonable message displayed." Exit codes: 0 every source answered, 3 a partial report was printed, 2 nothing usable.
+19. The phase root is checked with `bd show <root>`: ok, missing (no such bead), unlabeled (the bead lacks the phase label), or undetermined (no answer in time); a missing or unlabeled root is reported with its fix.
+20. Every automated bd read (queues, cron, hooks) goes through the one bd collector, so cron and hooks keep the cache file current (Rand: "it is important that cron and hooks update cached bd").
+21. git reads the phase start commit from the cache file when one exists, so git does not wait for bd.
