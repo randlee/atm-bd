@@ -1,0 +1,14 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+a:phase-root-abd-0096 a jj:Attachment ; jj:definition d:phase-root-abd-0083 ; jj:record r:REQ-ABD-0096 .
+d:root-state-abd-0096 a jj:Definition ; jj:term "root state" ;
+    jj:text "The root state of a phase root is one of: ok (the bead exists and has the label phase-<x>), missing (bd show finds no bead with exactly that id), unlabeled (the bead exists but lacks the label phase-<x>), or undetermined (bd show gave no answer in time)." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:root-state-abd-0096 .
+a:root-state-abd-0096 a jj:Attachment ; jj:record r:REQ-ABD-0096 .
+d:root-fix-abd-0096 a jj:Definition ; jj:term "root fix" ;
+    jj:text "The root fix of a missing phase root is to pour the root bead or restore it; the root fix of an unlabeled phase root is the command bd update <root> --add-label phase-<x>." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:root-fix-abd-0096 .
+a:root-fix-abd-0096 a jj:Attachment ; jj:record r:REQ-ABD-0096 .

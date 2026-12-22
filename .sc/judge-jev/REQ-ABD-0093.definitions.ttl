@@ -1,0 +1,21 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+d:phase-bead-cache-file-abd-0093 a jj:Definition ; jj:term "phase bead cache file" ;
+    jj:text "The phase bead cache file of a phase is the file `.atm-bd/bead-queues/<root>.beads.json`, where `<root>` is the phase's root bead; there is one per phase." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:phase-bead-cache-file-abd-0093 .
+a:phase-bead-cache-file-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
+d:phase-scoped-bd-list-abd-0093 a jj:Definition ; jj:term "phase-scoped bd list" ;
+    jj:text "A phase-scoped bd list is one `bd list` call filtered to the beads labelled `phase-<x>` of one phase." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:phase-scoped-bd-list-abd-0093 .
+a:phase-scoped-bd-list-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
+d:bd-collector-abd-0093 a jj:Definition ; jj:term "bd collector" ;
+    jj:text "The bd collector is the one atm-bd component through which every automated bd read (queues, cron, hooks) is made." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:bd-collector-abd-0093 .
+a:bd-collector-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
+d:stale-abd-0093 a jj:Definition ; jj:term "stale" ;
+    jj:text "Rows are marked stale when the bd collector returns them from the phase bead cache file instead of a fresh bd list, with a flag saying so." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:stale-abd-0093 .
+a:stale-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .

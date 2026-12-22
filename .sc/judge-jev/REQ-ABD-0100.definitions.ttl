@@ -1,0 +1,27 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+d:queues-tasks-abd-0100 a jj:Definition ; jj:term "queues tasks" ;
+    jj:text "The queues tasks of an `atm-bd queues` run are four: the bd collector, the atm collector, the host collector, and the stack read." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:queues-tasks-abd-0100 .
+a:queues-tasks-abd-0100 a jj:Attachment ; jj:record r:REQ-ABD-0100 .
+d:stack-read-abd-0100 a jj:Definition ; jj:term "stack read" ;
+    jj:text "The stack read is the part of an `atm-bd queues` run that runs the git collector and then, when `--stack` is given, the github collector for the layers git found." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:stack-read-abd-0100 .
+a:stack-read-abd-0100 a jj:Attachment ; jj:record r:REQ-ABD-0100 .
+d:stack-layers-abd-0100 a jj:Definition ; jj:term "stack layers" ;
+    jj:text "The stack layers of a phase are the git branches that carry the phase's work stacked on its integration branch." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:stack-layers-abd-0100 .
+a:stack-layers-abd-0100 a jj:Attachment ; jj:record r:REQ-ABD-0100 .
+d:phase-integration-branch-abd-0100 a jj:Definition ; jj:term "phase integration branch" ;
+    jj:text "The phase integration branch is the branch named by the phase config's `integration_branch` or, when that is absent, by the `integration_branch` metadata of the phase's root bead." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:phase-integration-branch-abd-0100 .
+a:phase-integration-branch-abd-0100 a jj:Attachment ; jj:record r:REQ-ABD-0100 .
+d:phase-start-commit-abd-0100 a jj:Definition ; jj:term "phase start commit" ;
+    jj:text "The phase start commit is the commit the phase started from, recorded as `base` metadata on the phase's root bead or `base_commit` on its end bead; it never changes once the phase starts." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo a:phase-start-commit-abd-0100 .
+a:phase-start-commit-abd-0100 a jj:Attachment ; jj:record r:REQ-ABD-0100 .
+<urn:judge-jev:attachment:abd-0100/phase-bead-cache-file> a jj:Attachment ;
+    jj:definition d:phase-bead-cache-file-abd-0093 ; jj:record r:REQ-ABD-0100 .

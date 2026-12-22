@@ -1,0 +1,26 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+@prefix r: <urn:raptor:repo:atm-bd#> .
+
+a:bead-abd-0092 a jj:Attachment ; jj:definition d:bead ; jj:record r:REQ-ABD-0092 .
+d:bd-ready-abd-0092 a jj:Definition ; jj:term "bd ready" ;
+    jj:text "bd ready is the beads command that lists the beads ready to work on." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:bd-ready-abd-0092 .
+a:bd-ready-abd-0092 a jj:Attachment ; jj:record r:REQ-ABD-0092 .
+d:ready-ids-abd-0092 a jj:Definition ; jj:term "ready_ids" ;
+    jj:text "ready_ids is the function in python/atm_bd/ready.py that decides from a list of bead rows which beads bd ready would list." ;
+    jj:source "python/atm_bd/ready.py" ; jj:attachedTo a:ready-ids-abd-0092 .
+a:ready-ids-abd-0092 a jj:Attachment ; jj:record r:REQ-ABD-0092 .
+d:phase-rows-abd-0092 a jj:Definition ; jj:term "phase rows" ;
+    jj:text "The phase rows are the bead rows that bd list returns for the phase's label, read fresh or from the cache file." ;
+    jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:phase-rows-abd-0092 .
+a:phase-rows-abd-0092 a jj:Attachment ; jj:record r:REQ-ABD-0092 .
+d:computed-abd-0092 a jj:Definition ; jj:term "computed" ;
+    jj:text "computed is the readiness source value shown when the ready beads come from ready_ids instead of bd ready." ;
+    jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo a:computed-abd-0092 .
+a:computed-abd-0092 a jj:Attachment ; jj:record r:REQ-ABD-0092 .
+d:blocked-parent-abd-0092 a jj:Definition ; jj:term "blocked" ;
+    jj:text "A bead is blocked when one of its blocking dependencies targets a bead that is not closed or pinned." ;
+    jj:source "python/atm_bd/ready.py" ; jj:attachedTo a:blocked-parent-abd-0092 .
+a:blocked-parent-abd-0092 a jj:Attachment ; jj:record r:REQ-ABD-0092 .
