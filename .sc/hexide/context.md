@@ -14,7 +14,8 @@ atm-bd is a neutral profile dev kit: the Rust types crate `crates/atm-bd-types` 
 ## Phase m design (queues, collectors, readiness) — findings on any drift
 - One process runner: `command.run_result` (process-group kill on timeout). No other `subprocess.run` with a timeout.
 - One bd read path: `collectors/bd.py` `collect()`, phase-scoped (`-l phase-<x>`), never all beads (REQ-ABD-0097). Cron and hooks use it, so they refresh the cache.
-- One cache file per phase, `.atm-bd/bead-queues/<root>.beads.json` = {rows, read_at}, rewritten whole after a successful list; `bd ready` never cached (REQ-ABD-0093).
+- One cache file per phase, `.atm-bd/bead-queues/phase-<x>.beads.json` = {rows, cleared, read_at}, rewritten whole after a successful list; `cleared` = outside blockers a successful `bd ready` cleared, kept when `bd ready` fails (REQ-ABD-0093).
+- Anchor beads are information only and never block: every bd read excludes them (`--exclude-label anchor`); nothing dispatches, closes or waits on an anchor (Rand 2026-12-22).
 - One readiness calculation: `ready.py` `ready_ids`, used only when `bd ready` fails, marked computed (REQ-ABD-0092). Any other readiness test is a duplicate.
 - The caller sets one deadline; each call gets the time left; no call outlives it (REQ-ABD-0094).
 - Collectors return `Result(data, failure)` and never raise; queues prints what it knows, one line per failure with its fix; exit 0/3/2 (REQ-ABD-0095).
