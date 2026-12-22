@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ..collectors import git
+from ..collectors import atm, git
 from .. import command
 from . import atm_bd, config
 from .log import error_message
@@ -171,14 +171,14 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     integration_branch = integration_branch or _meta(by_id[root]).get("integration_branch")
     ready_rows = _array(run_json(["bd", "ready", *scoped], cwd=repo_root, runner=runner), "bd ready")
     ready = {_valid_id(bead, "bd ready") for bead in ready_rows}
-    tasks = _array(run_json(["atm", "task", "list", "--all", "--json", "--team", team, "--as", lead], cwd=repo_root,
-                            runner=runner, env=command.repo_env(ATM_IDENTITY=lead, ATM_TEAM=team)), "atm task list")
-    task_by_id = {}
-    for task in tasks:
-        task_id = task.get("task_id")
-        if not isinstance(task_id, str) or not task_id:
-            raise QueueFailure("atm task list --all --json: every task row must have task_id: repair its JSON output")
-        task_by_id[task_id] = task
+    # #609, owner: "the 'atm-bd queues' is required to always return an actionable result": an atm failure is the
+    # atm line with its fix and no task rows, never a raise.
+    tasks = atm.collect(phase, team, lead, repo_root, runner=runner)
+    if tasks.failure:
+        atm_note, task_by_id = f"atm read failed: {tasks.failure.error}; {tasks.failure.fix}", {}
+    else:
+        task_by_id = {task["task_id"]: task for task in tasks.data["tasks"]}
+        atm_note = f"atm: {len(task_by_id)} tasks · cron {tasks.data['cron']}"
     unknown = sorted(set(task_by_id) - set(by_id))
     closed: dict[str, dict[str, Any]] = {}
     if unknown:
@@ -270,7 +270,7 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     for rows in queues.values():
         rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "root": root,
-            "integration_branch": integration_branch, "stack": stack_note, "queues": queues}
+            "integration_branch": integration_branch, "stack": stack_note, "atm": atm_note, "queues": queues}
 
 
 def _git_stack(trunk: str, start: str | None, repo: Path, queues: dict[str, list[dict[str, Any]]], now: datetime,
@@ -327,7 +327,8 @@ def _short(text: str, size: int) -> str:
 
 def render(report: dict[str, Any], show_all: bool) -> str:
     queues = report["queues"]
-    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", f"stack: {report['stack']}", "",
+    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", f"stack: {report['stack']}",
+             report["atm"], "",
              f"  {'queue':42} {'count':>5}  next actor"]
     for key, label, actor in QUEUES:
         lines.append(f"  {label:42} {len(queues[key]):>5}  {actor}")
