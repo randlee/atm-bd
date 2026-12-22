@@ -353,7 +353,6 @@ def test_route_specs_have_declared_values_and_reachable_decisions(name):
 
 
 def test_findings_support_stage_specific_metadata_models():
-    from atm_bd.models.beads import FindingBead, QaBead
 
     raw = json.loads(request("task.close", values={"phase": "lite", "ids": ["f1"]}))
     raw["request"]["message_source"]["Template"]["raw_file_bytes"] = list(
@@ -363,7 +362,7 @@ def test_findings_support_stage_specific_metadata_models():
     variables = load_model("models.close:Findings").model_validate(
         {"phase": "lite", "sprint": "s1", "ids": ["f1"]}
     )
-    qa = QaBead.model_validate(
+    qa = Bead.model_validate(
         {
             "id": "t1",
             "status": "closed",
@@ -380,7 +379,7 @@ def test_findings_support_stage_specific_metadata_models():
             },
         }
     )
-    finding = FindingBead.model_validate(
+    finding = Bead.model_validate(
         {
             "id": "f1",
             "metadata": {

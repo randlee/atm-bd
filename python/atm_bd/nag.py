@@ -23,14 +23,16 @@ def nag(
     sender = lead.split("@", 1)[0] if lead else None
     if not rows["rows"]:
         # Workaround for https://github.com/randlee/atm-core/issues/2713.
-        args = ["send", holder, f"[{key}] {message}"]
-        if sender:
-            args.extend(["--as", sender])
-        args.extend(["--task-id", task_id, "--json"])
-        if sender:
-            send(args)
-        else:
-            run(args)
+        args = [
+            "send",
+            holder,
+            f"[{key}] {message}",
+            *(["--as", sender] if sender else []),
+            "--task-id",
+            task_id,
+            "--json",
+        ]
+        (send if sender else run)(args)
     if not lead:
         raise ValueError("set phase-lead in the phase file")
     if elapsed >= timedelta(seconds=escalate_after):

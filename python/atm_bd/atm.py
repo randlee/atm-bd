@@ -118,7 +118,6 @@ def _flag(command: list[str], name: str) -> str | None:
 
 
 def hook_command(hook: str, module: Path, phase: str, cwd: Path) -> list[str]:
-    """Register one task hook script for the phase."""
     return ["atm", "hook", "register", hook, "--module", str(module), "--phase", phase, "--cwd", str(cwd), "--json"]
 
 
