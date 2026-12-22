@@ -625,3 +625,5 @@ a:partial-report-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0
     jj:text "A bead filter is a bead id given to a bd command, such as `bd show <id>`, which limits the result to that bead." ;
     jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:bead-filter-abd-0099> .
 <urn:judge-jev:attachment:bead-filter-abd-0099> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0099> .
+<urn:judge-jev:definition:abd-0097-bd-collector> jj:attachedTo <urn:judge-jev:attachment:bd-collector-abl-0009> .
+<urn:judge-jev:attachment:bd-collector-abl-0009> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .

@@ -106,3 +106,14 @@ d:lite-finished-parent a jj:Definition ; jj:term "lite finished parent" ;
 <urn:judge-jev:attachment:abl-rehome/use-lite-cron-43> a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
 <urn:judge-jev:attachment:abl-rehome/use-dispatchable-bead-43> a jj:Attachment ; jj:definition d:dispatchable-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
 <urn:judge-jev:attachment:abl-rehome/use-phase-lead-43> a jj:Attachment ; jj:definition <urn:judge-jev:definition:phase-lead> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0043> .
+
+# REQ-ABL-0038 0.2: close hook bd queries (Rand Lee, 22 Dec 2026).
+d:close-hook-deadline a jj:Definition ; jj:term "close hook deadline" ;
+    jj:text "The close hook deadline is the moment by which the close hook must answer ATM: the time the close hook started plus the 2.5 seconds a hook has." ;
+    jj:source "python/atm_bd/queues.py" ; jj:attachedTo <urn:judge-jev:attachment:abl-rehome/close-hook-deadline-38> .
+<urn:judge-jev:attachment:abl-rehome/close-hook-deadline-38> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/use-bd-query-38> a jj:Attachment ; jj:definition <urn:judge-jev:definition:abd-0099-bd-query> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/use-phase-filter-38> a jj:Attachment ; jj:definition <urn:judge-jev:definition:abd-0099-phase-filter> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/use-bead-filter-38> a jj:Attachment ; jj:definition <urn:judge-jev:definition:abd-0099-bead-filter> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/use-bd-collector-38> a jj:Attachment ; jj:definition <urn:judge-jev:definition:abd-0097-bd-collector> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .
+<urn:judge-jev:attachment:abl-rehome/use-bd-call-38> a jj:Attachment ; jj:definition <urn:judge-jev:definition:abd-0094-bd-call> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0038> .

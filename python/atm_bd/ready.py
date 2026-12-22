@@ -17,6 +17,7 @@ EXCLUDED_TYPES = {"merge-request", "gate", "molecule", "rig", "agent", "role", "
 SUBTREE_DEPTH = 4
 
 
+# REQ-ABD-0092: the one readiness calculation in atm-bd
 def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     by_id = {row["id"]: row for row in rows}
     children: dict[str, list[dict[str, Any]]] = {}
@@ -68,6 +69,7 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     ready = set()
     for row in rows:
         parent = _parent(row)
+        # REQ-ABD-0092: a child of a blocked parent is never ready
         if parent in by_id and (darkens(cast(str, parent)) or deferred(by_id[parent])):  # (1) ancestors first
             continue
         if reasons(row):  # (2) own blocking edges

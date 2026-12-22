@@ -56,6 +56,7 @@ def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | No
     """Replace the whole file (temp file, then os.replace); never an edit in place."""
     try:
         ensure_ignored(path.parent)
+        # REQ-ABD-0093: atomic replace of the whole {rows, read_at} file
         fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             json.dump({"rows": rows, "read_at": read_at}, out)
@@ -82,10 +83,12 @@ def collect(
     """data = {rows, ready, read_at, stale, ready_source, root, root_row}; failures go in data["failures"]
     (Result.failure holds the first, for callers that only check one)."""
     now = now or datetime.now(UTC)
+    # REQ-ABD-0099: every bd read here carries the phase label (scope) or the root id
     scope = ["-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"]
     path = cache_path(repo, root)
     has_cache = path.exists()
 
+    # REQ-ABD-0094: each bd call is bounded by min(time left, timeout_s) through command.run_by
     def call(argv: list[str]) -> Any:
         return command.run_by(
             deadline, argv, _FIX, runner=runner, clock=clock, timeout_s=timeout_s, cwd=repo, env=command.repo_env()
@@ -105,6 +108,7 @@ def collect(
 
     def show() -> tuple[str, dict[str, Any] | None]:
         """(missing | found | undetermined, the row when bd answered with exactly the root)."""
+        # REQ-ABD-0096: the root state comes from bd show <root>
         done = call(["bd", "--readonly", "show", root, "--json"])
         if isinstance(done, Err):
             error = done.error
@@ -118,6 +122,7 @@ def collect(
         row = next((r for r in rows if isinstance(r, dict) and r.get("id") == root), None)
         return ("found" if row else "missing"), row
 
+    # REQ-ABD-0092: bd ready runs on every collect; its answer is the readiness
     with ThreadPoolExecutor(3) as pool:
         listed = pool.submit(read, ["bd", "--readonly", "list", "--all", *scope])
         readied = pool.submit(read, ["bd", "--readonly", "ready", *scope])
@@ -133,6 +138,7 @@ def collect(
     else:
         found, root_row = "cached", None
     read_at, stale = now.isoformat(timespec="seconds"), None
+    # REQ-ABD-0093: only a successful list rewrites the cache; a failed list returns cached rows + stale age
     if isinstance(rows, list):
         if written := _write(path, rows, read_at):
             failures.append(written)
@@ -144,6 +150,7 @@ def collect(
             stale = "?"
     else:
         rows, read_at = None, None
+    # REQ-ABD-0092: bd ready's beads when it answers, else ready_ids(rows) marked computed
     if isinstance(ready, list):
         ids, source = {row["id"] for row in ready}, "bd"
     else:
