@@ -1,7 +1,7 @@
 # Decision: atm-bd queues is built from parallel collectors
 
 **Status:** Approved  
-**Version:** 1.2.0  
+**Version:** 1.2.1  
 **Created:** 2026-12-17  
 **Last Updated:** 2026-12-22  
 **Owner:** Rand Lee  
@@ -31,6 +31,7 @@
 - REQ-ABD-0098
 - REQ-ABD-0099
 - REQ-ABD-0100
+- REQ-ABL-0044
 
 **External References:**
 
@@ -88,7 +89,7 @@ Revision 1.2.0: a report built from parallel collectors with a caller deadline s
 **Positive:**
 
 - (1.2.0) A `bd` timeout no longer produces an empty result: the report is built from the collectors that finished within the caller's deadline.
-- (1.2.0) Readiness is calculated in one place, so queues and cron agree on which beads are ready.
+- (1.2.0) Readiness is calculated in one place, `python/atm_bd/ready.py` (REQ-ABD-0092).
 - One queue vocabulary (keys, labels and actors) across atm-bd-orchestration and atm-bd; a reader of one report can read the other.
 - The scope of the port is checkable: a diff against the baseline at `9ab8be433` shows only the three divergences listed above.
 
@@ -97,6 +98,7 @@ Revision 1.2.0: a report built from parallel collectors with a caller deadline s
 - (1.2.0) The report is no longer comparable line by line with the orchestration baseline at `9ab8be433`; that diff check no longer applies.
 - (1.2.0) A report built before the deadline may be partial; readers must check which collectors did not finish.
 - (1.2.0) atm-bd carries and maintains its own collectors, bead cache and readiness code instead of copied code.
+- (1.2.1) Queues and cron may disagree on which beads are ready: `atm-bd queues` reports `bd ready`'s beads when `bd ready` answers, while the lite cron never runs `bd ready` and takes `ready_ids` of the rows its tick read (REQ-ABL-0044), which ignores a blocker outside the phase.
 - It supersedes the parts of REQ-ABD-0039 and REQ-ABD-0041 that the copied command cannot meet: the old JSON keys `ready`, `assigned`, `in_flight`, `blocked`, `next_actions`, `must_fix`, `report`, `running`, `warnings` and `idle_agents` (REQ-ABD-0041 statements 2-18); running the `atm-bd verify` phase check (REQ-ABD-0041 statement 1); and the profile `queues` method lists and commands (REQ-ABD-0039 statements 2 and 3). REQ-ABD-0039 statement 1 (cron) stays. Consumers of the old keys must move to the baseline schema (REQ-ABD-0090); the phase file decides the ATM team and identity (REQ-ABD-0091).
 - atm-bd carries a second copy of the command; a fix in the baseline must be copied over by hand.
 - A profile that later adds a sanity stage must restore the removed rows through a new decision.
