@@ -5,7 +5,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from atm_bd import phase
-from atm_bd.command import Ok
 from atm_bd.phase import main_repo
 
 
@@ -36,4 +35,4 @@ def test_code_repository_accepts_a_non_github_origin(tmp_path):
     # Owner 12-20 ("option" changes): --phase no longer refuses a non-GitHub origin; the github collector says so.
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     subprocess.run(["git", "-C", str(tmp_path), "remote", "add", "origin", "https://gitlab.com/o/r.git"], check=True)
-    assert phase.code_repository(tmp_path, None) == Ok(str(tmp_path.resolve()))
+    assert phase.code_repository(tmp_path, None) == str(tmp_path.resolve())

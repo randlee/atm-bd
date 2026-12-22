@@ -4,35 +4,55 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
+import shlex
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from atm_bd_types import ErrorId, Refusal
 
 from . import COMMAND_TIMEOUT_SECONDS, START_STOP_COMMAND_TIMEOUT_SECONDS
-from .command import MISSING_PROGRAM_CODE, CommandFailed, Ok, run_result
+from .command import MISSING_PROGRAM_CODE, CommandFailed, Ok, run_by
+from .cron_errors import CronFailure
 
 
-def _run(args, team: str | None, phase: str, cwd: Path, *, identity=None, runner=None, timeout=None):
+def _run(args, team: str | None, phase: str, cwd: Path, *, identity=None, runner=None, timeout=None, deadline=None):
+    """stdout of one bounded ATM call, or ATM_UNAVAILABLE naming the failure."""
     env = {**os.environ, **({} if team is None else {"ATM_TEAM": team})}
     env |= {} if identity is None else {"ATM_IDENTITY": identity}
     timeout = START_STOP_COMMAND_TIMEOUT_SECONDS if timeout is None else timeout
-    # Owner 12-20 ("option" changes): ATM calls run on command.run_result. A failed exit stays a completed process
-    # for _command_failure; a missing program or a timeout stays an ATM_UNAVAILABLE refusal, as before.
-    done = (runner or run_result)(args, "", cwd=cwd, timeout_s=timeout, env=env)
+    # Owner 12-20 ("option" changes): ATM calls run on command.run_result.
+    done = run_by(deadline, args, "", runner=runner, cwd=cwd, timeout_s=timeout, env=env)
     if isinstance(done, Ok):
-        return subprocess.CompletedProcess(args, done.value.code, done.value.stdout, "")
+        return done.value.stdout
     error = done.error
     if isinstance(error, CommandFailed) and error.code != MISSING_PROGRAM_CODE:
-        return subprocess.CompletedProcess(args, error.code, "", error.stderr)
-    reason = getattr(error, "stderr", "") or f"Command '{args}' timed out after {timeout} seconds"
+        return Refusal(
+            ErrorId.ATM_UNAVAILABLE, reason=f"{' '.join(args[:3])}: {error.stderr or f'command exited {error.code}'}"
+        )
+    reason = (
+        error.stderr
+        if isinstance(error, CommandFailed)
+        else f"Command '{args}' timed out after {error.seconds} seconds"
+    )
     return Refusal(ErrorId.ATM_UNAVAILABLE, phase=phase, reason=reason)
 
 
-def _command_failure(args: list[str], result: subprocess.CompletedProcess[str]) -> Refusal:
-    message = (result.stderr or result.stdout).strip() or f"command exited {result.returncode}"
-    return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"{' '.join(args[:3])}: {message}")
+def json_call(args: list, team: str | None = None, deadline: float | None = None, *, identity=None) -> Any:
+    """Cron's ATM call: the JSON of `atm <args>`, or CronFailure naming the command to rerun."""
+    argv = ["atm", *args]
+    out = _run(argv, team, "", Path.cwd(), identity=identity, deadline=deadline)
+    try:
+        reason = out.message() if isinstance(out, Refusal) else None
+        if reason is None:
+            return json.loads(cast(str, out))
+    except ValueError as error:
+        reason = str(error)
+    line = shlex.join(argv)
+    raise CronFailure(
+        Refusal(ErrorId.ATM_UNAVAILABLE, reason=reason),
+        formatted=f"atm command failed: {line}: {reason}. Run `{line}` in the repo; "
+        "check atm is on PATH and the team is available.",
+    )
 
 
 def _rows(
@@ -46,10 +66,8 @@ def _rows(
 def _objects(result, args: list[str], label: str, noun: str, key: str | None = None):
     if isinstance(result, Refusal):
         return result
-    if result.returncode:
-        return _command_failure(args, result)
     try:
-        value = json.loads(result.stdout)
+        value = json.loads(result)
         value = value[key] if key else value
         if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
             raise TypeError(f"{label} did not return {noun}")
@@ -140,10 +158,10 @@ def run_commands(commands: list[list[str]], team: str, phase: str, cwd: Path) ->
     """Run a profile method's atm commands in order; the first one that fails and does not already hold stops it."""
     for command in commands:
         result = _run(command, team, phase, cwd)
-        if isinstance(result, Refusal) or result.returncode:
+        if isinstance(result, Refusal):
             settled = _settled(command, team, phase, cwd) if command[1:2] in (["hook"], ["cron"]) else False
             if settled is not True:
-                return settled or (result if isinstance(result, Refusal) else _command_failure(command, result))
+                return settled or result
     return None
 
 

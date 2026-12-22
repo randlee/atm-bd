@@ -27,7 +27,7 @@ def collect(
     def git(*args: str, fix: str, ok_codes: tuple[int, ...] = (0,)) -> tuple[int, str]:
         result = runner(["git", *args], fix, cwd=repo, timeout_s=timeout_s, ok_codes=ok_codes)
         if isinstance(result, Err):
-            raise _Fail(failed("git", f"git {args[0]}", result.error, result.error.fix, timeout_s))
+            raise _Fail(failed("git", f"git {args[0]}", result.error, result.error.fix))
         return result.value.code, result.value.stdout
 
     seen: dict[tuple[str, str], bool] = {}
@@ -85,6 +85,6 @@ def collect(
         issues += [f"{x} not pushed" for x in [*line, *forks] if "origin" not in raw[x]]
         layers = [{"branch": a, "head": head[a]} for a in line]
         data = {"state": "landed" if landing else "open", "landing": landing, "layers": layers, "merged": merged}
-        return Result("git", data | {"issues": issues})
+        return Result(data | {"issues": issues})
     except _Fail as fail:
-        return Result("git", failure=fail.args[0])
+        return Result(failure=fail.args[0])

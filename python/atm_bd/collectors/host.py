@@ -34,4 +34,4 @@ def collect(
         disks.append({"path": str(path), "free_bytes": usage.free, "total_bytes": usage.total})
     data = {"load": load, "cores": cores, "load_pct": None if load is None else round(load / cores * 100)}
     data["disks"] = disks
-    return Result("host", data, failures[0] if failures else None)
+    return Result(data, failures[0] if failures else None)

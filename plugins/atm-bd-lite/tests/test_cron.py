@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
-from subprocess import TimeoutExpired
 
 import pytest
-from atm_bd import cron_collect
+from atm_bd import command, cron_collect
+from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
+from atm_bd.ready import ready_ids
 
 from .hook_support import ROOT, load
 
@@ -24,7 +26,7 @@ def bead(
         "assignee": assignee,
         "parent": parent,
         "status": status,
-        "issue_type": "molecule",
+        "issue_type": "task",
         "priority": priority,
         "metadata": {"template": "templates/work.xml.j2", **(metadata or {})},
     }
@@ -42,10 +44,17 @@ def setup_template(tmp_path, monkeypatch):
     monkeypatch.setattr(cron, "ROOT", tmp_path)
     monkeypatch.setattr(cron, "close_parents", lambda *_args, **_kwargs: ([], []))
     monkeypatch.setattr(
-        cron_collect,
-        "_command",
-        lambda args, repo, *, timeout=None, env=None: json.dumps(
-            [] if args[1] == "task" else {"members": [{"name": "dev"}, {"name": "qa"}]}
+        command,
+        "run_result",
+        lambda args, fix, **_: Ok(
+            Output(
+                0,
+                json.dumps(
+                    []
+                    if args[1] == "task"
+                    else {"members": [{"name": "dev"}, {"name": "qa"}]}
+                ),
+            )
         ),
     )
 
@@ -66,19 +75,6 @@ def reader(*, rows=(), ready=(), tasks=(), members=()):
         raise AssertionError(args)
 
     return read
-
-
-def test_finding_blocks_sprint_but_not_its_triage_and_fix_children(monkeypatch):
-    finding = bead("finding", parent="sprint")
-    sprint = bead("sprint")
-    sprint["dependencies"] = [{"type": "blocks", "depends_on_id": "finding"}]
-    triage = bead("triage", parent="sprint")
-    fix = bead("fix", parent="sprint")
-    monkeypatch.setattr(
-        cron_collect, "Bd", lambda *_args, **_kwargs: pytest.fail("must not call bd")
-    )
-    ready = cron_collect.ready_beads([sprint, finding, triage, fix])
-    assert {row["id"] for row in ready} == {"finding", "triage", "fix"}
 
 
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
@@ -315,11 +311,14 @@ def test_real_bd_ready_matches_phase_list(tmp_path):
         bd("dep", "add", "test-unblocked", "test-closed", "--json")
         bd("close", "test-closed", "--reason", "fixture", "--json")
         rows = bd("list", "-l", "phase-p1", "--all", "-n", "0", "--json")
-        derived = cron_collect.ready_beads(rows)
+        ready = ready_ids(rows, datetime.now(UTC))
+        derived = {
+            r["id"] for r in rows if r["id"] in ready and "anchor" not in r["labels"]
+        }
         expected = bd(
             "ready", "-l", "phase-p1", "--exclude-label", "anchor", "-n", "0", "--json"
         )
-        assert {row["id"] for row in derived} == {row["id"] for row in expected}
+        assert derived == {row["id"] for row in expected}
     finally:
         if not os.environ.get("ATM_TEST_BD"):
             subprocess.run(
@@ -347,7 +346,7 @@ def test_nags_only_closed_beads_from_phase_list(tmp_path, monkeypatch):
     phase_rows = [
         {"id": "qa-task", "status": "closed", "closed_at": "2026-01-01T00:00:00Z"}
     ]
-    monkeypatch.setattr(cron, "_atm", lambda args, deadline: tasks)
+    monkeypatch.setattr(cron, "json_call", lambda args, team, deadline: tasks)
     monkeypatch.setattr(cron.Bd, "run", lambda self, args: phase_rows)
     seen = []
     monkeypatch.setattr(
@@ -384,13 +383,13 @@ def test_one_phase_read_shares_the_tick_deadline(tmp_path, monkeypatch):
         seen.append(("parents", deadline))
         return [], []
 
-    def atm(args, deadline, **kwargs):
+    def atm(args, team, deadline, **kwargs):
         seen.append(("atm", deadline))
         return [{"state": "active", "task_id": "t1"}]
 
     monkeypatch.setattr(cron, "Bd", FakeBd)
     monkeypatch.setattr(cron, "close_parents", close_parents)
-    monkeypatch.setattr(cron, "_atm", atm)
+    monkeypatch.setattr(cron, "json_call", atm)
     monkeypatch.setattr(cron, "nag_closed_tasks", lambda *args, **kwargs: [])
     monkeypatch.setattr(cron, "assign_actions", lambda *args, **kwargs: ([], []))
     assert cron.run(envelope()) == {"result": "pass-through"}
@@ -445,11 +444,16 @@ def test_worktree_map_uses_one_git_call_and_tick_deadline(tmp_path, monkeypatch)
     calls = []
     monkeypatch.setattr(cron_collect.time, "monotonic", lambda: 100.0)
 
-    def command(args, repo, *, timeout=None, env=None):
-        calls.append((args, repo, timeout))
-        return "worktree /tmp/first path\nHEAD abc\nbranch refs/heads/fix/a\n\nworktree /tmp/detached\nHEAD def\ndetached\n\nworktree /tmp/second\nbranch refs/heads/main\n"
+    def fake(args, fix, *, cwd=None, timeout_s=None):
+        calls.append((args, cwd, timeout_s))
+        return Ok(
+            Output(
+                0,
+                "worktree /tmp/first path\nHEAD abc\nbranch refs/heads/fix/a\n\nworktree /tmp/detached\nHEAD def\ndetached\n\nworktree /tmp/second\nbranch refs/heads/main\n",
+            )
+        )
 
-    monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(command, "run_result", fake)
     assert cron_collect.worktrees_by_branch(tmp_path, 128.0) == {
         "fix/a": "/tmp/first path",
         "main": "/tmp/second",
@@ -497,7 +501,11 @@ def test_worktree_path_is_template_info_and_never_blocks_dispatch(
 
 @pytest.mark.parametrize(
     "error",
-    [OSError("missing git"), ValueError("git failed"), TimeoutExpired("git", 1)],
+    [
+        CommandFailed("command_failed", ("git",), 127, "missing git", ""),
+        CommandFailed("command_failed", ("git",), 1, "git failed", ""),
+        Timeout("timeout", ("git",), 1, ""),
+    ],
 )
 def test_git_failure_still_dispatches(tmp_path, monkeypatch, error):
     setup_template(tmp_path, monkeypatch)
@@ -508,14 +516,12 @@ def test_git_failure_still_dispatches(tmp_path, monkeypatch, error):
             bead("task", assignee="dev", metadata={"branch": "fix/a"})
         ],
     )
-    command = cron_collect._command
+    real = command.run_result
 
-    def fail_git(args, repo, **kwargs):
-        if args[0] == "git":
-            raise error
-        return command(args, repo, **kwargs)
+    def fail_git(args, fix, **kwargs):
+        return Err(error) if args[0] == "git" else real(args, fix, **kwargs)
 
-    monkeypatch.setattr(cron_collect, "_command", fail_git)
+    monkeypatch.setattr(command, "run_result", fail_git)
     result = cron.run(envelope())
     values = result["atm-action"][0]["request"]["message_source"]["Template"][
         "explicit_values"

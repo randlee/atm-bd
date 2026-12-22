@@ -64,7 +64,7 @@ def cron(scripts: Path, scenario: dict) -> dict:
     module.__dict__.update(
         close_parents=lambda *_a, **_k: ([], []),
         Bd=lambda *_a, **_k: SimpleNamespace(phase=lambda *_a, **_k: rows),
-        _atm=atm_call,
+        json_call=atm_call,
         _raw=lambda *_a: {"phase-lead": "lead"},
         nag_closed_tasks=lambda *_a, **_k: [],
         assign_actions=lambda _env, beads, *_a, **_k: ([{"command": "task.assign"}] if beads else [], []),

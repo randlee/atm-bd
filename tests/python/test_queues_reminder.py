@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 import ast
-import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from atm_bd import atm, plugins, queues_reminder
+from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
 from atm_bd.profile import CoreProfile, context
 from atm_bd_lite import PhaseProfile
 
@@ -54,9 +54,9 @@ def test_reminder_sends_one_exact_message_to_the_phase_lead(tmp_path):
     config.write_text('phase = "sample"\nteam = "test-team"\nphase-lead = "lead"\n', encoding="utf-8")
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, fix, **kwargs):
         calls.append((args, kwargs))
-        return subprocess.CompletedProcess(args, 0, "Sent", "")
+        return Ok(Output(0, "Sent"))
 
     assert queues_reminder.reply({"hook": "cron.tick", "phase": "sample-queues"}, tmp_path, runner) == {
         "result": "pass-through"
@@ -67,7 +67,7 @@ def test_reminder_sends_one_exact_message_to_the_phase_lead(tmp_path):
     assert args == ["atm", "send", "lead", "run atm-bd queues --phase sample"]
     assert kwargs["cwd"] == tmp_path
     assert kwargs["env"]["ATM_TEAM"] == "test-team"
-    assert kwargs["timeout"] == 2.5
+    assert kwargs["timeout_s"] == 2.5
 
 
 def test_missing_phase_lead_returns_phase_config_invalid_cron_output(tmp_path):
@@ -93,26 +93,31 @@ def test_cron_stop_does_not_send(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "error",
-    [subprocess.CalledProcessError(1, ["atm"]), subprocess.TimeoutExpired(["atm"], 2.5), OSError("missing atm")],
+    ("error", "text"),
+    [
+        (CommandFailed("command_failed", ("atm",), 1, "refused", "f"), "refused"),
+        (Timeout("timeout", ("atm",), 2.5, "f"), "timed out after 2.5s"),
+    ],
 )
-def test_send_failures_return_typed_cron_output(tmp_path, error):
+def test_send_failures_return_typed_cron_output(tmp_path, error, text):
     config = tmp_path / ".atm-bd/phase-sample.toml"
     config.parent.mkdir()
     config.write_text('team = "test-team"\nphase-lead = "lead"\n', encoding="utf-8")
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, fix, **kwargs):
         calls.append((args, kwargs))
-        raise error
+        return Err(error)
 
     result = queues_reminder.reply({"hook": "cron.tick", "phase": "sample"}, tmp_path, runner)
     assert result == {
         "stop": False,
-        "cron-output": [{"kind": "error", "body": f"QUEUES_REMINDER_SEND_FAILED: {error}; check atm and retry"}],
+        "cron-output": [
+            {"kind": "error", "body": f"QUEUES_REMINDER_SEND_FAILED: atm send: {text}; check atm and retry"}
+        ],
     }
     assert len(calls) == 1
-    assert calls[0][1]["timeout"] == 2.5
+    assert calls[0][1]["timeout_s"] == 2.5
 
 
 def test_registered_modules_define_one_timeout(tmp_path, monkeypatch):

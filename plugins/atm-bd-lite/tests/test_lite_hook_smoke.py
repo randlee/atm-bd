@@ -181,7 +181,7 @@ def test_registered_modules_follow_atm_hook_contract(tmp_path, monkeypatch, caps
                 return []
 
         namespace["Bd"] = FakeBd
-        namespace["_atm"] = lambda *_args, **_kwargs: []
+        namespace["json_call"] = lambda *_args, **_kwargs: []
         namespace["_raw"] = lambda *_args, **_kwargs: {"phase-lead": "lead"}
         namespace["nag_closed_tasks"] = lambda *_args, **_kwargs: []
         namespace["assign_actions"] = lambda *_args, **_kwargs: ([], [])

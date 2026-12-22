@@ -2,7 +2,6 @@
 
 import json
 import shlex
-import time
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -37,19 +36,14 @@ class Bd:
     def run(self, args: list[str], *, raw: bool = False) -> Any:
         cmd = ["bd", *args]
         line = shlex.join(cmd)
-        timeout = self.timeout if self.deadline is None else self.deadline - time.monotonic()
         # Owner 12-20 ("option" changes): Bd runs on command.run_result; the error text keeps its old wording.
-        done = (
-            Err(Timeout("timeout", tuple(cmd), 0, ""))
-            if timeout is not None and timeout <= 0
-            else self.runner(cmd, "", cwd=self.cwd, timeout_s=timeout)
-        )
+        done = command.run_by(self.deadline, cmd, "", runner=self.runner, timeout_s=self.timeout, cwd=self.cwd)
         if isinstance(done, Err):
             error = done.error
             reason = (
                 f"Command '{cmd}' timed out after {error.seconds} seconds"
                 if isinstance(error, Timeout)
-                else getattr(error, "stderr", "") or "command failed"
+                else error.stderr or "command failed"
             )
         else:
             try:

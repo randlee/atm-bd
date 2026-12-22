@@ -20,7 +20,7 @@ def collect(trunk: str, layers: list[str], repo: Path, runner=command.run_result
     )
     match = None if isinstance(origin, Err) else _ORIGIN.search(origin.value.stdout.strip())
     if not match:
-        return Result(SOURCE, {"mode": "not-github"})
+        return Result({"mode": "not-github"})
     argv = ["gh", "api", "--paginate", f"repos/{match[1]}/{match[2]}/pulls?state=open&per_page=100"]
     out = runner(argv, "check gh api output, then rerun", cwd=repo, timeout_s=timeout_s)
     if isinstance(out, Err):
@@ -34,7 +34,7 @@ def collect(trunk: str, layers: list[str], repo: Path, runner=command.run_result
             if not text
             else out.error.fix
         )
-        return Result(SOURCE, failure=failed(SOURCE, "gh api", out.error, fix, timeout_s))
+        return Result(failure=failed(SOURCE, "gh api", out.error, fix))
     try:
         pulls = {p["head"]["ref"]: p for p in json.loads(out.value.stdout.replace("][", ","))}
     except (ValueError, KeyError, TypeError) as error:
@@ -54,4 +54,4 @@ def collect(trunk: str, layers: list[str], repo: Path, runner=command.run_result
                     f"{branch}: PR #{pr['number']} base is {base}; run gh pr edit {pr['number']} --base {lower}"
                 )
         lower = branch
-    return Result(SOURCE, {"mode": "github", "prs": prs, "issues": issues})
+    return Result({"mode": "github", "prs": prs, "issues": issues})

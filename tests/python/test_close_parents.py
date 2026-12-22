@@ -62,7 +62,8 @@ def test_parent_blockers_are_resolved_only_from_phase_list(close, blocker_status
     if blocker_status is not None:
         rows.append(parent("blocker", status=blocker_status))
     closed, errors = run(rows)
-    assert closed == (["p"] if blocker_status == "closed" else [])
+    # OWNER-DECISION: unseen blocker - a blocker not in the rows no longer holds the parent open (ready.blockers).
+    assert closed == (["p"] if blocker_status in (None, "closed") else [])
     assert len(calls) == len(closed) and not errors
 
 
@@ -78,20 +79,3 @@ def test_failed_parent_is_reported_and_other_parent_still_closes(close):
     closed, errors = run(rows)
     assert closed == ["b"] and calls == [("a", 15), ("b", 15)]
     assert len(errors) == 1 and "controlled close failure: a" in errors[0]["body"]
-
-
-def test_expired_deadline_reports_close_and_continues(monkeypatch, tmp_path):
-    from atm_bd.bd import Bd
-
-    (tmp_path / "profile.toml").write_text('close_types = ["molecule"]\n')
-    calls = []
-    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: 14.0)
-    monkeypatch.setattr(
-        cron_collect,
-        "Bd",
-        lambda cwd, *, deadline=None: Bd(cwd, deadline=deadline, runner=lambda *args, **kw: calls.append(args)),
-    )
-    rows = [parent("p"), parent("c", parent="p", status="closed")]
-    closed, errors = cron_collect.close_parents(rows, tmp_path, deadline=13.0)
-    assert closed == [] and not calls
-    assert "bd close p --reason 'children closed' --json" in errors[0]["body"]
