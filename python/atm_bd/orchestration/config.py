@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from . import command
-from .result import ConfigInvalid, Err, IoFailed, NotFound, Ok, ParseFailed, Result
+from .. import command
+from ..command import ConfigInvalid, Err, IoFailed, NotFound, Ok, ParseFailed, Result
 
 CODE_REPO_FIX = "set code_checkout to that repository's primary checkout"
 
@@ -39,7 +39,7 @@ def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]
         return Err(ConfigInvalid("config_invalid", "code_checkout", repr(checkout),
                                  f"{CODE_REPO_FIX}: {error}"))
     fix = f"{CODE_REPO_FIX}; origin must be a GitHub repository URL"
-    top = command.run(("git", "rev-parse", "--show-toplevel"), fix, cwd=code_root)
+    top = command.run_result(("git", "rev-parse", "--show-toplevel"), fix, cwd=code_root)
     if isinstance(top, Err):
         return top
     try:
@@ -50,7 +50,7 @@ def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]
     if actual_top != code_root:
         return Err(ConfigInvalid("config_invalid", "code_checkout", str(code_root),
                                  f"{CODE_REPO_FIX}; use the primary checkout at {actual_top}"))
-    origin_result = command.run(("git", "remote", "get-url", "origin"), fix, cwd=code_root)
+    origin_result = command.run_result(("git", "remote", "get-url", "origin"), fix, cwd=code_root)
     if isinstance(origin_result, Err):
         return origin_result
     origin = origin_result.value.stdout.strip()

@@ -11,9 +11,10 @@ from pathlib import Path
 from typing import Any
 
 from ..collectors import git
-from . import atm_bd, command, config
+from .. import command
+from . import atm_bd, config
 from .log import error_message
-from .result import CommandFailed, Err, Timeout
+from ..command import CommandFailed, Err, Timeout
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
 FAILED = 2
@@ -56,7 +57,7 @@ def _command_error(result: Err) -> str:
     return f"{error.kind}: {error}: inspect the command output and repair the source"
 
 
-def run_json(argv: list[str], *, cwd: str | Path, runner=command.run, env: dict[str, str] | None = None) -> Any:
+def run_json(argv: list[str], *, cwd: str | Path, runner=command.run_result, env: dict[str, str] | None = None) -> Any:
     """Run one read command with a 20-second bound and decode its JSON response. The repository decides the
     child environment (`command.repo_env`), never the caller's shell."""
     result = runner(argv, f"repair the source and retry `{' '.join(argv)}`", cwd=cwd, env=env or command.repo_env())
@@ -138,7 +139,7 @@ def _valid_id(row: dict[str, Any], command_name: str) -> str:
     return value
 
 
-def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.run) -> dict[str, Any]:
+def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.run_result) -> dict[str, Any]:
     """Read open, ready, task and relevant closed rows once each and classify the phase."""
     now = now or datetime.now(UTC)
     root, integration_branch, code_root, _ = _resolve(args, repo_root)
@@ -273,7 +274,7 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
 
 
 def _git_stack(trunk: str, start: str | None, repo: Path, queues: dict[str, list[dict[str, Any]]], now: datetime,
-               runner=command.run) -> str:
+               runner=command.run_result) -> str:
     """The stack line and one stack_incoherent row per issue, from the git collector against origin/develop."""
     result = git.collect(trunk, "origin/develop", repo, runner=runner, start=start)
     if result.failure:
@@ -343,7 +344,7 @@ def render(report: dict[str, Any], show_all: bool) -> str:
     return "\n".join(lines)
 
 
-def main(args, *, repo_root: Path, runner=command.run, now: datetime | None = None) -> int:
+def main(args, *, repo_root: Path, runner=command.run_result, now: datetime | None = None) -> int:
     try:
         report = build(args, repo_root, now=now, runner=runner)
         if not args.json:

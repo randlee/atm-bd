@@ -7,7 +7,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from .result import ConfigInvalid, Err, IoFailed, NotFound, Ok, ParseFailed, Result
+from ..command import ConfigInvalid, Err, IoFailed, NotFound, Ok, ParseFailed, Result
 
 PHASE_DIR = ".atm-bd"
 PHASE_KEYS = ("plan", "root", "integration_branch")
