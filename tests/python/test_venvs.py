@@ -204,8 +204,8 @@ def test_clean_home_installs_into_real_environment(tmp_path, monkeypatch):
     assert calls[-1][0] == str(target / "bin/python") and "-Im" in calls[-1]
 
 
+@pytest.mark.records("REQ-ABD-0026")
 def test_install_reexecs_isolated_with_stale_egg_info_in_working_directory(tmp_path, monkeypatch):
-    """REQ-ABD-0026: re-exec uses the selected distribution despite cwd metadata shadowing."""
     import subprocess
     import sys
     import venv
