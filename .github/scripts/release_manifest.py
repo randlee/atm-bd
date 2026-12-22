@@ -251,19 +251,23 @@ def workspace_version(workspace_toml: Path) -> str:
 
     [project].workspace_toml names the single version source for a consumer:
     a Cargo workspace manifest ([workspace.package].version) for Rust
-    consumers, or a PEP 621 pyproject.toml ([project].version) for
+    consumers, a root Cargo package ([package].version) for a single-crate
+    consumer, or a PEP 621 pyproject.toml ([project].version) for
     pure-Python consumers with no Cargo workspace.
     """
     data = tomllib.loads(workspace_toml.read_text(encoding="utf-8"))
     cargo_version = data.get("workspace", {}).get("package", {}).get("version")
     if isinstance(cargo_version, str) and cargo_version:
         return cargo_version
+    package_version = data.get("package", {}).get("version")
+    if "workspace" not in data and isinstance(package_version, str) and package_version:
+        return package_version
     project_version = data.get("project", {}).get("version")
     if isinstance(project_version, str) and project_version:
         return project_version
     raise SystemExit(
         f"{workspace_toml}: version source must declare [workspace.package].version "
-        "(Cargo workspace) or [project].version (pyproject)"
+        "(Cargo workspace), [package].version (single-crate Cargo.toml), or [project].version (pyproject)"
     )
 
 
@@ -275,6 +279,8 @@ def _assert_workspace_inherited_version(workspace_toml: Path, relative_path: str
     path = _resolve_workspace_path(workspace_toml, relative_path)
     data = tomllib.loads(path.read_text(encoding="utf-8"))
     value = data.get("package", {}).get("version")
+    if path.resolve() == workspace_toml.resolve() and "workspace" not in data:
+        return
     if "workspace" in data and path.resolve() != workspace_toml.resolve():
         actual = data["workspace"].get("package", {}).get("version") if isinstance(value, dict) else value
         if actual != workspace_version(workspace_toml):
@@ -673,7 +679,7 @@ def check_version_publication(
         if not crate.get("publish", True):
             continue
         check = _public_registry_checks(
-            manifest["channel_contracts"], "crates_io", crate["package"], version
+            manifest["channel_contracts"], "crates_io", crate["package"], crate.get("version", version)
         )[0]
         if registry_version_state(check["version_lookup_url"]) == "published":
             (preserved if check["channel"] in preserved_channels else unexpected).append(
@@ -800,5 +806,37 @@ def cmd_list_publish_plan(args: object) -> int:
             row += f"|{crate['cargo_toml']}"
         if args.include_visibility:
             row += "|" + str(crate.get("verify_registry_visibility", False)).lower()
+        if args.include_version:
+            row += "|" + crate.get("version", "")
         print(row)
     return 0
+
+
+def _channel_credential_rehearsal(
+    manifest: dict, channel_name: str
+) -> tuple[str, dict[str, str]] | None:
+    """Return a safe channel rehearsal for credentials not safely probed in preflight."""
+    channel = _channel_config(manifest, channel_name)
+    rehearsal_inputs = channel.get("credential_rehearsal_inputs")
+    if rehearsal_inputs is None:
+        return None
+    if not isinstance(rehearsal_inputs, dict) or not all(
+        isinstance(key, str) and isinstance(value, str)
+        for key, value in rehearsal_inputs.items()
+    ):
+        raise SystemExit(
+            f"[channels.{channel_name}].credential_rehearsal_inputs "
+            "must be a string-to-string table"
+        )
+    if "tag" in rehearsal_inputs:
+        raise SystemExit(
+            f"[channels.{channel_name}].credential_rehearsal_inputs must not override tag"
+        )
+    workflow = channel.get("workflow")
+    workflow = channel.get("credential_rehearsal_workflow", workflow)
+    if not isinstance(workflow, str) or not workflow:
+        raise SystemExit(f"[channels.{channel_name}].credential_rehearsal_workflow must be a non-empty string")
+    tag_input = channel.get("credential_rehearsal_tag_input", "tag")
+    if not isinstance(tag_input, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_-]*", tag_input) or tag_input in rehearsal_inputs:
+        raise SystemExit(f"[channels.{channel_name}].credential_rehearsal_tag_input must be a unique workflow input identifier")
+    return workflow, rehearsal_inputs
