@@ -7,7 +7,6 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 from atm_bd_types import ErrorId, PhaseConfig, Refusal
 from atm_bd_types._native import load_phase_config
@@ -135,25 +134,14 @@ def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
     return Ok(PhaseFile(raw["root"], raw["integration_branch"], checkout))
 
 
-def _github_repo(origin: str) -> str | None:
-    """Extract owner/repo from a GitHub HTTPS, SSH, or SCP-style origin URL."""
-    scp, parsed = re.fullmatch(r"git@github\.com:([^/]+)/([^/]+)", origin), urlsplit(origin)
-    parts = parsed.path.strip("/").split("/")
-    if not scp and ((parsed.hostname or "").lower() != "github.com" or len(parts) != 2):
-        return None
-    owner, name = scp.groups() if scp else parts
-    name = name.removesuffix(".git")
-    return None if not owner or not name or any(char.isspace() for char in owner + name) else f"{owner}/{name}"
-
-
-def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]:
-    """Resolve the optional code checkout and its explicit GitHub repository identity."""
+def code_repository(root: Path, checkout: str | None) -> Result[str]:
+    """Resolve the optional code checkout. Owner 12-20 ("option" changes): any origin is accepted; the github
+    collector reports a non-GitHub origin itself."""
     try:
         code_root = (root / checkout).resolve() if checkout is not None else root.resolve()
     except (OSError, RuntimeError, ValueError) as error:
         return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}: {error}")
-    fix = f"{CODE_REPO_FIX}; origin must be a GitHub repository URL"
-    top = command.run_result(("git", "rev-parse", "--show-toplevel"), fix, cwd=code_root)
+    top = command.run_result(("git", "rev-parse", "--show-toplevel"), CODE_REPO_FIX, cwd=code_root)
     if isinstance(top, Err):
         return top
     try:
@@ -162,13 +150,7 @@ def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]
         return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}; could not resolve git toplevel: {error}")
     if actual_top != code_root:
         return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}; use the primary checkout at {actual_top}")
-    origin = command.run_result(("git", "remote", "get-url", "origin"), fix, cwd=code_root)
-    if isinstance(origin, Err):
-        return origin
-    if (repo := _github_repo(origin.value.stdout.strip())) is None:
-        fix = "set origin in the code checkout to a GitHub repository URL such as https://github.com/owner/repo.git"
-        return _bad("config_invalid", "code_checkout.origin", fix)
-    return Ok((str(code_root), repo))
+    return Ok(str(code_root))
 
 
 @dataclass(frozen=True)

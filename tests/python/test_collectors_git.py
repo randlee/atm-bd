@@ -75,9 +75,9 @@ GRAPH = {"T": "D", "A": "T", "B": "A", "C": "B", "M": "D", "X": "A"}
 TIPS = {TRUNK: "T", BASE: "D"}
 
 
-def run(refs, graph=GRAPH, tips=TIPS, worktrees=""):
+def run(refs, graph=GRAPH, tips=TIPS, worktrees="", start=None):
     runner, calls = fake(refs, graph, tips, worktrees)
-    return git.collect(TRUNK, BASE, Path("/repo"), runner=runner), calls
+    return git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start=start), calls
 
 
 def test_line_of_three():
@@ -125,7 +125,7 @@ LANDED_TIPS = {TRUNK: "T2", BASE: "N"}
 
 
 def test_landed_with_merged_layers():
-    result, _ = run(heads(s__1="A", s__2="B", main="M", later="Z"), graph=LANDED, tips=LANDED_TIPS)
+    result, _ = run(heads(s__1="A", s__2="B", main="M", later="Z"), graph=LANDED, tips=LANDED_TIPS, start="D")
     data = result.data
     assert (data["state"], data["landing"]) == ("landed", "L")
     assert [x["branch"] for x in data["merged"]] == ["s/1", "s/2"]
@@ -134,13 +134,19 @@ def test_landed_with_merged_layers():
 
 
 def test_landed_with_one_unlanded_branch():
-    result, _ = run(heads(s__1="A", s__3="U"), graph=LANDED, tips=LANDED_TIPS)
+    result, _ = run(heads(s__1="A", s__3="U"), graph=LANDED, tips=LANDED_TIPS, start="D")
     assert [x["branch"] for x in result.data["layers"]] == ["s/3"]
     assert result.data["issues"] == ["s/3 has phase commits that never landed"]
 
 
+def test_landed_without_start_has_no_fallback_walk():
+    # Owner 12-20 ("option" changes): no fallback walk; without a start commit only the trunk tip bounds the phase.
+    result, calls = run(heads(s__1="A", s__2="B"), graph=LANDED, tips=LANDED_TIPS)
+    assert result.data["merged"] == [] and ["git", "rev-list", "--first-parent", "L"] not in calls
+
+
 def test_branch_cut_after_landing_is_excluded():
-    result, _ = run(heads(later="Z") | {"refs/heads/wip": ("Z", "", "")}, graph=LANDED, tips=LANDED_TIPS)
+    result, _ = run(heads(later="Z") | {"refs/heads/wip": ("Z", "", "")}, graph=LANDED, tips=LANDED_TIPS, start="D")
     assert result.data["layers"] == result.data["issues"] == result.data["merged"] == []
 
 
@@ -163,15 +169,9 @@ def test_git_failure_is_a_failure_with_fix():
 
 
 # Phase f cut at E2 from phase e's unlanded trunk (E1 -> E2 merges e/1 at EA); f: F1 -> F2 merges s/1 at A; develop
-# D -> L merges F2. The fallback walk starts the phase at E1, so it claims e/1; `start` limits the phase to E2..F2.
+# D -> L merges F2. `start` limits the phase to E2..F2 (owner 12-20: no fallback walk without a start commit).
 STACKED = {"E1": "D", "EA": "E1", "E2": "E1 EA", "F1": "E2", "A": "F1", "F2": "F1 A", "L": "D F2", "W": "EA"}
 STACKED_TIPS = {TRUNK: "F2", BASE: "L"}
-
-
-def test_phase_cut_from_unlanded_trunk_without_start_claims_earlier_phase():
-    result, _ = run(heads(e__1="EA", s__1="A", e__2="W"), graph=STACKED, tips=STACKED_TIPS)
-    assert [x["branch"] for x in result.data["merged"]] == ["e/1", "s/1"]
-    assert [x["branch"] for x in result.data["layers"]] == ["e/2"]
 
 
 def test_start_limits_phase_to_its_own_commits():

@@ -4,6 +4,8 @@ import ast
 import subprocess
 from pathlib import Path
 
+from atm_bd.command import CommandFailed, Err, Ok, Output
+
 
 def test_no_bd_lists_outside_shared_module():
     repo = Path(__file__).resolve().parents[2]
@@ -47,15 +49,14 @@ def test_no_bd_lists_outside_shared_module():
 
 
 def test_bd_timeout_and_scoped_variants():
-    import subprocess
 
     from atm_bd.bd import Bd
 
     calls = []
 
-    def run(args, **kwargs):
+    def run(args, *_, **kwargs):
         calls.append(args)
-        return subprocess.CompletedProcess(args, 0, "[]", "")
+        return Ok(Output(0, "[]"))
 
     bd = Bd(runner=run)
     bd.phase("p")
@@ -69,15 +70,14 @@ def test_bd_timeout_and_scoped_variants():
 
 
 def test_batched_history_is_id_scoped_and_supplies_fallbacks():
-    import subprocess
 
     from atm_bd.bd import Bd, apply_status_history, blocked_hours
 
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         calls.append(args)
-        return subprocess.CompletedProcess(args, 0, "[]", "")
+        return Ok(Output(0, "[]"))
 
     Bd(runner=runner).history(["task", "a'b"])
     assert calls[0][1] == "sql"
@@ -133,30 +133,25 @@ def test_phase_report_queries_history_once_for_selected_ids(monkeypatch, tmp_pat
 
 
 def test_shared_runner_reports_command_and_parse_failures():
-    import subprocess
 
     import pytest
     from atm_bd.bd import Bd, BdError
 
-    for result in (
-        subprocess.CompletedProcess([], 1, "", "offline"),
-        subprocess.CompletedProcess([], 0, "bad json", ""),
-    ):
+    for result in (Err(CommandFailed("command_failed", (), 1, "offline", "")), Ok(Output(0, "bad json"))):
         with pytest.raises(BdError, match="bd command failed"):
             Bd(runner=lambda *args, result=result, **kwargs: result).phase("p")
 
 
 def test_plan_beads_use_scoped_shared_reads():
-    import subprocess
 
     from atm_bd.bd import Bd
 
     calls = []
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         calls.append(args)
         payload = '[{"id":"child","parent":"parent"}]' if args[1:3] == ["--readonly", "list"] else '[{"id":"parent"}]'
-        return subprocess.CompletedProcess(args, 0, payload, "")
+        return Ok(Output(0, payload))
 
     rows = Bd(runner=runner).plan_beads("p")
     assert [row["id"] for row in rows] == ["child", "parent"]
@@ -183,12 +178,12 @@ def test_ids_select_all_statuses_and_preserve_missing():
 
     rows = [{"id": "h", "status": "hooked"}, {"id": "p", "status": "pinned"}]
 
-    def runner(args, **kwargs):
+    def runner(args, *_, **kwargs):
         selected = args[args.index("--status") + 1].split(",")
         assert set(selected) == {"open", "in_progress", "hooked", "blocked", "deferred", "pinned", "closed"}
         requested = args[args.index("--id") + 1].split(",")
         result = [row for row in rows if row["id"] in requested and row["status"] in selected]
-        return subprocess.CompletedProcess(args, 0, json.dumps(result), "")
+        return Ok(Output(0, json.dumps(result)))
 
     bd = Bd(runner=runner)
     assert bd.ids(["h", "p", "missing"]) == rows

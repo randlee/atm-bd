@@ -1,8 +1,8 @@
-import subprocess
 import tomllib
 
 import pytest
 from atm_bd import bd, cli
+from atm_bd.command import CommandFailed, Err, Ok, Output
 
 
 class Profile:
@@ -25,11 +25,11 @@ def test_install_records_bead_prefix(tmp_path, monkeypatch):
     repo = setup_profile(tmp_path, monkeypatch)
     calls = []
 
-    def command(args, **kwargs):
+    def command(args, *_, **kwargs):
         calls.append((args, kwargs["cwd"]))
-        return subprocess.CompletedProcess(args, 0, "sand\n", "")
+        return Ok(Output(0, "sand\n"))
 
-    monkeypatch.setattr(bd.subprocess, "run", command)
+    monkeypatch.setattr(bd.command, "run_result", command)
     cli.install("demo", repo)
     assert calls == [(["bd", "config", "get", "issue_prefix"], repo)]
     record = tomllib.loads((repo / ".atm-bd" / "installed.toml").read_text())
@@ -43,14 +43,14 @@ def test_install_missing_prefix_reports_info_and_continues(tmp_path, monkeypatch
     record.parent.mkdir()
     record.write_text('[atm-bd]\nversion = "0.1"\nbead_prefix = "stale"\n')
 
-    def command(args, **kwargs):
+    def command(args, *_, **kwargs):
         if failure == "missing_bd":
-            raise FileNotFoundError("bd not found")
+            return Err(CommandFailed("command_failed", tuple(args), 127, "bd not found", ""))
         if failure == "missing_db":
-            return subprocess.CompletedProcess(args, 1, "", "no beads database found")
-        return subprocess.CompletedProcess(args, 0, "", "")
+            return Err(CommandFailed("command_failed", tuple(args), 1, "no beads database found", ""))
+        return Ok(Output(0, ""))
 
-    monkeypatch.setattr(bd.subprocess, "run", command)
+    monkeypatch.setattr(bd.command, "run_result", command)
     cli.install("demo", repo)
     notice = capsys.readouterr().out
     assert "INFO BEAD_PREFIX_UNAVAILABLE:" in notice

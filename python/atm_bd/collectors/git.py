@@ -60,18 +60,13 @@ def collect(
             path = f"{trunk_sha}..{base_sha}"
             landing = git("rev-list", "--first-parent", "--ancestry-path", path, fix="fetch origin")[1].split()[-1]
             first = trunk_sha
+            # Owner 12-20 ("option" changes): no fallback walk without a start commit; the phase's own commits
+            # are start..trunk, and with no start only the trunk tip bounds them.
             if start:
                 own = git(
                     "rev-list", "--first-parent", f"{start}..{trunk_sha}", fix=f"fetch origin and check {start} exists"
                 )
                 first = (own[1].split() or [trunk_sha])[-1]
-            else:
-                # Fallback: the last trunk first-parent commit before it reaches base's first-parent line.
-                on_base = set(git("rev-list", "--first-parent", landing, fix="fetch origin")[1].split())
-                for sha in git("rev-list", "--first-parent", trunk_sha, fix="fetch origin")[1].split():
-                    if sha in on_base:
-                        break
-                    first = sha
             scope = ("--contains", first, "--no-contains", landing)
             merged = [{"branch": n} for n in sorted(refs("--merged", trunk_sha, *scope))]
             raw = refs("--no-merged", trunk_sha, "--no-merged", base_sha, *scope)

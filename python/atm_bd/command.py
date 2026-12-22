@@ -1,39 +1,14 @@
-"""Shared bounded subprocess runners: `run` for bd and ATM CLI calls (cron/hook path), `run_result` for queues
-and the collectors (a timeout on every call and one failure shape)."""
+"""The shared bounded subprocess runner `run_result`: bd, ATM CLI calls and the collectors (a timeout on every call
+and one failure shape). Owner 12-20 ("option" changes): the cron/hook `run` folded into it."""
 
 from __future__ import annotations
 
 import os
 import signal
 import subprocess
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Generic, Literal, TypeAlias, TypeVar
-
-from atm_bd_types import ErrorId, Refusal
-
-CommandRunner = Callable[..., subprocess.CompletedProcess[str]]
-
-
-def run(
-    args: list[str],
-    *,
-    cwd: Path,
-    phase: str,
-    error_id: ErrorId,
-    timeout: float,
-    runner: CommandRunner | None = None,
-    env: dict[str, str] | None = None,
-) -> subprocess.CompletedProcess[str] | Refusal:
-    """Run one CLI command with the framework's common timeout."""
-    try:
-        return (runner or subprocess.run)(
-            args, cwd=cwd, env=env, capture_output=True, text=True, timeout=timeout, check=False
-        )
-    except (OSError, subprocess.SubprocessError) as error:
-        return Refusal(error_id, phase=phase, reason=str(error) or "command failed")
-
 
 T = TypeVar("T")
 
@@ -56,7 +31,7 @@ class CommandFailed:
 class Timeout:
     kind: Literal["timeout"]
     argv: tuple[str, ...]
-    seconds: int
+    seconds: float | None
     fix: str
 
 
@@ -94,7 +69,7 @@ def repo_env(**overrides: str) -> dict[str, str]:
 
 
 def run_result(
-    argv: Sequence[str], fix: str, *, cwd=None, timeout_s: int = 20, ok_codes=(0,), env=None
+    argv: Sequence[str], fix: str, *, cwd=None, timeout_s: float | None = 20, ok_codes=(0,), env=None
 ) -> Result[Output]:
     """Run `argv`: Ok(Output), or CommandFailed (exit outside `ok_codes`, with stderr or stdout; code 127 for a
     missing program, -1 for output that does not decode) or Timeout, each carrying the caller's `fix`."""

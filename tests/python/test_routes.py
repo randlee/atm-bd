@@ -101,16 +101,16 @@ def test_phase_isolation_and_bd_failure(environment):
 
 
 def test_plain_close_slow_bd_refuses_at_shared_deadline(monkeypatch):
-    import subprocess
     from pathlib import Path
 
     from atm_bd.bd import Bd
+    from atm_bd.command import Err, Timeout
 
     observed = []
 
-    def slow(cmd, **kwargs):
-        observed.append(kwargs["timeout"])
-        raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+    def slow(cmd, *_, **kwargs):
+        observed.append(kwargs["timeout_s"])
+        return Err(Timeout("timeout", tuple(cmd), kwargs["timeout_s"], ""))
 
     scripts = Path(__file__).resolve().parents[2] / "python/atm_bd_lite/assets/skills/atm-bd-lite/scripts"
     monkeypatch.syspath_prepend(str(scripts))
