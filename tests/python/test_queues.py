@@ -197,7 +197,7 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
     tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
     out = main_lines(tmp_path, capsys, timeout, tasks, queues.PARTIAL)
     assert out[2].startswith(f"root bead {ROOT} not checked in time")
-    assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 2
+    assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 3
     assert (count(out, "in_flight"), count(out, "task_stalled"), count(out, "needs_dev")) == ("1", "1", "?")
     assert not any(line.startswith(("STALE", "ready: computed")) for line in out)
 
@@ -499,3 +499,47 @@ def test_exit_partial_on_git_failure(tmp_path, capsys):
         phase=None, root=ROOT, stack=False, timeout=30, json=True, all=False, min_age=10, state_file=None
     )
     assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == queues.PARTIAL
+
+
+@pytest.mark.records("REQ-ABD-0100")
+def test_queues_starts_independent_readers_concurrently(tmp_path):
+    from threading import Barrier
+
+    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache.parent.mkdir(parents=True)
+    cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T12:00:00+00:00"}))
+    base, _ = fixed_runner()
+    started = Barrier(3)
+
+    def runner(argv, fix, **kwargs):
+        if argv[:4] in (["bd", "--readonly", "list", "--all"], ["atm", "task", "list", "--all"]) or argv[:2] == [
+            "git",
+            "rev-parse",
+        ]:
+            started.wait()
+        return base(argv, fix, **kwargs)
+
+    result = queues.build(
+        SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=runner
+    )
+    assert result["exit"] == queues.COMPLETE
+
+
+@pytest.mark.records("REQ-ABD-0092")
+def test_not_ready_uses_shared_blockers_including_conditional_edges(tmp_path):
+    base, _ = fixed_runner()
+
+    def runner(argv, fix, **kwargs):
+        result = base(argv, fix, **kwargs)
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            rows = json.loads(result.value.stdout)
+            target = next(row for row in rows if row["id"] == "blocked")
+            target["dependencies"][0]["type"] = "conditional-blocks"
+            return Ok(Output(0, json.dumps(rows)))
+        return result
+
+    result = queues.build(
+        SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=runner
+    )
+    blocked = next(row for row in result["queues"]["not_ready"] if row["id"] == "blocked")
+    assert blocked["detail"] == "blocked by prereq"

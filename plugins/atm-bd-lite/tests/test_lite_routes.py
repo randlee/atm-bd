@@ -446,3 +446,22 @@ def test_close_task_not_a_bead_is_not_applicable(monkeypatch):
     monkeypatch.setitem(run.__globals__["read"].__globals__, "Bd", MissingBd)
     reply = run(req, model)
     assert json.loads(reply.to_json(Hook.TASK_CLOSE))["result"] == "not-applicable"
+
+
+@pytest.mark.records("REQ-ABL-0038")
+def test_close_multi_bead_read_uses_collector(monkeypatch):
+    from types import SimpleNamespace
+    from atm_bd.collectors import Result
+
+    run = load_script(ROOT / "scripts/close_common.py")
+    read = run.__globals__["read"]
+    calls = []
+
+    def collect(phase, root, repo, **kwargs):
+        calls.append((phase, kwargs))
+        return Result({"rows": [{"id": "sprint"}, {"id": "finding"}]})
+
+    monkeypatch.setitem(read.__globals__, "bd", SimpleNamespace(collect=collect))
+    found = read(SimpleNamespace(phase="lite"), ["sprint", "finding"], 123.0)
+    assert set(found) == {"sprint", "finding"}
+    assert calls == [("lite", {"deadline": 123.0, "ids": ["sprint", "finding"]})]

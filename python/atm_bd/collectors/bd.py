@@ -61,7 +61,7 @@ def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | No
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             json.dump({"rows": rows, "read_at": read_at}, out)
         os.replace(tmp, path)
-    except OSError as error:
+    except (OSError, TypeError, ValueError) as error:
         return Failure(SOURCE, f"{path}: {error}", f"make {path.parent} writable, then rerun")
     return None
 
@@ -74,11 +74,21 @@ def cached(path: Path) -> dict[str, Any] | None:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
         return None
-    return data | {"rows": [row for row in data["rows"] if isinstance(row, dict) and row.get("id")]}
+    return data if all(isinstance(row, dict) and row.get("id") for row in data["rows"]) else None
 
 
 def collect(
-    phase, root, repo: Path, timeout_s=30, runner=command.run_result, now=None, deadline=None, clock=time.monotonic
+    phase,
+    root,
+    repo: Path,
+    timeout_s=30,
+    runner=None,
+    now=None,
+    deadline=None,
+    clock=time.monotonic,
+    *,
+    list_only=False,
+    ids=None,
 ):
     """data = {rows, ready, read_at, stale, ready_source, root, root_row}; failures go in data["failures"]
     (Result.failure holds the first, for callers that only check one)."""
@@ -90,21 +100,28 @@ def collect(
 
     # REQ-ABD-0094: each bd call is bounded by min(time left, timeout_s) through command.run_by
     def call(argv: list[str]) -> Any:
-        return command.run_by(
-            deadline, argv, _FIX, runner=runner, clock=clock, timeout_s=timeout_s, cwd=repo, env=command.repo_env()
-        )
+        try:
+            return command.run_by(
+                deadline, argv, _FIX, runner=runner, clock=clock, timeout_s=timeout_s, cwd=repo, env=command.repo_env()
+            )
+        except Exception as error:  # noqa: BLE001 - collector failures must be values
+            return Err(CommandFailed("command_failed", tuple(argv), 1, str(error), _FIX))
 
     def read(argv: list[str]) -> list[dict[str, Any]] | Failure:
-        what, done = " ".join(argv), call(argv)
+        what = " ".join(argv)
+        fix = f"Run `{what}` in the repo; check bd is on PATH and the phase beads db opens. Check bd doctor."
+        done = call(argv)
         if isinstance(done, Err):
-            return failed(SOURCE, what, done.error, _FIX)
+            return failed(SOURCE, what, done.error, fix)
         try:
-            rows = json.loads(done.value.stdout or "[]")
+            rows = json.loads(done.value.stdout)
         except ValueError as error:
-            return Failure(SOURCE, f"{what}: invalid JSON ({error})", _FIX)
+            return Failure(SOURCE, f"{what}: invalid JSON ({error})", fix)
         if not isinstance(rows, list) or any(not isinstance(row, dict) or not row.get("id") for row in rows):
-            return Failure(SOURCE, f"{what}: expected a JSON array of beads with ids", _FIX)
+            return Failure(SOURCE, f"{what}: expected a JSON array of beads with ids", fix)
         return rows
+
+    show_failures: list[Failure] = []
 
     def show() -> tuple[str, dict[str, Any] | None]:
         """(missing | found | undetermined, the row when bd answered with exactly the root)."""
@@ -113,15 +130,27 @@ def collect(
         if isinstance(done, Err):
             error = done.error
             replied = isinstance(error, CommandFailed) and any(w in error.stderr for w in ("not found", "ambiguous"))
+            if not replied:
+                show_failures.append(failed(SOURCE, f"bd --readonly show {root} --json", error, _FIX))
             return ("missing" if replied else "undetermined"), None
         try:
             value = json.loads(done.value.stdout or "[]")
-        except ValueError:
+        except ValueError as error:
+            show_failures.append(Failure(SOURCE, f"bd show {root}: invalid JSON ({error})", _FIX))
             return "undetermined", None
         rows = value if isinstance(value, list) else [value]
         row = next((r for r in rows if isinstance(r, dict) and r.get("id") == root), None)
         return ("found" if row else "missing"), row
 
+    if ids is not None:
+        rows = read(["bd", "show", *ids, "--json"])
+        return Result(None, rows) if isinstance(rows, Failure) else Result({"rows": rows})
+    if list_only:
+        rows = read(["bd", "--readonly", "list", "--all", *scope])
+        failure = rows if isinstance(rows, Failure) else _write(path, rows, now.isoformat(timespec="seconds"))
+        if isinstance(rows, Failure):
+            rows = (cached(path) or {}).get("rows")
+        return Result({"rows": rows}, failure)
     # REQ-ABD-0092: bd ready runs on every collect; its answer is the readiness
     with ThreadPoolExecutor(3) as pool:
         listed = pool.submit(read, ["bd", "--readonly", "list", "--all", *scope])
@@ -165,6 +194,7 @@ def collect(
         found = "unlabeled" if unlabeled else "ok"
     elif found == "cached":
         found = "ok" if rows is not None and any(row["id"] == root for row in rows) else "undetermined"
+    failures.extend(show_failures)
     data = {"rows": rows, "ready": ids, "read_at": read_at, "stale": stale, "ready_source": source}
     data |= {"failures": failures, "root": found, "root_row": root_row}
     return Result(data, failures[0] if failures else None)

@@ -14,7 +14,7 @@ from typing import Any
 from . import command
 from . import phase as config
 from .collectors import Failure, atm, bd, git, github, host
-from .ready import edges
+from .ready import blockers
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
 # REQ-ABD-0095 (owner, phase m): 0 complete, 3 partial, 2 nothing usable (no bead rows and atm failed).
@@ -202,9 +202,8 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
             add("claimed_no_task", bead, bead.get("started_at") or bead.get("updated_at"))
             continue
         if status != "open" or bead_id not in ready:
-            blockers = [d["depends_on_id"] for d in edges(bead, by_id, "blocks")]
-            blockers = [b for b in blockers if by_id[b].get("status") not in (None, "closed")]
-            add("not_ready", bead, since, "blocked by " + ",".join(blockers) if blockers else f"status {status}")
+            blocked = blockers(bead, by_id)
+            add("not_ready", bead, since, "blocked by " + ",".join(blocked) if blocked else f"status {status}")
             continue
         if open_children:
             add("not_ready", bead, since, "open children " + ",".join(child["id"] for child in open_children[:3]))

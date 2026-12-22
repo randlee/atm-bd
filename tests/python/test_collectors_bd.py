@@ -172,3 +172,45 @@ def test_with_cache_show_runs_only_when_list_lacks_the_root(tmp_path):
     assert root_state(tmp_path, ROWS[1:], failed("Issue p not found")) == ("missing", None, True)
     seed_p.write_text(json.dumps({"rows": ROWS, "read_at": "t"}))
     assert root_state(tmp_path, Err(Timeout("timeout", (), 30, "fix")), [ROWS[0]]) == ("ok", None, False)
+
+
+@pytest.mark.records("REQ-ABD-0093")
+@pytest.mark.parametrize(
+    "bad",
+    [
+        Err(Timeout("timeout", (), 30, "fix")),
+        Ok(Output(0, "not json")),
+        Ok(Output(0, "")),
+        Ok(Output(0, '[{"status":"open"}]')),
+    ],
+)
+def test_failed_or_invalid_list_keeps_cache_identical(tmp_path, bad):
+    seed(tmp_path, ROWS)
+    before = cache(tmp_path).read_bytes()
+    run, _ = recording({"list": bad, "ready": [], "show": []})
+    result = bd.collect("x", "abd-phase-x", tmp_path, runner=run, now=NOW)
+    assert result.failure and result.data["rows"] == ROWS
+    assert cache(tmp_path).read_bytes() == before
+
+
+@pytest.mark.records("REQ-ABL-0038")
+def test_scoped_batch_uses_collector_and_deadline(tmp_path):
+    seen = []
+
+    def run(argv, fix, *, timeout_s, **kw):
+        seen.append((argv, timeout_s))
+        return Ok(Output(0, json.dumps(ROWS)))
+
+    result = bd.collect("x", "p", tmp_path, ids=["p", "p.1"], runner=run, deadline=2.5, clock=lambda: 0)
+    assert result.data["rows"] == ROWS and result.failure is None
+    assert seen == [(["bd", "show", "p", "p.1", "--json"], 2.5)]
+
+
+@pytest.mark.records("REQ-ABD-0095")
+def test_runner_exception_is_a_failure_with_fix(tmp_path):
+    def fail(*args, **kwargs):
+        raise OSError("controlled failure")
+
+    result = bd.collect("x", "p", tmp_path, runner=fail, list_only=True)
+    assert result.data["rows"] is None
+    assert "controlled failure" in result.failure.error and "Run `bd" in result.failure.fix
