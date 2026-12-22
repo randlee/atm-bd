@@ -247,6 +247,7 @@ class CoreProfile:
         parser.add_argument("--json", action="store_true", help="print newly dropped rows as one JSON object")
         parser.add_argument("--min-age", type=int, default=10, help="--json: minutes a row must be old to be reported")
         parser.add_argument("--state-file")
+        parser.add_argument("--timeout", type=int, default=30, help="seconds bd may take")
         args = parser.parse_args(["--phase", _config(ctx).phase, *ctx.argv])
         return baseline.main(args, repo_root=ctx.main_repo)
 

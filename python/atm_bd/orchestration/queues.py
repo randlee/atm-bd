@@ -10,11 +10,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from ..collectors import atm, git
+import time
+
+from ..collectors import atm, bd, git
 from .. import command
 from . import atm_bd, config
 from .log import error_message
-from ..command import CommandFailed, Err, Timeout
+from ..command import Err
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
 FAILED = 2
@@ -36,6 +38,8 @@ QUEUES = [
     ("not_ready", "Not ready (prerequisite open)", "-"),
 ]
 QUIET = {"in_flight", "not_ready"}
+# Queues that need no bead rows: ATM tasks and the git stack still count when bd list failed with no cache.
+ROWLESS = {"in_flight", "task_stalled", "stack_incoherent"}
 STALL_REMINDERS = 3
 NOT_READY_KINDS = {
     "sprint": "sprint", "group": "sprint", "dev": "dev", "fix": "fix", "finding": "fix",
@@ -45,34 +49,6 @@ NOT_READY_KINDS = {
 
 class QueueFailure(Exception):
     """A failed or malformed source read; no partial report should be shown."""
-
-
-def _command_error(result: Err) -> str:
-    error = result.error
-    if isinstance(error, CommandFailed):
-        detail = (error.stderr.splitlines()[-1] if error.stderr.splitlines() else f"exit {error.code}")
-        return f"{' '.join(error.argv)}: {detail}: {error.fix}"
-    if isinstance(error, Timeout):
-        return f"{' '.join(error.argv)}: timed out after {error.seconds}s: {error.fix}"
-    return f"{error.kind}: {error}: inspect the command output and repair the source"
-
-
-def run_json(argv: list[str], *, cwd: str | Path, runner=command.run_result, env: dict[str, str] | None = None) -> Any:
-    """Run one read command with a 20-second bound and decode its JSON response. The repository decides the
-    child environment (`command.repo_env`), never the caller's shell."""
-    result = runner(argv, f"repair the source and retry `{' '.join(argv)}`", cwd=cwd, env=env or command.repo_env())
-    if isinstance(result, Err):
-        raise QueueFailure(_command_error(result))
-    try:
-        return json.loads(result.value.stdout or "[]")
-    except (AttributeError, TypeError, ValueError, json.JSONDecodeError) as error:
-        raise QueueFailure(f"{' '.join(argv)}: invalid JSON ({error}): repair the command's JSON output") from error
-
-
-def _array(value: Any, command_name: str) -> list[dict[str, Any]]:
-    if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
-        raise QueueFailure(f"{command_name}: expected a JSON array of objects: repair its JSON output")
-    return value
 
 
 def _timestamp(value: str | None) -> datetime | None:
@@ -139,8 +115,10 @@ def _valid_id(row: dict[str, Any], command_name: str) -> str:
     return value
 
 
-def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.run_result) -> dict[str, Any]:
-    """Read open, ready, task and relevant closed rows once each and classify the phase."""
+def build(
+    args, repo_root: Path, *, now: datetime | None = None, runner=command.run_result, clock=time.monotonic
+) -> dict[str, Any]:
+    """Read the phase's beads (bd collector) and ATM tasks once each and classify the phase."""
     now = now or datetime.now(UTC)
     root, integration_branch, code_root, _ = _resolve(args, repo_root)
     phase = root.rsplit("-phase-", 1)[-1]
@@ -149,28 +127,31 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     if isinstance(caller, Err):
         raise QueueFailure(f"atm-bd queues: {error_message(asdict(caller.error))}")
     team, lead = caller.value.team, caller.value.lead
-    label = f"phase-{phase}"
-    scoped = ["-l", label, "--exclude-label", "anchor", "-n", "0", "--json"]
-    beads = _array(run_json(["bd", "--readonly", "list", *scoped], cwd=repo_root, runner=runner), "bd list")
-    by_id = {_valid_id(bead, "bd list"): bead for bead in beads}
-    if root not in by_id:
-        raise QueueFailure(f"bd list: root bead {root} is closed, missing, or lacks {label}: restore the open phase root")
-
-    def deps(bead: dict[str, Any], kind: str | None = None) -> list[str]:
-        return [dep["depends_on_id"] for dep in bead.get("dependencies") or []
-                if isinstance(dep, dict) and dep.get("issue_id", bead["id"]) == bead["id"]
-                and (kind is None or dep.get("type") == kind) and isinstance(dep.get("depends_on_id"), str)]
-
-    external_ids = sorted({dep for bead in beads if _stage(bead) == "stage:sprint"
-                           for dep in deps(bead, "blocks") if dep not in by_id})
-    external: dict[str, dict[str, Any]] = {}
-    if external_ids:
-        rows = _array(run_json(["bd", "list", "--status", "open,in_progress,blocked,deferred,closed", "-n", "0",
-                                "--id", ",".join(external_ids), "--json"], cwd=repo_root, runner=runner), "bd list blockers")
-        external = {_valid_id(bead, "bd list blockers"): bead for bead in rows}
-    integration_branch = integration_branch or _meta(by_id[root]).get("integration_branch")
-    ready_rows = _array(run_json(["bd", "ready", *scoped], cwd=repo_root, runner=runner), "bd ready")
-    ready = {_valid_id(bead, "bd ready") for bead in ready_rows}
+    timeout = args.timeout
+    # Owner: a hook has 2.5 s and a cron 30 s, so the caller sets the deadline from its own context.
+    beads = bd.collect(phase, root, repo_root, timeout_s=timeout, runner=runner, now=now, deadline=clock() + timeout)
+    data = beads.data
+    rows: list[dict[str, Any]] | None = data["rows"]
+    by_id = {bead["id"]: bead for bead in rows or []}
+    root_row = by_id.get(root) or data["root_row"] or {}
+    ready: set[str] = data["ready"] or set()
+    # #609: every bd problem is a line with its fix; the rest of the report still prints.
+    alerts = {
+        "missing": f"phase {phase} has no root bead {root}: pour it, or restore it if it was removed",
+        "unlabeled": f"root bead {root} lacks phase-{phase}: run bd update {root} --add-label phase-{phase}",
+        "undetermined": f"root bead {root} not checked in time: it is missing or lacks phase-{phase}; "
+        f"check with bd show {root}",
+    }
+    header = [alerts[data["root"]]] if data["root"] in alerts else []
+    if root_row.get("status") == "closed":
+        # Owner, rule 13: closed phases show the same information, e.g. to check one was not closed prematurely.
+        header += [f"phase {phase} is closed (closed {root_row.get('closed_at')})", f"title: {root_row.get('title')}",
+                   f"close reason: {root_row.get('close_reason')}"]
+    notes = [f"STALE: bead rows as of {data['read_at']} (bd list failed)"] if data["stale"] else []
+    if data["ready_source"] == "computed" and data["ready"] is not None:
+        notes.append("ready: computed (bd ready timed out or failed)")
+    notes += [f"bd read failed: {failure.error}; {failure.fix}" for failure in data["failures"]]
+    integration_branch = integration_branch or _meta(root_row).get("integration_branch")
     # #609, owner: "the 'atm-bd queues' is required to always return an actionable result": an atm failure is the
     # atm line with its fix and no task rows, never a raise.
     tasks = atm.collect(phase, team, lead, repo_root, runner=runner)
@@ -179,21 +160,17 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     else:
         task_by_id = {task["task_id"]: task for task in tasks.data["tasks"]}
         atm_note = f"atm: {len(task_by_id)} tasks · cron {tasks.data['cron']}"
-    unknown = sorted(set(task_by_id) - set(by_id))
-    closed: dict[str, dict[str, Any]] = {}
-    if unknown:
-        closed_rows = _array(run_json(["bd", "list", "--status", "closed", "-n", "0", "--id", ",".join(unknown), "--json"], cwd=repo_root, runner=runner), "bd list --status closed")
-        closed = {_valid_id(bead, "bd list --status closed"): bead for bead in closed_rows}
+
+    def deps(bead: dict[str, Any], kind: str | None = None) -> list[str]:
+        return [dep["depends_on_id"] for dep in bead.get("dependencies") or []
+                if isinstance(dep, dict) and dep.get("issue_id", bead["id"]) == bead["id"]
+                and (kind is None or dep.get("type") == kind) and isinstance(dep.get("depends_on_id"), str)]
 
     children: dict[str, list[dict[str, Any]]] = {}
-    sprint_findings: dict[str, list[str]] = {}
-    for bead in beads:
+    for bead in by_id.values():
         parent = bead.get("parent")
-        if isinstance(parent, str) and parent:
+        if isinstance(parent, str) and parent and bead.get("status") != "closed":
             children.setdefault(parent, []).append(bead)
-        sprint = _meta(bead).get("sprint_bead")
-        if _stage(bead) == FINDING and isinstance(sprint, str) and bead.get("status") != "closed":
-            sprint_findings.setdefault(sprint, []).append(bead["id"])
     scope = set(by_id) - {root}
 
     queues: dict[str, list[dict[str, Any]]] = {key: [] for key, _, _ in QUEUES}
@@ -209,7 +186,10 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
         queues[key].append(row)
 
     for task_id, task in task_by_id.items():
-        bead = by_id.get(task_id) if task_id in scope else closed.get(task_id)
+        # With no rows, a task of this phase is known by its id alone: "<root>." (owner, layer 5).
+        bead = by_id.get(task_id) if task_id in scope else None
+        if rows is None and task_id.startswith(f"{root}."):
+            bead = {"id": task_id}
         if bead is None or _stage(bead) == "stage:stack":
             continue
         key = "task_bead_closed" if bead.get("status") == "closed" else "in_flight"
@@ -221,26 +201,19 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     for bead_id in sorted(scope):
         bead = by_id[bead_id]
         stage, metadata = _stage(bead), _meta(bead)
-        if stage == "stage:stack" or bead_id in task_by_id:
+        # Rows come from list --all: a closed bead takes no queue except task_bead_closed.
+        if stage == "stage:stack" or bead_id in task_by_id or bead.get("status") == "closed":
             continue
         open_children = children.get(bead_id, [])
         since = bead.get("updated_at") or bead.get("created_at")
-        if stage == "stage:sprint":
-            blocker_rows = {**external, **by_id}
-            blockers = sorted({ident for ident in deps(bead, "blocks") + sprint_findings.get(bead_id, [])
-                               if blocker_rows.get(ident, {}).get("status") != "closed"})
-            if blockers:
-                detail = ", ".join(f"{ident} ({blocker_rows.get(ident, {}).get('status') or 'unknown'})" for ident in blockers)
-                add("not_ready", bead, since, f"blocked by {detail}")
-                continue
-            if not open_children:
-                add("container_closable", bead, since, "no open children")
-                continue
+        if stage == "stage:sprint" and not open_children:
+            add("container_closable", bead, since, "no open children")
+            continue
         if bead.get("status") == "in_progress":
             add("claimed_no_task", bead, bead.get("started_at") or bead.get("updated_at"))
             continue
         if bead.get("status") != "open" or bead_id not in ready:
-            blockers = [dep for dep in deps(bead, "blocks") if dep in by_id]
+            blockers = [dep for dep in deps(bead, "blocks") if by_id.get(dep, {}).get("status") not in (None, "closed")]
             add("not_ready", bead, since, "blocked by " + ",".join(blockers) if blockers else f"status {bead.get('status')}")
             continue
         if open_children:
@@ -264,13 +237,14 @@ def build(args, repo_root: Path, *, now: datetime | None = None, runner=command.
     stack_note = "no integration_branch: stack not checked"
     if integration_branch:
         end_rows = (bead for bid, bead in by_id.items() if bid.startswith(f"{root}.end-"))
-        start = _meta(by_id[root]).get("base") or next(
+        start = _meta(root_row).get("base") or next(
             (_meta(bead)["base_commit"] for bead in end_rows if _meta(bead).get("base_commit")), None)
         stack_note = _git_stack(str(integration_branch), start, code_root, queues, now, runner)
-    for rows in queues.values():
-        rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
+    for queue_rows in queues.values():
+        queue_rows.sort(key=lambda row: (row["priority"] if row["priority"] is not None else 9, row["id"]))
     return {"schema": SCHEMA, "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"), "root": root,
-            "integration_branch": integration_branch, "stack": stack_note, "atm": atm_note, "queues": queues}
+            "integration_branch": integration_branch, "stack": stack_note, "atm": atm_note, "queues": queues,
+            "header": header, "notes": notes, "rows_unknown": rows is None}
 
 
 def _git_stack(trunk: str, start: str | None, repo: Path, queues: dict[str, list[dict[str, Any]]], now: datetime,
@@ -327,11 +301,12 @@ def _short(text: str, size: int) -> str:
 
 def render(report: dict[str, Any], show_all: bool) -> str:
     queues = report["queues"]
-    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", f"stack: {report['stack']}",
-             report["atm"], "",
+    lines = [f"Bead queues · descendants of {report['root']} · {report['generated_at']}", *report["header"],
+             f"stack: {report['stack']}", report["atm"], *report["notes"], "",
              f"  {'queue':42} {'count':>5}  next actor"]
     for key, label, actor in QUEUES:
-        lines.append(f"  {label:42} {len(queues[key]):>5}  {actor}")
+        count = "?" if report["rows_unknown"] and key not in ROWLESS else len(queues[key])
+        lines.append(f"  {label:42} {count:>5}  {actor}")
     for key, label, _ in QUEUES:
         if not queues[key] or (key == "not_ready" and not show_all):
             continue
