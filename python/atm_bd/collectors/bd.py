@@ -2,9 +2,9 @@
 
 Two phase-scoped reads run in parallel: `bd list --all` (every bead, every state) and `bd ready` (bd's own
 readiness, the source of truth). bd commonly takes 20-30 s under dev load and times out when the host is
-CPU-bound, which is why queues prints the host line next to any bd alert. Only `bd list`'s output is cached,
-in `.atm-bd/bead-queues/<root>.beads.json` as {rows, read_at}, rewritten whole after every successful list;
-`bd ready` is never cached, so the file is always one query's snapshot.
+CPU-bound, which is why queues prints the host line next to any bd alert. The cache at
+`.atm-bd/bead-queues/phase-<phase>.beads.json` holds {rows, cleared, read_at}, rewritten after a successful list.
+Rows come from that list; cleared records outside blockers confirmed by `bd ready`.
 
 | bd list | bd ready | rows from              | readiness from                      | cache file |
 |---------|----------|------------------------|-------------------------------------|------------|
@@ -41,8 +41,8 @@ SOURCE = "bd"
 _FIX = "bd did not answer in time: check the dolt server (bd doctor) and host load, then rerun"
 
 
-def cache_path(repo: Path, root: str) -> Path:
-    return repo / ".atm-bd" / "bead-queues" / f"{root}.beads.json"
+def cache_path(repo: Path, phase: str) -> Path:
+    return repo / ".atm-bd" / "bead-queues" / f"phase-{phase}.beads.json"
 
 
 def ensure_ignored(folder: Path) -> None:
@@ -95,7 +95,7 @@ def collect(
     now = now or datetime.now(UTC)
     # REQ-ABD-0099: every bd read here carries the phase label (scope) or the root id
     scope = ["-l", f"phase-{phase}", "--exclude-label", "anchor", "-n", "0", "--json"]
-    path = cache_path(repo, root)
+    path = cache_path(repo, phase)
     has_cache = path.exists()
 
     # REQ-ABD-0094: each bd call is bounded by min(time left, timeout_s) through command.run_by

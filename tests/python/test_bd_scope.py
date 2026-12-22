@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from atm_bd.command import CommandFailed, Err, Ok, Output
+from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
 
 
 def test_no_bd_lists_outside_shared_module():
@@ -49,7 +49,7 @@ def test_no_bd_lists_outside_shared_module():
                     raise AssertionError(f"{name}:{node.lineno}: use atm_bd.bd")
 
 
-def test_bd_timeout_and_scoped_variants():
+def test_bd_timeout_and_scoped_variants(tmp_path):
 
     from atm_bd.bd import Bd
 
@@ -59,7 +59,7 @@ def test_bd_timeout_and_scoped_variants():
         calls.append(args)
         return Ok(Output(0, "[]"))
 
-    bd = Bd(runner=run)
+    bd = Bd(tmp_path, runner=run)
     bd.phase("p")
     bd.phase("p", include_closed=True)
     bd.ids(["a", "b"])
@@ -274,3 +274,36 @@ def test_automated_bd_reads_use_collector():
                     if words[:1] == ["bd"] and any(word in reads for word in words[1:]):
                         violations.append(f"{name}:{node.lineno}")
     assert not violations
+
+
+@pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
+def test_bd_phase_full_list_updates_phase_cache_preserving_clearance(tmp_path):
+    import json
+
+    from atm_bd.bd import Bd
+    from atm_bd.collectors.bd import cache_path
+
+    path = cache_path(tmp_path, "p")
+    assert path == tmp_path / ".atm-bd/bead-queues/phase-p.beads.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"rows": [], "cleared": ["outside"], "read_at": "old"}))
+    rows = [{"id": "p", "status": "open"}]
+    result = Bd(tmp_path, runner=lambda *a, **k: Ok(Output(0, json.dumps(rows)))).phase("p", include_closed=True)
+    cached = json.loads(path.read_text())
+    assert result == rows and cached["rows"] == rows and cached["cleared"] == ["outside"]
+    assert cached["read_at"] != "old"
+
+
+@pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
+@pytest.mark.parametrize("output", [Err(Timeout("timeout", ("bd",), 1, "fix")), Ok(Output(0, "{}"))])
+def test_bd_phase_failed_or_invalid_list_keeps_cache_bytes(tmp_path, output):
+    from atm_bd.bd import Bd, BdError
+    from atm_bd.collectors.bd import cache_path
+
+    path = cache_path(tmp_path, "p")
+    path.parent.mkdir(parents=True)
+    before = b'{"rows": [], "cleared": ["outside"], "read_at": "old"}\n'
+    path.write_bytes(before)
+    with pytest.raises(BdError):
+        Bd(tmp_path, runner=lambda *a, **k: output).phase("p", include_closed=True)
+    assert path.read_bytes() == before

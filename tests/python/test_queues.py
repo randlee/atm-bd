@@ -204,7 +204,7 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
 
 @pytest.mark.records("REQ-ABD-0093")
 def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
-    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache = tmp_path / ".atm-bd" / "bead-queues" / "phase-bj.beads.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:55:00+00:00"}))
     out = main_lines(
@@ -362,7 +362,7 @@ def test_start_comes_from_root_base_metadata():
 def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
     # Owner 12-20 ("Isn't this in cache after first run"): with a cache file git takes the cached start S0, never the
     # start B1 in bd's fresh rows, so git does not depend on (or wait for) bd's answer.
-    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache = tmp_path / ".atm-bd" / "bead-queues" / "phase-bj.beads.json"
     cache.parent.mkdir(parents=True)
     cached_rows = [bead(ROOT, "root", metadata={"integration_branch": "integrate/phase-bj", "base": "S0"})]
     cache.write_text(json.dumps({"rows": cached_rows, "read_at": "earlier"}), encoding="utf-8")
@@ -505,7 +505,7 @@ def test_exit_partial_on_git_failure(tmp_path, capsys):
 def test_queues_starts_independent_readers_concurrently(tmp_path):
     from threading import Barrier
 
-    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache = tmp_path / ".atm-bd" / "bead-queues" / "phase-bj.beads.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T12:00:00+00:00"}))
     base, _ = fixed_runner()
@@ -548,7 +548,7 @@ def test_not_ready_uses_shared_blockers_including_conditional_edges(tmp_path):
 @pytest.mark.records("REQ-ABD-0092")
 @pytest.mark.parametrize("cleared,ready", [([], False), (["outside"], True)])
 def test_queues_computed_readiness_uses_cached_outside_clearance(tmp_path, cleared, ready):
-    cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
+    cache = tmp_path / ".atm-bd" / "bead-queues" / "phase-bj.beads.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"rows": fixture_rows(), "cleared": cleared, "read_at": "2026-10-19T12:00:00+00:00"}))
     base, _ = fixed_runner()

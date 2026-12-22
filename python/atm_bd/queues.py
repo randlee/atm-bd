@@ -118,7 +118,7 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
     # owner 12-20: "Isn't this in cache after first run": the start never changes once a phase starts, so with a
     # cache file git reads it there and runs beside bd; only with no cache file does the stack task wait for bd.
     # REQ-ABD-0100: queues tasks run concurrently; with a cache file the git start comes from it
-    cache = bd.cached(bd.cache_path(repo_root, root))
+    cache = bd.cached(bd.cache_path(repo_root, phase))
     pool = ThreadPoolExecutor(4)
     bd_future = pool.submit(bd.collect, phase, root, repo_root, timeout, runner, now, deadline)
     atm_future = pool.submit(atm.collect, phase, team, lead, repo_root, runner=runner)

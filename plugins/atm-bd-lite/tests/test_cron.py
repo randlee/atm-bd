@@ -203,7 +203,7 @@ def test_tick_shares_twenty_eight_second_deadline_with_every_pass(
 @pytest.mark.parametrize("cached", [True, False])
 def test_failed_list_uses_cache_or_reports_once(tmp_path, monkeypatch, cached):
     setup_template(tmp_path, monkeypatch)
-    path = cron.bd.cache_path(tmp_path, "abd-phase-p1")
+    path = cron.bd.cache_path(tmp_path, "p1")
     if cached:
         path.parent.mkdir(parents=True)
         path.write_text(

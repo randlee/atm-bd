@@ -31,7 +31,7 @@ def collect(tmp_path, listed, ready):
 
 
 def cache(tmp_path):
-    return tmp_path / ".atm-bd" / "bead-queues" / "abd-phase-x.beads.json"
+    return tmp_path / ".atm-bd" / "bead-queues" / "phase-x.beads.json"
 
 
 def seed(tmp_path, rows):
@@ -92,7 +92,7 @@ def test_success_replaces_whole_file(tmp_path):
         "cleared": [],
         "read_at": NOW.isoformat(timespec="seconds"),
     }
-    assert sorted(p.name for p in cache(tmp_path).parent.iterdir()) == [".gitignore", "abd-phase-x.beads.json"]
+    assert sorted(p.name for p in cache(tmp_path).parent.iterdir()) == [".gitignore", "phase-x.beads.json"]
 
 
 @pytest.mark.records("REQ-ABD-0093")
@@ -169,7 +169,7 @@ def test_root_undetermined_when_show_times_out(tmp_path):
 @pytest.mark.records("REQ-ABD-0096")
 def test_with_cache_show_runs_only_when_list_lacks_the_root(tmp_path):
     # Owner: with a cache file, show runs only if list succeeded and the root is not in its rows.
-    seed_p = tmp_path / ".atm-bd" / "bead-queues" / "p.beads.json"
+    seed_p = tmp_path / ".atm-bd" / "bead-queues" / "phase-x.beads.json"
     seed_p.parent.mkdir(parents=True)
     seed_p.write_text(json.dumps({"rows": ROWS, "read_at": "t"}))
     assert root_state(tmp_path, ROWS, [ROWS[0]]) == ("ok", None, False)

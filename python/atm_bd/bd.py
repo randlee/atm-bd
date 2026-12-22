@@ -3,7 +3,7 @@
 import json
 import shlex
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -57,7 +57,18 @@ class Bd:
     # REQ-ABD-0099: phase filter (-l phase-<x>); ids, show and history below carry bead filters
     def phase(self, phase: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
         args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
-        return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
+        rows = self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
+        if include_closed:
+            if not isinstance(rows, list) or any(not isinstance(row, dict) or not row.get("id") for row in rows):
+                raise BdError("bd list returned invalid rows; run bd doctor and retry")
+            from .collectors import bd as collector
+
+            path = collector.cache_path(self.cwd or Path.cwd(), phase)
+            cleared = (collector.cached(path) or {}).get("cleared", [])
+            failure = collector._write(path, rows, cleared, datetime.now(UTC).isoformat(timespec="seconds"))
+            if failure:
+                raise BdError(f"{failure.error}. {failure.fix}")
+        return rows
 
     def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
         """Read phase beads and the specific external IDs referenced by the plan."""

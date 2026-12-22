@@ -31,7 +31,7 @@ def run(envelope):
     try:
         config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
         result = bd.collect(
-            envelope["phase"], config["root"], repo, deadline=deadline, with_ready=False
+            envelope["phase"], None, repo, deadline=deadline, with_ready=False
         )
         rows = result.data["rows"]
         err = result.failure
