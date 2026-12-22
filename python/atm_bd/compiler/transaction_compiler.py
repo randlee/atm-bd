@@ -16,8 +16,9 @@ from ..models.route_contract import load_model
 from . import hook_check
 from .hook_contract import timeout_issues
 
-_RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, sc_compose.ScConfigError)
-
+# sc-compose 1.10 removed ScConfigError (its functions return ScError instead); 1.9 still raises it.
+# Both are supported until the minimum is 1.10 (arch-comp@sc-compose, owner go-ahead 2026-12-21).
+_RENDER_ERRORS = (IndexError, OSError, TypeError, ValueError, subprocess.TimeoutExpired, getattr(sc_compose, "ScConfigError", ValueError))  # fmt: skip
 
 COLORS = {"agent": "#fde2e1,#b42318", "bead": "#dbeafe,#1d4ed8", "message": "#fef3c7,#b45309",
           "formula": "#dcfce7,#15803d", "hook": "#ede9fe,#6d28d9"}  # node fill,stroke by type  # fmt: skip
@@ -25,8 +26,10 @@ COLORS = {"agent": "#fde2e1,#b42318", "bead": "#dbeafe,#1d4ed8", "message": "#fe
 
 def _template_examples(text: str, *, required: bool) -> dict | None:
     """Return named metadata.examples contexts from sc-compose's parsed front matter."""
-    frontmatter = sc_compose.parse_template_document(text).frontmatter
-    examples = frontmatter.metadata.get("examples") if frontmatter else None
+    parsed = sc_compose.parse_template_document(text)
+    if isinstance(parsed, getattr(sc_compose, "ScError", ())):  # 1.10 returns the error instead of raising
+        raise TypeError(f"{getattr(parsed, 'code', '')}: {getattr(parsed, 'message', '')}")
+    examples = parsed.frontmatter.metadata.get("examples") if parsed.frontmatter else None
     if examples is None:
         if required:
             raise TypeError("metadata.examples front matter is required")
