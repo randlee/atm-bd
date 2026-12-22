@@ -63,8 +63,7 @@ def test_env_from_a_worktree_comes_from_the_primary_install_record(tmp_path):
 
 @pytest.mark.records("ADR-ABD-0001")
 def test_queues_from_a_worktree_uses_primary_phase_repository(tmp_path, monkeypatch):
-    from atm_bd import cli
-    from atm_bd.orchestration import queues
+    from atm_bd import cli, queues
     from atm_bd.profile import CoreProfile
 
     primary, worktree = _primary_and_worktree(tmp_path)

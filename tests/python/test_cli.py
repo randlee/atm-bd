@@ -587,7 +587,7 @@ def test_queues_dispatches_to_profile_override(tmp_path, monkeypatch):
 
 @pytest.mark.records("REQ-ABD-0036", "ADR-ABD-0011")
 def test_core_queues_calls_copied_report_with_primary_repo_and_options(tmp_path, monkeypatch):
-    from atm_bd.orchestration import queues as baseline
+    from atm_bd import queues as baseline
 
     main_repo = tmp_path / "primary"
     monkeypatch.setattr(cli.phase, "load", lambda *_args, **_kwargs: config(tmp_path))
