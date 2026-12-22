@@ -7,22 +7,11 @@ import re
 from pathlib import Path
 
 from .. import command
-from ..command import Err
-from . import Failure, Result
+from ..command import CommandFailed, Err
+from . import Failure, Result, failed
 
 SOURCE = "github"
 _ORIGIN = re.compile(r"github\.com[:/]([^/]+)/(.+?)(?:\.git)?/?$")
-
-
-def _fix(error) -> str:
-    text = getattr(error, "stderr", "") or ""
-    if getattr(error, "code", None) == command.MISSING_PROGRAM_CODE:
-        return "install gh (https://cli.github.com), then rerun"
-    if "auth" in text.lower() or "login" in text.lower():
-        return "run gh auth login, then rerun"
-    if not text:
-        return "check the network connection to github.com, then rerun"
-    return error.fix
 
 
 def collect(trunk: str, layers: list[str], repo: Path, runner=command.run_result, timeout_s: int = 20) -> Result:
@@ -35,9 +24,17 @@ def collect(trunk: str, layers: list[str], repo: Path, runner=command.run_result
     argv = ["gh", "api", "--paginate", f"repos/{match[1]}/{match[2]}/pulls?state=open&per_page=100"]
     out = runner(argv, "check gh api output, then rerun", cwd=repo, timeout_s=timeout_s)
     if isinstance(out, Err):
-        error = out.error
-        detail = getattr(error, "stderr", "") or f"timed out after {timeout_s}s"
-        return Result(SOURCE, failure=Failure(SOURCE, f"gh api: {detail}", _fix(error)))
+        text = out.error.stderr if isinstance(out.error, CommandFailed) else ""
+        fix = (
+            "install gh (https://cli.github.com), then rerun"
+            if getattr(out.error, "code", None) == command.MISSING_PROGRAM_CODE
+            else "run gh auth login, then rerun"
+            if "auth" in text.lower() or "login" in text.lower()
+            else "check the network connection to github.com, then rerun"
+            if not text
+            else out.error.fix
+        )
+        return Result(SOURCE, failure=failed(SOURCE, "gh api", out.error, fix, timeout_s))
     try:
         pulls = {p["head"]["ref"]: p for p in json.loads(out.value.stdout.replace("][", ","))}
     except (ValueError, KeyError, TypeError) as error:
@@ -58,19 +55,3 @@ def collect(trunk: str, layers: list[str], repo: Path, runner=command.run_result
                 )
         lower = branch
     return Result(SOURCE, {"mode": "github", "prs": prs, "issues": issues})
-
-
-def render(data: dict) -> str:
-    if data["mode"] != "github":
-        return "github: not a github.com origin"
-    rows = [
-        f"  #{pr['number']} {branch} -> {pr['base']}{'' if pr['base_ok'] else ' (wrong base)'}"
-        for branch, pr in data["prs"].items()
-    ]
-    return "\n".join(
-        [
-            f"github: {len(data['prs'])} PRs · {len(data['issues'])} issues",
-            *rows,
-            *(f"  ! {issue}" for issue in data["issues"]),
-        ]
-    )

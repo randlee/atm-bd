@@ -9,38 +9,29 @@ from typing import Any
 
 from .. import command
 from ..command import Err
-from . import Failure, Result
+from . import Failure, Result, failed
 
 SOURCE = "atm"
 
 
-class _Fail(Exception):
-    pass
-
-
 def collect(phase: str, team: str, lead: str, repo: Path, runner=command.run_result, timeout_s: int = 10) -> Result:
     env = command.repo_env(ATM_IDENTITY=lead, ATM_TEAM=team)
-
-    def rows(argv: list[str]) -> list[dict[str, Any]]:
-        fix = f"run atm doctor, then rerun `{' '.join(argv)}`"
+    found: list[list[dict[str, Any]]] = []
+    task_argv = ["atm", "task", "list", "--all", "--json", "--team", team, "--as", lead]
+    for argv in [task_argv, *(["atm", "cron", "list", "--phase", key, "--json"] for key in (phase, f"{phase}-queues"))]:
+        what, fix = " ".join(argv), f"run atm doctor, then rerun `{' '.join(argv)}`"
         done = runner(argv, fix, cwd=repo, env=env, timeout_s=timeout_s)
         if isinstance(done, Err):
-            raise _Fail(f"{' '.join(argv)}: {done.error.kind} {getattr(done.error, 'stderr', '')}".strip(), fix)
+            return Result(SOURCE, failure=failed(SOURCE, what, done.error, fix, kind=True))
         try:
             value = json.loads(done.value.stdout or "[]")
         except ValueError as error:
-            raise _Fail(f"{' '.join(argv)}: invalid JSON ({error})", fix) from error
+            return Result(SOURCE, failure=Failure(SOURCE, f"{what}: invalid JSON ({error})", fix))
         if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
-            raise _Fail(f"{' '.join(argv)}: expected a JSON array of objects", fix)
-        return value
-
-    try:
-        tasks = rows(["atm", "task", "list", "--all", "--json", "--team", team, "--as", lead])
-        if any(not row.get("task_id") for row in tasks):
-            raise _Fail("atm task list: every task row must have task_id", "run atm doctor, then rerun")
-        cron = [
-            row for key in (phase, f"{phase}-queues") for row in rows(["atm", "cron", "list", "--phase", key, "--json"])
-        ]
-    except _Fail as failure:
-        return Result(SOURCE, failure=Failure(SOURCE, *failure.args))
-    return Result(SOURCE, {"tasks": tasks, "cron": "running" if any(row.get("active") for row in cron) else "stopped"})
+            return Result(SOURCE, failure=Failure(SOURCE, f"{what}: expected a JSON array of objects", fix))
+        if argv is task_argv and any(not row.get("task_id") for row in value):
+            error = "atm task list: every task row must have task_id"
+            return Result(SOURCE, failure=Failure(SOURCE, error, "run atm doctor, then rerun"))
+        found.append(value)
+    cron = "running" if any(row.get("active") for rows in found[1:] for row in rows) else "stopped"
+    return Result(SOURCE, {"tasks": found[0], "cron": cron})

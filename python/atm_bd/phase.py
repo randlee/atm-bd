@@ -13,7 +13,7 @@ from atm_bd_types import ErrorId, PhaseConfig, Refusal
 from atm_bd_types._native import load_phase_config
 
 from . import command
-from .command import ConfigInvalid, Err, IoFailed, NotFound, Ok, ParseFailed, Result
+from .command import Err, Ok, Problem, Result
 
 
 def _path(repo: Path, phase_name: str) -> Path | Refusal:
@@ -82,93 +82,68 @@ def main_repo(config: Any, registration_cwd: Path) -> Path:
 
 # Phase m, owner: "There shouldn't be a folder called 'orchestration'". Below: queues' phase-file read and team/lead
 # lookup, copied from orchestration/atm_bd.py and config.py (atm-bd-orchestration @9ab8be433). load() above returns
-# no code_checkout and refuses with other wording, so queues keeps these.
-PHASE_DIR = ".atm-bd"
-PHASE_KEYS = ("plan", "root", "integration_branch")
-PHASE_ID = re.compile(r"[a-z0-9]+")
+# no code_checkout and refuses with other wording, so queues keeps these. Layer 9 (owner: "clean the collectors"):
+# one TOML read (_toml) and one lead check (_lead) for both; integration_branch comes with the phase file.
+CODE_REPO_FIX = "set code_checkout to that repository's primary checkout"
 
 
 @dataclass(frozen=True)
 class PhaseFile:
-    phase: str
     root_id: str
-    label: str
-    lead: str
+    integration_branch: str
     code_checkout: str | None = None
 
 
-def _read(path: Path, fix: str) -> Result[str]:
+def _bad(kind: str, detail: str, fix: str) -> Err:
+    return Err(Problem(kind, detail, fix))
+
+
+def _toml(path: Path, missing_fix: str) -> Result[dict[str, Any]]:
+    """The one phase-file read and its one lead check: the parsed TOML or the error naming its fix."""
     try:
-        return Ok(path.read_text(encoding="utf-8"))
+        raw = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return Err(NotFound("not_found", str(path), fix))
+        return _bad("not_found", str(path), missing_fix)
     except (OSError, UnicodeDecodeError) as error:
-        return Err(IoFailed("io_failed", str(path), str(error), f"make {path} readable"))
+        return _bad("io_failed", str(error), f"make {path} readable")
+    except tomllib.TOMLDecodeError as error:
+        return _bad("parse_failed", f"{path}: {error}", f"repair the TOML in {path}")
+    if not isinstance(lead := raw.get("phase-lead"), str) or not lead.strip():
+        return _bad("config_invalid", "phase-lead", f"set phase-lead in {path} to a nonempty ATM identity")
+    return Ok(raw)
 
 
 def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
     """Read the phase identity, dispatch settings, and its named plan file."""
-    if not PHASE_ID.fullmatch(x):
-        return Err(ConfigInvalid("config_invalid", "phase", x, "name the phase as lowercase a-z0-9, e.g. bh"))
-    path = Path(repo_root) / PHASE_DIR / f"phase-{x}.toml"
-    text = _read(path, f"commit {PHASE_DIR}/phase-{x}.toml with the plan, or pass the right phase")
-    if isinstance(text, Err):
-        return text
-    try:
-        raw = tomllib.loads(text.value)
-    except tomllib.TOMLDecodeError as error:
-        return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
-    lead = raw.get("phase-lead")
-    if not isinstance(lead, str) or not lead.strip():
-        return Err(
-            ConfigInvalid(
-                "config_invalid", "phase-lead", repr(lead), f"set phase-lead in {path} to a nonempty ATM identity"
-            )
-        )
-    code_checkout = raw.get("code_checkout")
-    if code_checkout is not None and (
-        not isinstance(code_checkout, str) or not code_checkout.strip() or Path(code_checkout).is_absolute()
-    ):
-        return Err(
-            ConfigInvalid(
-                "config_invalid",
-                "code_checkout",
-                repr(code_checkout),
-                f"set code_checkout in {path} to a repository-relative path of the code repository",
-            )
-        )
-    for key in PHASE_KEYS:
+    if not re.fullmatch(r"[a-z0-9]+", x):
+        return _bad("config_invalid", "phase", "name the phase as lowercase a-z0-9, e.g. bh")
+    path = Path(repo_root) / ".atm-bd" / f"phase-{x}.toml"
+    raw = _toml(path, f"commit .atm-bd/phase-{x}.toml with the plan, or pass the right phase")
+    if isinstance(raw, Err):
+        return raw
+    raw, fix = raw.value, f"set code_checkout in {path} to a repository-relative path of the code repository"
+    checkout = raw.get("code_checkout")
+    if checkout is not None and (not isinstance(checkout, str) or not checkout.strip() or Path(checkout).is_absolute()):
+        return _bad("config_invalid", "code_checkout", fix)
+    for key in ("plan", "root", "integration_branch"):
         if key not in raw:
-            return Err(NotFound("not_found", f"{path}: key {key}", f'add {key} = "..." to {path}'))
+            return _bad("not_found", f"{path}: key {key}", f'add {key} = "..." to {path}')
         if not isinstance(raw[key], str) or not raw[key]:
-            fix = f"set {key} in {path} to a nonempty string"
-            return Err(ConfigInvalid("config_invalid", key, repr(raw[key]), fix))
-    root_id = raw["root"]
-    if not root_id.endswith(f"-phase-{x}") or root_id == f"-phase-{x}":
-        return Err(ConfigInvalid("config_invalid", "root", root_id, f"set root in {path} to <prefix>-phase-{x}"))
-    return Ok(PhaseFile(x, root_id, f"phase-{x}", lead.strip(), code_checkout))
-
-
-CODE_REPO_FIX = "set code_checkout to that repository's primary checkout"
+            return _bad("config_invalid", key, f"set {key} in {path} to a nonempty string")
+    if not raw["root"].endswith(f"-phase-{x}") or raw["root"] == f"-phase-{x}":
+        return _bad("config_invalid", "root", f"set root in {path} to <prefix>-phase-{x}")
+    return Ok(PhaseFile(raw["root"], raw["integration_branch"], checkout))
 
 
 def _github_repo(origin: str) -> str | None:
     """Extract owner/repo from a GitHub HTTPS, SSH, or SCP-style origin URL."""
-    scp = re.fullmatch(r"git@github\.com:([^/]+)/([^/]+)", origin)
-    if scp:
-        owner, name = scp.groups()
-    else:
-        parsed = urlsplit(origin)
-        if parsed.hostname is None or parsed.hostname.lower() != "github.com":
-            return None
-        parts = parsed.path.strip("/").split("/")
-        if len(parts) != 2:
-            return None
-        owner, name = parts
-    name = name.removesuffix(".git")
-    if not owner or not name or any(char.isspace() for char in owner + name):
+    scp, parsed = re.fullmatch(r"git@github\.com:([^/]+)/([^/]+)", origin), urlsplit(origin)
+    parts = parsed.path.strip("/").split("/")
+    if not scp and ((parsed.hostname or "").lower() != "github.com" or len(parts) != 2):
         return None
-    return f"{owner}/{name}"
+    owner, name = scp.groups() if scp else parts
+    name = name.removesuffix(".git")
+    return None if not owner or not name or any(char.isspace() for char in owner + name) else f"{owner}/{name}"
 
 
 def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]:
@@ -176,7 +151,7 @@ def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]
     try:
         code_root = (root / checkout).resolve() if checkout is not None else root.resolve()
     except (OSError, RuntimeError, ValueError) as error:
-        return Err(ConfigInvalid("config_invalid", "code_checkout", repr(checkout), f"{CODE_REPO_FIX}: {error}"))
+        return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}: {error}")
     fix = f"{CODE_REPO_FIX}; origin must be a GitHub repository URL"
     top = command.run_result(("git", "rev-parse", "--show-toplevel"), fix, cwd=code_root)
     if isinstance(top, Err):
@@ -184,60 +159,16 @@ def code_repository(root: Path, checkout: str | None) -> Result[tuple[str, str]]
     try:
         actual_top = Path(top.value.stdout.strip()).resolve()
     except (OSError, RuntimeError, ValueError) as error:
-        return Err(
-            ConfigInvalid(
-                "config_invalid",
-                "code_checkout",
-                str(code_root),
-                f"{CODE_REPO_FIX}; could not resolve git toplevel: {error}",
-            )
-        )
+        return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}; could not resolve git toplevel: {error}")
     if actual_top != code_root:
-        return Err(
-            ConfigInvalid(
-                "config_invalid",
-                "code_checkout",
-                str(code_root),
-                f"{CODE_REPO_FIX}; use the primary checkout at {actual_top}",
-            )
-        )
-    origin_result = command.run_result(("git", "remote", "get-url", "origin"), fix, cwd=code_root)
-    if isinstance(origin_result, Err):
-        return origin_result
-    origin = origin_result.value.stdout.strip()
-    repo = _github_repo(origin)
-    if repo is None:
-        return Err(
-            ConfigInvalid(
-                "config_invalid",
-                "code_checkout.origin",
-                repr(origin),
-                "set origin in the code checkout to a GitHub repository URL such as https://github.com/owner/repo.git",
-            )
-        )
+        return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}; use the primary checkout at {actual_top}")
+    origin = command.run_result(("git", "remote", "get-url", "origin"), fix, cwd=code_root)
+    if isinstance(origin, Err):
+        return origin
+    if (repo := _github_repo(origin.value.stdout.strip())) is None:
+        fix = "set origin in the code checkout to a GitHub repository URL such as https://github.com/owner/repo.git"
+        return _bad("config_invalid", "code_checkout.origin", fix)
     return Ok((str(code_root), repo))
-
-
-def _team(root: Path) -> Result[str]:
-    path = root / ".atm.toml"
-    try:
-        values = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError) as error:
-        return Err(IoFailed("io_failed", str(path), str(error), "restore the repository .atm.toml"))
-    except tomllib.TOMLDecodeError as error:
-        return Err(ConfigInvalid("config_invalid", str(path), str(error), "correct the repository .atm.toml syntax"))
-    atm = values.get("atm") if isinstance(values, dict) else None
-    team = atm.get("default_team") if isinstance(atm, dict) else None
-    if not isinstance(team, str) or not team:
-        return Err(
-            ConfigInvalid(
-                "config_invalid",
-                "atm.default_team",
-                repr(team),
-                "set atm.default_team in .atm.toml to a nonempty team name",
-            )
-        )
-    return Ok(team)
 
 
 @dataclass(frozen=True)
@@ -250,37 +181,20 @@ def phase_caller(root: Path, phase: str) -> Result[Caller]:
     """The ATM team and identity internal calls use for a phase: the phase file's `team`, else .atm.toml
     `[atm] default_team`, and its `lead`. The caller's ATM_TEAM and ATM_IDENTITY never apply."""
     path = root / ".atm-bd" / f"phase-{phase}.toml"
-    try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return Err(NotFound("not_found", str(path), f"commit {path} with phase-lead and team for phase {phase}"))
-    except (OSError, UnicodeDecodeError) as error:
-        return Err(IoFailed("io_failed", str(path), str(error), f"make {path} readable"))
-    except tomllib.TOMLDecodeError as error:
-        return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
-    lead = raw.get("phase-lead")
-    if not isinstance(lead, str) or not lead.strip():
-        return Err(
-            ConfigInvalid(
-                "config_invalid", "phase-lead", repr(lead), f"set phase-lead in {path} to a nonempty ATM identity"
-            )
-        )
-    team = raw.get("team")
+    raw = _toml(path, f"commit {path} with phase-lead and team for phase {phase}")
+    if isinstance(raw, Err):
+        return raw
+    team = raw.value.get("team")
     if team is None:
-        fallback = _team(root)
-        if isinstance(fallback, Err):
-            error = fallback.error
-            if isinstance(error, IoFailed) or getattr(error, "key", None) == "atm.default_team":
-                return Err(
-                    ConfigInvalid(
-                        "config_invalid",
-                        "team",
-                        getattr(error, "value", "unset"),
-                        f'add team = "<ATM team>" to {path}, or set atm.default_team in {root / ".atm.toml"}',
-                    )
-                )
-            return fallback
-        team = fallback.value
+        try:
+            atm = tomllib.loads((root / ".atm.toml").read_text(encoding="utf-8")).get("atm")
+        except (OSError, UnicodeDecodeError):
+            atm = None
+        except tomllib.TOMLDecodeError:
+            return _bad("config_invalid", str(root / ".atm.toml"), "correct the repository .atm.toml syntax")
+        if not isinstance(team := atm.get("default_team") if isinstance(atm, dict) else None, str) or not team:
+            fix = f'add team = "<ATM team>" to {path}, or set atm.default_team in {root / ".atm.toml"}'
+            return _bad("config_invalid", "team", fix)
     if not isinstance(team, str) or not team.strip():
-        return Err(ConfigInvalid("config_invalid", "team", repr(team), f"set team in {path} to a nonempty ATM team"))
-    return Ok(Caller(team, lead))
+        return _bad("config_invalid", "team", f"set team in {path} to a nonempty ATM team")
+    return Ok(Caller(team, raw.value["phase-lead"]))

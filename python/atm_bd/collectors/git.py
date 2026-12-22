@@ -1,71 +1,50 @@
 """A phase's stack layers from git alone: the branches that contain the trunk and are not merged into it or into the
-base branch, with their remote state; for a landed trunk, the merged layers and any phase work that never landed. No branch-name rules and no worktree scan; GitHub lives in its own collector."""
+base branch, and whether each is pushed; for a landed trunk, the merged layers and any phase work that never landed. No branch-name rules and no worktree scan; GitHub lives in its own collector."""
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
-from typing import Any
 
 from .. import command
 from ..command import Err
-from . import Failure, Result
+from . import Result, failed
 
-_FORMAT = "%(refname)%09%(objectname)%09%(upstream:short)%09%(upstream:track)"
-
-
-class _Fail(Exception):
-    def __init__(self, failure: Failure) -> None:
-        super().__init__(failure.error)
-        self.failure = failure
+_REFS = (
+    "--format=%(refname)%09%(objectname)%09%(upstream:short)%09%(upstream:track)",
+    "refs/heads",
+    "refs/remotes/origin",
+)
+_Fail = type("_Fail", (Exception,), {})
 
 
 def collect(
     trunk: str, base_branch: str, repo: Path, runner=command.run_result, timeout_s: int = 10, start: str | None = None
 ) -> Result:
-    """Layers above `trunk` ordered by ancestry, forks, issues and worktree paths; a landed trunk has no layers.
+    """{state, landing, layers, merged, issues}: layers above `trunk` ordered by ancestry; a landed trunk has none.
     `start` is the commit the trunk was cut from (the phase-end beads' metadata.base_commit); given, the phase's own
     commits are start..trunk, so a phase cut from an earlier phase's unlanded trunk does not claim that phase's work."""
 
     def git(*args: str, fix: str, ok_codes: tuple[int, ...] = (0,)) -> tuple[int, str]:
         result = runner(["git", *args], fix, cwd=repo, timeout_s=timeout_s, ok_codes=ok_codes)
         if isinstance(result, Err):
-            e = result.error
-            detail = getattr(e, "stderr", "") or f"timed out after {getattr(e, 'seconds', timeout_s)}s"
-            raise _Fail(Failure("git", f"git {args[0]}: {detail}", e.fix))
+            raise _Fail(failed("git", f"git {args[0]}", result.error, result.error.fix, timeout_s))
         return result.value.code, result.value.stdout
 
     seen: dict[tuple[str, str], bool] = {}
 
     def contains(upper: str, lower: str) -> bool:
         if upper != lower and (upper, lower) not in seen:
-            seen[upper, lower] = (
-                git(
-                    "merge-base",
-                    "--is-ancestor",
-                    lower,
-                    upper,
-                    fix="fetch origin so both commits exist",
-                    ok_codes=(0, 1),
-                )[0]
-                == 0
-            )
+            fix = "fetch origin so both commits exist"
+            seen[upper, lower] = git("merge-base", "--is-ancestor", lower, upper, fix=fix, ok_codes=(0, 1))[0] == 0
         return upper == lower or seen[upper, lower]
 
     def refs(*filters: str) -> dict[str, dict[str, str]]:
-        out = git(
-            "for-each-ref",
-            *filters,
-            f"--format={_FORMAT}",
-            "refs/heads",
-            "refs/remotes/origin",
-            fix="fetch origin and retry",
-        )[1]
+        out = git("for-each-ref", *filters, *_REFS, fix="fetch origin and retry")[1]
         found: dict[str, dict[str, str]] = {}
         for row in out.splitlines():
-            ref, sha, upstream, track = (row.split("\t") + ["", "", ""])[:4]
+            ref, sha = (row.split("\t") + [""])[:2]
             if ref.startswith("refs/heads/"):
-                found.setdefault(ref[11:], {}).update(local=sha, upstream=upstream, track=track)
+                found.setdefault(ref[11:], {})["local"] = sha
             elif ref.startswith("refs/remotes/origin/") and ref != "refs/remotes/origin/HEAD":
                 found.setdefault(ref[20:], {})["origin"] = sha
         for name in (trunk, trunk.removeprefix("origin/"), base_branch, base_branch.removeprefix("origin/")):
@@ -73,15 +52,13 @@ def collect(
         return found
 
     try:
-        trunk_sha, base_sha = git(
-            "rev-parse", trunk, base_branch, fix=f"fetch origin and check {trunk} and {base_branch} exist"
-        )[1].split()
-        merged: list[dict[str, Any]] = []
+        fix = f"fetch origin and check {trunk} and {base_branch} exist"
+        trunk_sha, base_sha = git("rev-parse", trunk, base_branch, fix=fix)[1].split()
+        merged: list[dict[str, str]] = []
         landing = None
         if trunk_sha != base_sha and contains(base_sha, trunk_sha):
-            landing = git(
-                "rev-list", "--first-parent", "--ancestry-path", f"{trunk_sha}..{base_sha}", fix="fetch origin"
-            )[1].split()[-1]
+            path = f"{trunk_sha}..{base_sha}"
+            landing = git("rev-list", "--first-parent", "--ancestry-path", path, fix="fetch origin")[1].split()[-1]
             first = trunk_sha
             if start:
                 own = git(
@@ -96,87 +73,23 @@ def collect(
                         break
                     first = sha
             scope = ("--contains", first, "--no-contains", landing)
-            merged = [
-                {"branch": n, "head": r.get("local") or r["origin"], "remote": "merged"}
-                for n, r in sorted(refs("--merged", trunk_sha, *scope).items())
-            ]
+            merged = [{"branch": n} for n in sorted(refs("--merged", trunk_sha, *scope))]
             raw = refs("--no-merged", trunk_sha, "--no-merged", base_sha, *scope)
         else:
             raw = refs("--contains", trunk, "--no-merged", trunk, "--no-merged", base_branch)
-        found: dict[str, dict[str, Any]] = {
-            name: {"branch": name, "head": r.get("local") or r["origin"], "remote": _remote(name, r, contains)}
-            for name, r in raw.items()
-        }
-
-        names = sorted(found)
-        below = {a: {b for b in names if b != a and contains(found[a]["head"], found[b]["head"])} for a in names}
-        line = sorted(
-            (a for a in names if all(b in below[a] or a in below[b] for b in names if b != a)),
-            key=lambda a: len(below[a]),
-        )
-        forks = [
-            found[a] | {"off": next((b for b in reversed(line) if b in below[a]), trunk)}
-            for a in names
-            if a not in line
-        ]
-        layers = [found[a] for a in line]
+        head = {name: r.get("local") or r["origin"] for name, r in raw.items()}
+        names = sorted(head)
+        below = {a: {b for b in names if b != a and contains(head[a], head[b])} for a in names}
+        line = [a for a in names if all(b in below[a] or a in below[b] for b in names if b != a)]
+        line.sort(key=lambda a: len(below[a]))
+        forks = {a: next((b for b in reversed(line) if b in below[a]), trunk) for a in names if a not in line}
         if landing:
-            issues = [f"{x['branch']} has phase commits that never landed" for x in layers + forks]
+            issues = [f"{x} has phase commits that never landed" for x in [*line, *forks]]
         else:
-            issues = [f"{f['branch']} needs rebase onto {line[-1]} (fork off {f['off']})" for f in forks if line]
-        issues += [f"{x['branch']} not pushed" for x in layers + forks if x["remote"] == "local-only"]
-        paths: dict[str, str] = {}
-        if found or merged:
-            path = ""
-            for row in git("worktree", "list", "--porcelain", fix="run `git worktree prune`")[1].splitlines():
-                if row.startswith("worktree "):
-                    path = row[9:]
-                elif row.startswith("branch refs/heads/"):
-                    paths[row[18:]] = path
-        for x in layers + forks + merged:
-            x["worktree"] = paths.get(x["branch"])
-        return Result(
-            "git",
-            {
-                "trunk": trunk,
-                "state": "landed" if landing else "open",
-                "landing": landing,
-                "layers": layers,
-                "forks": forks,
-                "merged": merged,
-                "issues": issues,
-            },
-        )
+            issues = [f"{f} needs rebase onto {line[-1]} (fork off {off})" for f, off in forks.items() if line]
+        issues += [f"{x} not pushed" for x in [*line, *forks] if "origin" not in raw[x]]
+        layers = [{"branch": a, "head": head[a]} for a in line]
+        data = {"state": "landed" if landing else "open", "landing": landing, "layers": layers, "merged": merged}
+        return Result("git", data | {"issues": issues})
     except _Fail as fail:
-        return Result("git", failure=fail.failure)
-
-
-def _remote(name: str, r: dict[str, str], contains) -> str:
-    local, origin = r.get("local"), r.get("origin")
-    if origin is None or local is None:
-        return "remote-only" if local is None else "local-only"
-    if local == origin:
-        return "pushed"
-    if r.get("upstream") == f"origin/{name}":
-        ahead, behind = (re.search(rf"{word} (\d+)", r.get("track", "")) for word in ("ahead", "behind"))
-    else:
-        ahead, behind = contains(local, origin), contains(origin, local)
-    if bool(ahead) == bool(behind):
-        return "diverged"
-    match = ahead or behind
-    return f"{'ahead' if ahead else 'behind'}{f' {match.group(1)}' if isinstance(match, re.Match) else ''}"
-
-
-def render(data: dict[str, Any]) -> str:
-    issues = data["issues"]
-    state = f"landed at {data['landing'][:8]}" if data["landing"] else "open"
-    head = (
-        f"stack: {len(data['layers'])} layers on {data['trunk']} ({state}, git) · {len(data['merged'])} merged"
-        f" · {len(issues)} issue{'s' * (len(issues) != 1)}"
-    )
-    rows = [
-        f"  {i} {x['branch']:<28} {x['remote']:<11} {x['worktree'] or '-'}" for i, x in enumerate(data["layers"], 1)
-    ]
-    rows += [f"  ^ {f['branch']:<28} {f['remote']:<11} fork off {f['off']}" for f in data["forks"]]
-    rows += [f"  = {x['branch']:<28} merged      {x['worktree'] or '-'}" for x in data["merged"]]
-    return "\n".join([head, *rows, *(f"  ! {issue}" for issue in issues)])
+        return Result("git", failure=fail.args[0])

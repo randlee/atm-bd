@@ -24,16 +24,6 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
         if parent := _parent(row):
             children.setdefault(parent, []).append(row)
 
-    def edges(row: dict[str, Any], *kinds: str) -> list[dict[str, Any]]:
-        return [
-            d
-            for d in row.get("dependencies") or []
-            if isinstance(d, dict)
-            and d.get("type") in kinds
-            and d.get("issue_id", row["id"]) == row["id"]
-            and d.get("depends_on_id") in by_id
-        ]
-
     def gate_holds(edge: dict[str, Any]) -> bool:
         # waits-for (blocked_state.go:39-131): blocks while the spawner has a child that is not closed or pinned,
         # unless gate is any-children and one child closed; also_blocks also blocks while the spawner itself is open.
@@ -49,9 +39,9 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
         # blocks and conditional-blocks onto a target that is not closed or pinned; a waits-for gate that holds.
         return [
             d["depends_on_id"]
-            for d in edges(row, "blocks", "conditional-blocks")
+            for d in edges(row, by_id, "blocks", "conditional-blocks")
             if by_id[d["depends_on_id"]].get("status") not in CLEARED
-        ] + [d["depends_on_id"] for d in edges(row, "waits-for") if gate_holds(d)]
+        ] + [d["depends_on_id"] for d in edges(row, by_id, "waits-for") if gate_holds(d)]
 
     def inside(target: str, root: str) -> bool:
         for _ in range(SUBTREE_DEPTH):
@@ -95,6 +85,18 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
         ):
             ready.add(row["id"])
     return ready
+
+
+def edges(row: dict[str, Any], by_id: dict[str, Any], *kinds: str) -> list[dict[str, Any]]:
+    """A row's own dependency edges of `kinds` onto a bead in `by_id`; queues' blocker line uses it too."""
+    return [
+        d
+        for d in row.get("dependencies") or []
+        if isinstance(d, dict)
+        and d.get("type") in kinds
+        and d.get("issue_id", row["id"]) == row["id"]
+        and d.get("depends_on_id") in by_id
+    ]
 
 
 def _parent(row: dict[str, Any]) -> str | None:

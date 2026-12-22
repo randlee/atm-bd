@@ -2,6 +2,7 @@ from collections import namedtuple
 from pathlib import Path
 from types import SimpleNamespace
 
+from atm_bd import queues
 from atm_bd.collectors import host
 
 Usage = namedtuple("Usage", "total used free")
@@ -17,7 +18,7 @@ def run(paths, devices, load=lambda: (7.9, 0, 0), usage=lambda p: Usage(494e9, 0
 def test_normal():
     result = run([A], {A: 1})
     assert result.failure is None and result.data["load_pct"] == 99
-    assert host.render(result.data) == "host: load 7.9 on 8 cores (99%) · disk 4.1 GB free of 494 GB (1%)"
+    assert queues._host_line(result.data) == "host: load 7.9 on 8 cores (99%) · disk 4.1 GB free of 494 GB (1%)"
 
 
 def test_two_paths_one_device():
@@ -30,7 +31,7 @@ def test_two_devices():
 
 def test_no_getloadavg():
     data = run([A], {A: 1}, load=None).data
-    assert data["load"] is None and host.render(data).startswith("host: load n/a · disk")
+    assert data["load"] is None and queues._host_line(data).startswith("host: load n/a · disk")
 
 
 def test_disk_error():
