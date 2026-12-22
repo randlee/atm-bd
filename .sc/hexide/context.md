@@ -25,7 +25,7 @@ atm-bd is a neutral profile dev kit: the Rust types crate `crates/atm-bd-types` 
 hexide-bd and atm-bd-orchestration. Search both before proposing to delete an export. Deliberate shared exports used by hexide-bd: `atm_bd.bd.Bd`, `profile.CoreProfile`, `relations`, `plugins`, `cron_collect.assign_actions`, `cron_collect.worktrees_by_branch`, `Bd(deadline=)` (`show`, `ready`), `venvs.environment`, `atm`, `cli`, `atm_bd_types`.
 
 ## Budget
-Production Python only, counted by `.github/scripts/line_budget.py --budget 8603 python`; blank, comment-only and test lines are exempt. CI tests `tests/python` and `plugins/atm-bd-lite/tests`. Each sprint, dev and fix bead carries `line_budget` (signed net delta, frozen at pour).
+Production Python only, counted by `.github/scripts/line_budget.py --budget 8616 python`; blank, comment-only and test lines are exempt. CI tests `tests/python` and `plugins/atm-bd-lite/tests`. Each sprint, dev and fix bead carries `line_budget` (signed net delta, frozen at pour).
 
 ## Hands off
 Session-start hooks (`atm_bd/session_start/*`).
