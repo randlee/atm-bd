@@ -627,3 +627,7 @@ a:partial-report-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0
 <urn:judge-jev:attachment:bead-filter-abd-0099> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0099> .
 <urn:judge-jev:definition:abd-0097-bd-collector> jj:attachedTo <urn:judge-jev:attachment:bd-collector-abl-0009> .
 <urn:judge-jev:attachment:bd-collector-abl-0009> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .
+
+d:readiness-calculation a jj:Definition ; jj:term "readiness calculation" ; jj:text "A readiness calculation is code that decides whether an open bead is ready to start from its dependency edges: a blocks edge, a conditional-blocks edge, a waits-for gate, or a parent-child edge to a blocked or deferred parent. Deciding whether a parent bead can close because its children are closed is not a readiness calculation." ;
+    jj:source "python/atm_bd/ready.py" ; jj:attachedTo a:readiness-calculation-1 .
+a:readiness-calculation-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0092> .
