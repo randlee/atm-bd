@@ -17,7 +17,8 @@
 **MUST statements:**
 
 - Each run of `atm-bd queues` MUST run its queues tasks concurrently.
-- The git collector MUST report as stack layers exactly the branches whose history contains the phase integration branch, each marked with whether it is pushed to the remote.
+- While the phase integration branch is not merged into the base branch, the git collector MUST report as stack layers exactly the branches whose history contains the phase integration branch and that are not merged into it or into the base branch.
+- The git collector MUST report an issue `<branch> not pushed` for each stack layer that has no `origin` ref.
 - When the phase bead cache file exists, the git collector MUST take the phase start commit from it.
 
 ### Rationale
@@ -29,7 +30,7 @@ Collectors run in parallel so one slow source never hides the others. Layers are
 **Acceptance Criteria:**
 
 - [ ] A test with a bd collector that blocks until the atm and host collectors have finished passes without deadlock.
-- [ ] A test with a repository holding branches based on the integration branch, one pushed and one not, plus an unrelated branch with a matching name prefix, checks that only the based branches are listed as layers with the correct pushed marks.
+- [ ] A test with a repository holding branches based on the integration branch, one pushed and one not, plus an unrelated branch with a matching name prefix, checks that only the based branches are listed as layers and that only the unpushed one is reported as `<branch> not pushed`.
 - [ ] A test with a phase bead cache file present and a bd collector that never returns checks that the git collector still receives the phase start commit.
 
 ### Dependencies
