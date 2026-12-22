@@ -73,7 +73,8 @@ a:task-close-hook-abl-0011 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#R
 
 d:close-hook a jj:Definition ; jj:term "close hook" ; jj:text "The close hook is the task-close hook of atm-bd-lite." ;
     jj:source "docs/plans/atm-bd-shared-tool/anchors.json" ;
-    jj:attachedTo a:close-hook-6, a:close-hook-8, a:close-hook-9, a:close-hook-abl-0011, a:close-hook-abl-0012 .
+    jj:attachedTo a:close-hook-6, a:close-hook-8, a:close-hook-9, a:close-hook-abl-0011, a:close-hook-abl-0012, a:close-hook-abd-0097 .
+a:close-hook-abd-0097 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0097> .
 a:close-hook-6 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0006> .
 a:close-hook-8 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0008> .
 a:close-hook-9 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .
@@ -606,11 +607,11 @@ a:partial-report-1 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0
     jj:source "python/atm_bd/queues.py" ; jj:attachedTo <urn:judge-jev:attachment:deadline-abd-0094> .
 <urn:judge-jev:attachment:deadline-abd-0094> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0094> .
 <urn:judge-jev:definition:abd-0097-automated-bd-read> a jj:Definition ; jj:term "automated bd read" ;
-    jj:text "An automated bd read is a bd command that reads beads and is run by `atm-bd queues`, by a cron or by a hook." ;
+    jj:text "An automated bd read is a bd command that reads beads and is run by `atm-bd queues`, by the atm-bd-lite cron job, or by the atm-bd-lite task.assign, task.start or task.close hook. A bd command run by `atm-bd start`, `stop`, `cancel`, `plan-export`, `verify` or the phase report is not an automated bd read." ;
     jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo <urn:judge-jev:attachment:automated-bd-read-abd-0097> .
 <urn:judge-jev:attachment:automated-bd-read-abd-0097> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0097> .
 <urn:judge-jev:definition:abd-0097-bd-collector> a jj:Definition ; jj:term "bd collector" ;
-    jj:text "The bd collector is the code in `python/atm_bd/collectors/bd.py` that runs a phase's bd reads and rewrites that phase's cache file `.atm-bd/bead-queues/<root>.beads.json` after each successful `bd list`." ;
+    jj:text "The bd collector is the code in `python/atm_bd/collectors/bd.py` that runs a phase's bd reads and rewrites that phase's cache file `.atm-bd/bead-queues/phase-<phase>.beads.json` after each successful `bd list`." ;
     jj:source "python/atm_bd/collectors/bd.py" ; jj:attachedTo <urn:judge-jev:attachment:bd-collector-abd-0097> .
 <urn:judge-jev:attachment:bd-collector-abd-0097> a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABD-0097> .
 <urn:judge-jev:definition:abd-0099-bd-query> a jj:Definition ; jj:term "bd query" ;

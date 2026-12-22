@@ -1,7 +1,7 @@
 # Requirement: The phase bead cache holds the last successful bd list
 
 **Status:** Approved  
-**Version:** 1.2.0  
+**Version:** 1.2.1  
 **Created:** 2026-12-22  
 **Last Updated:** 2026-12-22  
 **Owner:** Rand Lee  
@@ -26,7 +26,7 @@
 
 ### Rationale
 
-`bd ready` commonly takes 20-30 seconds and a hook has under 2 seconds, so the bd collector must still report the phase's beads when a bd call times out (requirements rules 4, 5, 8). Rand's table (rule 16) settled what is cached: the `bd list` rows; `bd ready` output is never cached, and the cache file is left unchanged whenever the list fails. Rule 14: the file is overwritten on every successful read, never edited. Rule 22: the write is atomic (temp file, then rename) so a reader never sees a partial file; `stale` is never written to the file, and it is the age in seconds of the cached rows (now minus `read_at`), omitted when the list succeeded, so queues prints a STALE line such as `STALE 5m: bead rows as of <read_at> (bd list failed)` only for cached rows. Rand Lee, 22 Dec 2026 ("proceed w/ tracking outside blockers"; "if bd ready succeeds, we know outside blocker is not blocking"): the file also holds `cleared`, the outside blockers of the beads `bd ready` listed, because `bd ready` listing a bead proves its outside blockers no longer block it; `ready_ids` reads `cleared` when `bd ready` gives no answer. A failed `bd ready` proves nothing new, so the previous `cleared` is kept. Source: docs/plans/phase-m/requirements.md rules 14, 16 and 22.
+`bd ready` commonly takes 20-30 seconds and a hook has under 2 seconds, so the bd collector must still report the phase's beads when a bd call times out (requirements rules 4, 5, 8). Rand's table (rule 16) settled what is cached: the `bd list` rows; `bd ready` output is never cached, and the cache file is left unchanged whenever the list fails. Rule 14: the file is keyed by phase (`.atm-bd/bead-queues/phase-<phase>.beads.json`, Rand Lee, 22 Dec 2026) and is overwritten on every successful read, never edited. Rule 22: the write is atomic (temp file, then rename) so a reader never sees a partial file; `stale` is never written to the file, and it is the age in seconds of the cached rows (now minus `read_at`), omitted when the list succeeded, so queues prints a STALE line such as `STALE 5m: bead rows as of <read_at> (bd list failed)` only for cached rows. Rand Lee, 22 Dec 2026 ("proceed w/ tracking outside blockers"; "if bd ready succeeds, we know outside blocker is not blocking"): the file also holds `cleared`, the outside blockers of the beads `bd ready` listed, because `bd ready` listing a bead proves its outside blockers no longer block it; `ready_ids` reads `cleared` when `bd ready` gives no answer. A failed `bd ready` proves nothing new, so the previous `cleared` is kept. Source: docs/plans/phase-m/requirements.md rules 14, 16 and 22.
 
 ### Success Criteria
 

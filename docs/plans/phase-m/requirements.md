@@ -20,7 +20,7 @@ Only what Rand stated. Proposals are not included; open points are listed as ope
 11. The host line (CPU load, free disk) prints on every run. A bd timeout alert prints next to it. The cause (CPU load) is recorded in code comments for future agents, not in the report.
 12. The github collector runs only in GitHub mode; `gh stack` does not work for repositories not hosted on GitHub. Stack layers are found from git: the branches that have the phase integration branch in their history, plus whether each one is pushed to the remote. Layers are not found by name prefix, and not by scanning every worktree. A profile may give hints only; requiring queues configuration from each profile is discouraged.
 13. A closed phase displays "phase <x> is closed" plus useful information from the phase. Historical (closed) phases display the same information as open ones: queues works on a closed phase, for example to look at a phase that was just completed and verify it was not closed prematurely.
-14. The cache file is `.atm-bd/bead-queues/<root>.beads.json`, one per phase. It is overwritten on every successful read (never edited) and includes the state information.
+14. The cache file is `.atm-bd/bead-queues/phase-<phase>.beads.json`, one per phase. It is overwritten on every successful read (never edited) and includes the state information.
 15. This is not a third beads-cache implementation; the beads-cache projects are the long-term answer.
 
 ## Open (not agreed)
