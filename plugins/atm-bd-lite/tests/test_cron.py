@@ -77,8 +77,8 @@ def reader(*, rows=(), ready=(), tasks=(), members=()):
     return read
 
 
+@pytest.mark.records("REQ-ABD-0099")
 def test_ready_and_parent_queries_are_exactly_phase_scoped(tmp_path, monkeypatch):
-    """REQ-ABD-0099: the cron's bd query carries the phase filter."""
     setup_template(tmp_path, monkeypatch)
     rows = [
         bead("in", assignee="dev"),
@@ -246,8 +246,8 @@ def test_phase_end_graph_has_parallel_reviews_and_gated_completion():
     assert steps["phase_report"]["metadata"]["root"] == "p1"
 
 
+@pytest.mark.records("REQ-ABD-0092")
 def test_real_bd_ready_matches_phase_list(tmp_path):
-    """REQ-ABD-0092: ready_ids matches bd ready on a real phase."""
     import os
     import subprocess
 
