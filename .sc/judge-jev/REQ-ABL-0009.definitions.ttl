@@ -1,0 +1,14 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d:  <urn:judge-jev:definition:> .
+@prefix a:  <urn:judge-jev:attachment:> .
+
+d:phase-state-abl-0009 a jj:Definition ; jj:term "phase state" ;
+    jj:text "Phase state is any record of which beads a phase has, their status, their order, or their assignees." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0009.md" ; jj:attachedTo a:phase-state-abl-0009 .
+a:phase-state-abl-0009 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .
+
+d:task-state-abl-0009 a jj:Definition ; jj:term "task state" ;
+    jj:text "Task state is any record of an ATM task's assignee or status." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0009.md" ; jj:attachedTo a:task-state-abl-0009 .
+a:task-state-abl-0009 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0009> .
+

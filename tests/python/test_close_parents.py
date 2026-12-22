@@ -54,6 +54,7 @@ def test_nested_parents_close_bottom_up(close):
 
 @pytest.mark.parametrize("blocker_status", [None, "open", "closed"])
 def test_parent_blockers_are_resolved_only_from_phase_list(close, blocker_status):
+    """REQ-ABD-0099: blockers come from the phase list; no unscoped bd read."""
     run, calls, _ = close
     rows = [
         parent("p", dependencies=[{"type": "blocks", "depends_on_id": "blocker"}]),

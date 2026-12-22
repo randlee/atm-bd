@@ -54,6 +54,7 @@ class Bd:
             f"bd command failed: {line}: {reason}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
         )
 
+    # REQ-ABD-0099: phase filter (-l phase-<x>); ids, show and history below carry bead filters
     def phase(self, phase: str, *, include_closed: bool = False, include_anchors: bool = False) -> list[dict[str, Any]]:
         args = (
             ["list", "-l", f"phase-{phase}"]

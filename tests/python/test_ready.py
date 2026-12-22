@@ -44,11 +44,13 @@ def test_blocker_outside_the_phase_is_ignored():
 
 
 def test_child_of_blocked_parent_is_not_ready():
+    """REQ-ABD-0092: ready_ids never returns a bead whose parent is blocked."""
     rows = [bead("x"), bead("p", status="in_progress", deps=[blocks("x")]), bead("c", parent="p")]
     assert ready_ids(rows, NOW) == {"x"}
 
 
 def test_grandchild_of_blocked_grandparent_is_not_ready():
+    """REQ-ABD-0092: ready_ids never returns a bead under a blocked ancestor."""
     rows = [
         bead("x"),
         bead("g", status="in_progress", deps=[blocks("x")]),

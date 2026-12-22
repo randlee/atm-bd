@@ -1,15 +1,15 @@
-# Decision: atm-bd queues is the orchestration queues command, copied
+# Decision: atm-bd queues is built from parallel collectors
 
 **Status:** Approved  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Created:** 2026-12-17  
-**Last Updated:** 2026-12-19  
+**Last Updated:** 2026-12-22  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-12-17  
 
 ---
 
-## ADR-ABD-0011: atm-bd queues is the orchestration queues command, copied
+## ADR-ABD-0011: atm-bd queues is built from parallel collectors
 
 **Status:** Approved  
 
@@ -22,9 +22,20 @@
 - REQ-ABD-0039
 - REQ-ABD-0041
 - REQ-ABD-0036
+- REQ-ABD-0092
+- REQ-ABD-0093
+- REQ-ABD-0094
+- REQ-ABD-0095
+- REQ-ABD-0096
+- REQ-ABD-0097
+- REQ-ABD-0098
+- REQ-ABD-0099
+- REQ-ABD-0100
 
 **External References:**
 
+- [issue #609](https://github.com/randlee/atm-bd/issues/609) a `bd` timeout produced no queues report
+- [phase m requirements](../../plans/phase-m/requirements.md) the requirements that replace the copy
 - [atm-bd-orchestration queues.py at 9ab8be433](https://github.com/randlee/atm-bd-orchestration/blob/9ab8be433/apps/atm-bd-console/src/atm_bd_console/queues.py) baseline command; its `queues` parser is cli.py lines 68-77
 
 ### Context
@@ -37,7 +48,15 @@ Rand Lee, 17 Dec 2026, verbatim: "look at atm-bd-orchestration version of this m
 
 Revision 1.1.0, Rand Lee, 19 Dec 2026, verbatim: "queues is atm-bd default impelementation of 'atm-bd queues' subcommand which other profiles can override. just like 'atm-bd console'".
 
+Revision 1.2.0, phase m (Rand Lee, issue #609 and `docs/plans/phase-m/requirements.md`): the copied command runs its `bd` reads one after another with no overall time limit. In #609 a `bd` read timed out and `atm-bd queues` produced no report at all, so cron and operators saw nothing for the phase.
+
+Forces for revision 1.2.0: a slow or failing source (`bd`, ATM, git, GitHub or the host) must not stop the whole report; the caller needs an answer within its own deadline; and readiness must be calculated in one place, not in each command that needs it.
+
 ### Decision
+
+Revision 1.2.0 replaces the 1.1.0 decision below. `atm-bd queues` is built from collectors in `python/atm_bd/collectors/` (`bd`, `atm`, `git`, `github` and `host`) that run in parallel, the bead cache, a deadline set by the caller, and one readiness calculation (REQ-ABD-0092 to REQ-ABD-0100). The copied orchestration command in `python/atm_bd/orchestration/` is deleted. The report remains the core default of the profile `queues` method, `CoreProfile.queues(ctx) -> int`, which a profile may override as it may override `console` (REQ-ABD-0036).
+
+Superseded decision, revision 1.1.0, kept as history:
 
 `atm-bd queues` IS the atm-bd-orchestration `queues` command at commit `9ab8be433`, copied into the atm-bd package `atm_bd/orchestration/`: its `queues.py` and its `queues` parser (`--phase` or `--root`, `--all`, `--stack`, `--json`, `--min-age`, `--state-file`).
 
@@ -62,17 +81,22 @@ Every other queue row, label and actor is kept verbatim. Any other change to the
 
 ### Rationale
 
-The baseline is working code that its users already read; copying it is cheaper and safer than redesigning it, and it was the expected baseline. Removing the sanity schema keeps every queue that atm-bd-lite can populate while dropping rows and labels that would always be empty or misleading there. The `phase-lead` key and the dropped `templates` and `plan` rows follow the core phase file that atm-bd-lite reads.
+Revision 1.2.0: a report built from parallel collectors with a caller deadline still answers when one source is slow or fails, which the copied command did not do in #609; one readiness calculation removes the separate ready logic each copy carried. History (1.1.0): The baseline is working code that its users already read; copying it is cheaper and safer than redesigning it, and it was the expected baseline. Removing the sanity schema keeps every queue that atm-bd-lite can populate while dropping rows and labels that would always be empty or misleading there. The `phase-lead` key and the dropped `templates` and `plan` rows follow the core phase file that atm-bd-lite reads.
 
 ### Consequences
 
 **Positive:**
 
+- (1.2.0) A `bd` timeout no longer produces an empty result: the report is built from the collectors that finished within the caller's deadline.
+- (1.2.0) Readiness is calculated in one place, so queues and cron agree on which beads are ready.
 - One queue vocabulary (keys, labels and actors) across atm-bd-orchestration and atm-bd; a reader of one report can read the other.
 - The scope of the port is checkable: a diff against the baseline at `9ab8be433` shows only the three divergences listed above.
 
 **Negative:**
 
+- (1.2.0) The report is no longer comparable line by line with the orchestration baseline at `9ab8be433`; that diff check no longer applies.
+- (1.2.0) A report built before the deadline may be partial; readers must check which collectors did not finish.
+- (1.2.0) atm-bd carries and maintains its own collectors, bead cache and readiness code instead of copied code.
 - It supersedes the parts of REQ-ABD-0039 and REQ-ABD-0041 that the copied command cannot meet: the old JSON keys `ready`, `assigned`, `in_flight`, `blocked`, `next_actions`, `must_fix`, `report`, `running`, `warnings` and `idle_agents` (REQ-ABD-0041 statements 2-18); running the `atm-bd verify` phase check (REQ-ABD-0041 statement 1); and the profile `queues` method lists and commands (REQ-ABD-0039 statements 2 and 3). REQ-ABD-0039 statement 1 (cron) stays. Consumers of the old keys must move to the baseline schema (REQ-ABD-0090); the phase file decides the ATM team and identity (REQ-ABD-0091).
 - atm-bd carries a second copy of the command; a fix in the baseline must be copied over by hand.
 - A profile that later adds a sanity stage must restore the removed rows through a new decision.
@@ -132,3 +156,21 @@ Rework labels, rows or options during the copy.
 **Why Rejected:**
 
 Rand Lee: "I did not authorize ANY changes other than schema that is not relavent to atm-bd-lite".
+
+#### Alternative 4: Keep the copied orchestration command (revision 1.1.0)
+
+**Description:**
+
+Keep `atm-bd queues` as the copy in `python/atm_bd/orchestration/` with its three divergences.
+
+**Pros:**
+
+- Same code and vocabulary as atm-bd-orchestration; the scope stays checkable by diff.
+
+**Cons:**
+
+- Its sequential `bd` reads have no overall deadline; one failing read stops the whole report.
+
+**Why Rejected:**
+
+In #609 a `bd` timeout produced no report; phase m (Rand Lee) replaced the copy with parallel collectors, the bead cache, a caller deadline and one readiness calculation.

@@ -120,6 +120,7 @@ def report():
 
 
 def test_build_classifies_each_queue_from_fixed_json_and_uses_one_bd_collect():
+    """REQ-ABD-0097: queues reads bd only through the one bd collector call."""
     result, calls = report()
     q = result["queues"]
     assert [row["id"] for row in q["in_flight"]] == ["dev-flight"]
@@ -191,6 +192,7 @@ def count(lines: list[str], key: str) -> str:
 
 
 def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_root_prefix(tmp_path, capsys):
+    """REQ-ABD-0095: with bd down the other sources' results still print."""
     # Layer 5 (owner): rows None -> "?" for bead-state queues; ATM queues count tasks whose id starts "<root>.".
     tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
     out = main_lines(tmp_path, capsys, timeout, tasks, queues.PARTIAL)
@@ -201,6 +203,7 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
 
 
 def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
+    """REQ-ABD-0093: a failed list prints the cached rows with their stale age."""
     cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"rows": fixture_rows(), "read_at": "2026-10-19T11:55:00+00:00"}))
@@ -212,6 +215,7 @@ def test_list_failure_with_cache_prints_stale_line(tmp_path, capsys):
 
 
 def test_ready_failure_prints_computed_line(tmp_path, capsys):
+    """REQ-ABD-0092: a failed bd ready gives ready_ids readiness marked computed."""
     out = main_lines(
         tmp_path, capsys, lambda argv, fix: timeout(argv, fix) if "ready" in argv else None, code=queues.PARTIAL
     )
@@ -225,6 +229,7 @@ def without_root(argv, fix, show):
 
 
 def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, capsys):
+    """REQ-ABD-0096: a missing root is reported with its root fix."""
     # #609: the root problem is a line with its fix; the rest of the report still prints.
     gone = Err(CommandFailed("command_failed", (), 1, f"Issue {ROOT} not found", "x"))
     out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: gone), code=queues.PARTIAL)
@@ -233,12 +238,14 @@ def test_missing_root_is_the_first_line_and_the_report_still_prints(tmp_path, ca
 
 
 def test_unlabeled_root_names_the_label_command(tmp_path, capsys):
+    """REQ-ABD-0096: an unlabeled root is reported with its root fix."""
     row = Ok(Output(0, json.dumps([bead(ROOT, "root")])))
     out = main_lines(tmp_path, capsys, lambda argv, fix: without_root(argv, fix, lambda *_: row), code=queues.PARTIAL)
     assert out[2] == f"root bead {ROOT} lacks phase-bj: run bd update {ROOT} --add-label phase-bj"
 
 
 def test_closed_phase_prints_closed_title_and_reason_then_the_full_table(tmp_path, capsys):
+    """REQ-ABD-0098: a closed phase prints `phase <x> is closed` and the full report."""
     # Owner, rule 13: closed phases show the same information (e.g. to check one was not closed prematurely).
     rows = fixture_rows()
     rows[0] |= {"status": "closed", "closed_at": "2026-10-19T11:50:00Z", "close_reason": "done"}
@@ -266,6 +273,7 @@ def test_the_phase_decides_team_and_identity_not_the_callers_env(monkeypatch, tm
 
 
 def test_atm_failure_keeps_every_bead_queue_and_prints_the_atm_line(capsys, tmp_path: Path):
+    """REQ-ABD-0095: an atm failure is one line with its fix; the rest prints."""
     # #609, owner: "the 'atm-bd queues' is required to always return an actionable result."
     base, _ = fixed_runner()
 
@@ -324,6 +332,7 @@ def test_git_issue_is_one_stack_incoherent_row_per_issue():
 
 
 def test_git_failure_is_the_stack_line_with_its_fix_and_no_row():
+    """REQ-ABD-0095: a git failure is one line with its fix."""
     # #609: always an actionable result.
     failed = Err(CommandFailed("command_failed", ("git", "rev-parse"), 128, "fatal: bad revision", "fetch origin"))
     result, _ = build_with({"rev-parse": failed})
@@ -350,6 +359,7 @@ def test_start_comes_from_root_base_metadata():
 
 
 def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
+    """REQ-ABD-0100: with a cache file git takes the start from it and runs beside bd."""
     # Owner 12-20 ("Isn't this in cache after first run"): with a cache file git takes the cached start S0, never the
     # start B1 in bd's fresh rows, so git does not depend on (or wait for) bd's answer.
     cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
@@ -372,6 +382,7 @@ def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
 
 
 def test_no_cache_git_takes_the_start_from_bds_rows(tmp_path):
+    """REQ-ABD-0100: with no cache file the stack task takes the start from bd's rows."""
     # Owner 12-20: git waits for bd's rows only when no cache file exists; the start then comes from those rows.
     runner, calls = git_runner({"rev-parse": Ok(Output(0, "T\nD\n")), "rev-list": Ok(Output(0, "L\n"))})
 
@@ -422,11 +433,13 @@ GH_PULLS = Ok(
 
 
 def test_host_line_on_every_run(tmp_path, capsys):
+    """REQ-ABD-0098: every queues run prints the host line."""
     # Owner: a host line on every run, each alert under it.
     assert main_lines(tmp_path, capsys, lambda argv, fix: None)[1] == HOST_LINE
 
 
 def test_host_failure_is_a_line_under_the_host_line_and_the_report_still_prints(monkeypatch, tmp_path, capsys):
+    """REQ-ABD-0095: a host failure is one line with its fix; the rest prints."""
     # #609: a host failure prints "host read failed: <error>; <fix>" and nothing stops.
     failed = Result(HOST, Failure("host", "/x: denied", "check that /x exists and is readable"))
     monkeypatch.setattr(queues.host, "collect", lambda paths: failed)
@@ -450,6 +463,7 @@ def test_without_stack_no_gh_call(tmp_path, capsys):
 
 
 def test_one_failing_collector_leaves_the_others_output(tmp_path, capsys):
+    """REQ-ABD-0095: one failed source leaves the other sources' results."""
     # #609: collectors run in parallel; one failure never hides the others.
     gh_down = Err(CommandFailed("command_failed", ("gh",), 4, "gh auth login required", "f"))
     out, _ = stack_main(capsys, tmp_path, True, gh_down, queues.PARTIAL)
@@ -459,17 +473,20 @@ def test_one_failing_collector_leaves_the_others_output(tmp_path, capsys):
 
 
 def test_exit_complete_when_every_collector_reads(tmp_path, capsys):
+    """REQ-ABD-0095: exit 0 when every source answered."""
     # Owner, phase m: exit 0 = complete.
     main_lines(tmp_path, capsys, lambda argv, fix: None, code=queues.COMPLETE)
 
 
 def test_exit_nothing_usable_when_bd_has_no_rows_and_atm_failed(tmp_path, capsys):
+    """REQ-ABD-0095: exit 2 when nothing usable printed."""
     # Owner, phase m: exit 2 = nothing usable (bd rows None AND atm failed); the report still prints.
     out = main_lines(tmp_path, capsys, timeout, code=queues.FAILED, atm_down=True)
     assert any(line.startswith("atm read failed: ") for line in out)
 
 
 def test_exit_partial_on_git_failure(tmp_path, capsys):
+    """REQ-ABD-0095: exit 3 on a partial report."""
     # Owner, phase m: exit 3 = partial on any collector failure, here git.
     base, _ = fixed_runner()
 

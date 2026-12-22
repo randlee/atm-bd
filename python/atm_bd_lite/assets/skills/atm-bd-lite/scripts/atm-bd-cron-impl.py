@@ -29,10 +29,12 @@ def run(envelope):
         Path.cwd()
     )  # ADR-ABD-0001: route_hook runs cron in the owner's primary checkout
     try:
+        # REQ-ABD-0099: phase-filtered list
         rows = Bd(repo, deadline=deadline).phase(
             envelope["phase"], include_closed=True, include_anchors=True
         )
         _, skips = close_parents(rows, ROOT, deadline=deadline)
+        # REQ-ABD-0092: readiness from ready.py
         ready = ready_ids(rows, datetime.now(UTC))
         beads = [
             r
