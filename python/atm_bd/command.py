@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import signal
 import subprocess
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Generic, Literal, TypeAlias, TypeVar
@@ -36,18 +37,8 @@ class Timeout:
 
 
 @dataclass(frozen=True)
-class Problem:
-    kind: str
-    detail: str
-    fix: str
-
-
-Error: TypeAlias = CommandFailed | Timeout | Problem
-
-
-@dataclass(frozen=True)
 class Err:
-    error: Error
+    error: CommandFailed | Timeout
 
 
 Result: TypeAlias = Ok[T] | Err
@@ -74,7 +65,6 @@ def run_result(
     """Run `argv`: Ok(Output), or CommandFailed (exit outside `ok_codes`, with stderr or stdout; code 127 for a
     missing program, -1 for output that does not decode) or Timeout, each carrying the caller's `fix`."""
     command = tuple(argv)
-    # Problem: a phase-file or code-checkout error; kind is not_found, config_invalid, io_failed or parse_failed.
     try:
         # WHY (owner): "a cron or hook script must never time out"; a grandchild holding the pipe would keep the
         # call alive past its timeout, so the child leads its own process group and the whole group is killed.
@@ -102,3 +92,14 @@ def run_result(
     if code < 0 or code not in ok_codes:
         return Err(CommandFailed("command_failed", command, code, (stderr or stdout).strip(), fix))
     return Ok(Output(code, stdout))
+
+
+def run_by(deadline: float | None, argv: Sequence[str], fix: str, *, runner=None, clock=None, timeout_s=None, **kw):
+    """run_result bounded by `deadline` (a time.monotonic value) and `timeout_s`; the one rule for a call with no
+    time left before the deadline: it is not run and is a Timeout."""
+    if deadline is not None:
+        left = deadline - (clock or time.monotonic)()
+        timeout_s = left if timeout_s is None else min(timeout_s, left)
+        if timeout_s <= 0:
+            return Err(Timeout("timeout", tuple(argv), 0, fix))
+    return (runner or run_result)(argv, fix, timeout_s=timeout_s, **kw)

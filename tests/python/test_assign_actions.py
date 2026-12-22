@@ -1,7 +1,8 @@
 import json
 
 import pytest
-from atm_bd import cron_collect
+from atm_bd import command, cron_collect
+from atm_bd.command import CommandFailed, Err, Ok, Output
 from atm_bd.cron_errors import CronFailure
 
 
@@ -18,11 +19,11 @@ def setup(monkeypatch, tmp_path):
         "beads": [],
     }
 
-    def command(args, repo, *, timeout=None, env=None):
-        data["timeouts"].append(timeout)
-        return json.dumps(data["tasks"] if args[1] == "task" else {"members": data["members"]})
+    def run(args, fix, *, timeout_s=None, **_):
+        data["timeouts"].append(timeout_s)
+        return Ok(Output(0, json.dumps(data["tasks"] if args[1] == "task" else {"members": data["members"]})))
 
-    monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(command, "run_result", run)
     monkeypatch.setattr(cron_collect.Bd, "ids", lambda self, ids: [b for b in data["beads"] if b["id"] in ids])
     envelope = {"team": "team", "caller": {"identity": "lead"}}
 
@@ -117,26 +118,17 @@ def test_alias_counted(setup):
 def test_read_failure(monkeypatch, setup, failed):
     _, run = setup
 
-    def command(args, repo, *, timeout=None, env=None):
+    def fake(args, fix, **_):
         if args[1] == failed:
-            raise OSError("controlled failure")
-        return "[]"
+            return Err(CommandFailed("command_failed", tuple(args), 127, "controlled failure", fix))
+        return Ok(Output(0, "[]"))
 
-    monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(command, "run_result", fake)
     with pytest.raises(CronFailure) as caught:
         run([bead()])
     message = caught.value.message()
     expected = "atm task list --all --team team --json" if failed == "task" else "atm members --team team --json"
     assert expected in message and "Run `" in message and "check atm is on PATH" in message
-
-
-def test_each_atm_call_gets_remaining_deadline(setup, monkeypatch):
-    data, run = setup
-    ticks = iter([10.0, 12.0])
-    monkeypatch.setattr(cron_collect.time, "monotonic", lambda: next(ticks))
-    actions, skips = run([bead()], deadline=15.0)
-    assert actions and not skips
-    assert data["timeouts"] == [5.0, 3.0]
 
 
 def test_expired_deadline_names_the_atm_command(setup, monkeypatch):

@@ -22,16 +22,16 @@ def collect(phase: str, team: str, lead: str, repo: Path, runner=command.run_res
         what, fix = " ".join(argv), f"run atm doctor, then rerun `{' '.join(argv)}`"
         done = runner(argv, fix, cwd=repo, env=env, timeout_s=timeout_s)
         if isinstance(done, Err):
-            return Result(SOURCE, failure=failed(SOURCE, what, done.error, fix, kind=True))
+            return Result(failure=failed(SOURCE, what, done.error, fix))
         try:
             value = json.loads(done.value.stdout or "[]")
         except ValueError as error:
-            return Result(SOURCE, failure=Failure(SOURCE, f"{what}: invalid JSON ({error})", fix))
+            return Result(failure=Failure(SOURCE, f"{what}: invalid JSON ({error})", fix))
         if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
-            return Result(SOURCE, failure=Failure(SOURCE, f"{what}: expected a JSON array of objects", fix))
+            return Result(failure=Failure(SOURCE, f"{what}: expected a JSON array of objects", fix))
         if argv is task_argv and any(not row.get("task_id") for row in value):
             error = "atm task list: every task row must have task_id"
-            return Result(SOURCE, failure=Failure(SOURCE, error, "run atm doctor, then rerun"))
+            return Result(failure=Failure(SOURCE, error, "run atm doctor, then rerun"))
         found.append(value)
     cron = "running" if any(row.get("active") for rows in found[1:] for row in rows) else "stopped"
-    return Result(SOURCE, {"tasks": found[0], "cron": cron})
+    return Result({"tasks": found[0], "cron": cron})

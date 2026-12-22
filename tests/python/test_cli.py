@@ -87,7 +87,7 @@ def wire(monkeypatch, tmp_path, profile, *, refuse=()):
         sent.append(args)
         if args[-1] in refuse:
             return Refusal(ErrorId.ATM_UNAVAILABLE, reason=f"{args[-1]} failed")
-        return subprocess.CompletedProcess(args, 0, "[]", "")
+        return "[]"
 
     monkeypatch.setattr(atm, "_run", run)
     return sent
@@ -97,7 +97,7 @@ DISABLE = atm.stop_commands("sample")
 
 
 def successful(*_args, **_kwargs):
-    return subprocess.CompletedProcess([], 0, "[]", "")
+    return "[]"
 
 
 def test_atm_operations_use_team_scope_and_no_identity_messages(tmp_path, monkeypatch):
@@ -135,8 +135,8 @@ def test_registration_error_is_idempotent_when_existing_row_matches(tmp_path, mo
 
     def run(args, *_):
         if args[2] == "list":
-            return subprocess.CompletedProcess(args, 0, json.dumps([row]), "")
-        return subprocess.CompletedProcess(args, 1, "", "already registered")
+            return json.dumps([row])
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason="already registered")
 
     monkeypatch.setattr(atm, "_run", run)
     assert atm.run_commands([command], "test-team", "sample", tmp_path) is None
@@ -151,8 +151,8 @@ def test_stop_tolerates_already_inactive_registration(tmp_path, monkeypatch):
     def run(args, *_):
         calls.append(args)
         if args[1:3] in (["hook", "list"], ["cron", "list"]):
-            return subprocess.CompletedProcess(args, 0, "[]", "")
-        return subprocess.CompletedProcess(args, 1, "", "irrelevant wording")
+            return "[]"
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason="irrelevant wording")
 
     monkeypatch.setattr(atm, "_run", run)
     assert atm.disable_phase("team", "sample", tmp_path) is None
@@ -165,8 +165,8 @@ def test_stop_tolerates_already_inactive_registration(tmp_path, monkeypatch):
 def test_stop_reports_failed_disable_when_active_rows_remain(tmp_path, monkeypatch):
     def run(args, *_):
         if args[1:3] == ["hook", "list"]:
-            return subprocess.CompletedProcess(args, 0, '[{"team":"team","active":true}]', "")
-        return subprocess.CompletedProcess(args, 1, "", "failed")
+            return '[{"team":"team","active":true}]'
+        return Refusal(ErrorId.ATM_UNAVAILABLE, reason="failed")
 
     monkeypatch.setattr(atm, "_run", run)
     refusal = atm.disable_phase("team", "sample", tmp_path)
@@ -389,12 +389,12 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
         events.append(f"{kind}-{operation}")
         active = [r for r in rows[kind] if r["team"] == team and r["phase"] == command_phase and r["active"]]
         if operation == "list":
-            return subprocess.CompletedProcess(args, 0, json.dumps(active), "")
+            return json.dumps(active)
         if operation in ("register", "start"):
             name_key = "hook" if kind == "hook" else "name"
             name = args[3]
             if any(r[name_key] == name for r in active):
-                return subprocess.CompletedProcess(args, 1, "", "already active")
+                return Refusal(ErrorId.ATM_UNAVAILABLE, reason="already active")
             row = {
                 "team": team,
                 "phase": command_phase,
@@ -406,11 +406,11 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
             if kind == "cron":
                 row["cron_expr"] = args[args.index("--cron") + 1]
             rows[kind].append(row)
-            return subprocess.CompletedProcess(args, 0, "", "")
+            return ""
         assert (kind, operation) in (("hook", "disable"), ("cron", "end"))
         for row in active:
             row["active"] = False
-        return subprocess.CompletedProcess(args, 0 if active else 1, "", "")
+        return "" if active else Refusal(ErrorId.ATM_UNAVAILABLE, reason="")
 
     def active(kind, team, phase):
         return [r for r in rows[kind] if r["team"] == team and r["phase"] == phase and r["active"]]
@@ -429,10 +429,10 @@ def test_phase_hooks_and_cron_exist_only_while_phase_is_active(tmp_path, monkeyp
             "0",
             "--json",
         ]
-        return subprocess.CompletedProcess(args, 0, "[]", "")
+        return "[]"
 
     monkeypatch.setattr(atm, "_run", run)
-    monkeypatch.setattr(Bd, "run", lambda self, args, **kwargs: json.loads(bd_run(["bd", *args]).stdout))
+    monkeypatch.setattr(Bd, "run", lambda self, args, **kwargs: json.loads(bd_run(["bd", *args])))
     monkeypatch.setattr(atm, "validate_phase_lead", lambda *_: None)
 
     monkeypatch.setenv("ATM_IDENTITY", "lead")

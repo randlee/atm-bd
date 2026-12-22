@@ -168,8 +168,6 @@ def test_hook_input_without_a_session_id_names_it_unavailable(tmp_path, monkeypa
 
 
 def test_real_phase_file_and_registration_rows(tmp_path, monkeypatch):
-    import subprocess
-
     phase_dir = tmp_path / ".atm-bd"
     phase_dir.mkdir()
     root = Path(__file__).resolve().parents[2]
@@ -178,9 +176,7 @@ def test_real_phase_file_and_registration_rows(tmp_path, monkeypatch):
     monkeypatch.setattr(
         instructions.atm,
         "_run",
-        lambda args, team, phase, cwd, **kwargs: subprocess.CompletedProcess(
-            args, 0, '[{"phase":"lite","team":"test-team","active":true}]', ""
-        ),
+        lambda args, team, phase, cwd, **kwargs: '[{"phase":"lite","team":"test-team","active":true}]',
     )
     monkeypatch.setattr(instructions.atm, "read_team_roles", lambda team, phase, cwd, **kwargs: {"alice": "qa"})
     assert instructions.resolve(tmp_path, "claude", "alice") == [
@@ -262,6 +258,7 @@ def test_nonmember_of_the_phase_team_has_actionable_refusal_without_registration
 def test_atm_commands_receive_explicit_identity_at_subprocess_boundary(tmp_path, monkeypatch):
     import json
 
+    from atm_bd import command
     from atm_bd.command import Ok, Output
 
     calls = []
@@ -272,7 +269,7 @@ def test_atm_commands_receive_explicit_identity_at_subprocess_boundary(tmp_path,
         return Ok(Output(0, json.dumps(data)))
 
     monkeypatch.setenv("ATM_IDENTITY", "outsider")
-    monkeypatch.setattr(instructions.atm, "run_result", run)
+    monkeypatch.setattr(command, "run_result", run)
     assert instructions.atm.read_team_roles("test-team", "one", tmp_path, identity="alice") == {"alice": "qa"}
     assert instructions.atm._rows("hook", "one", "test-team", tmp_path, identity="alice") == []
     assert [identity for _, identity in calls] == ["alice", "alice"]

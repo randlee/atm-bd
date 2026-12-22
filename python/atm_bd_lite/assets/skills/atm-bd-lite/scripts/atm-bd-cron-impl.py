@@ -4,14 +4,17 @@
 import json
 import sys
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from atm_bd import cron_collect
+from atm_bd.atm import json_call
 from atm_bd.bd import Bd
-from atm_bd.cron_collect import _atm, assign_actions, close_parents, ready_beads
+from atm_bd.cron_collect import assign_actions, close_parents
 from atm_bd.cron_errors import CronFailure
 from atm_bd.nag import nag_closed_tasks
 from atm_bd.phase import _raw
+from atm_bd.ready import ready_ids
 
 CRON_TICK_SECONDS = 28
 ROOT = Path(__file__).resolve().parent.parent
@@ -30,18 +33,25 @@ def run(envelope):
             envelope["phase"], include_closed=True, include_anchors=True
         )
         _, skips = close_parents(rows, ROOT, deadline=deadline)
-        beads = ready_beads(rows)
+        ready = ready_ids(rows, datetime.now(UTC))
+        beads = [
+            r
+            for r in rows
+            if r["id"] in ready and "anchor" not in (r.get("labels") or [])
+        ]
 
         team = envelope["team"]
-        tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline)
+        tasks = json_call(
+            ["task", "list", "--all", "--team", team, "--json"], team, deadline
+        )
         opened = [
             t for t in tasks if t.get("state", "").lower() in ("assigned", "active")
         ]
         config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
         lead = config.get("phase-lead") if isinstance(config, dict) else None
 
-        def run_atm(args, **context):
-            return _atm(args, deadline, **context)
+        def run_atm(args, identity=None, team=None):
+            return json_call(args, team, deadline, identity=identity)
 
         skips.extend(nag_closed_tasks(opened, rows, lead, team, runner=run_atm))
         worktrees = cron_collect.worktrees_by_branch(repo, deadline)

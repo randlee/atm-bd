@@ -2,22 +2,18 @@
 
 from __future__ import annotations
 
-import json
-import os
-import shlex
-import subprocess
-import time
+import time  # noqa: F401 - hexide-bd tests patch cron_collect.time.monotonic, which command.run_by reads
 import tomllib
 from pathlib import Path
 
-from atm_bd_types import (
-    ErrorId,
-    Refusal,
-    same_agent,
-)
+from atm_bd_types import same_agent
 
+from atm_bd import command
+from atm_bd.atm import json_call
 from atm_bd.bd import Bd
+from atm_bd.command import Err
 from atm_bd.cron_errors import CronFailure
+from atm_bd.ready import blockers
 
 
 def resolve_template(root: Path, template: str) -> Path | None:
@@ -26,51 +22,17 @@ def resolve_template(root: Path, template: str) -> Path | None:
     return path if path.is_relative_to(root) else None
 
 
-def _command(args: list[str], repo: Path, *, timeout: float | None = 8, env: dict[str, str] | None = None) -> str:
-    result = subprocess.run(args, cwd=repo, capture_output=True, text=True, check=False, timeout=timeout, env=env)
-    if result.returncode:
-        raise ValueError(f"{' '.join(args[:3])}: {result.stderr.strip() or result.stdout.strip()}")
-    return result.stdout
-
-
-def _timeout_for(args: list[str], deadline: float | None) -> float | None:
-    if deadline is None:
-        return None
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        raise subprocess.TimeoutExpired(args, 0)
-    return remaining
-
-
 def worktrees_by_branch(repo: Path, deadline: float | None = None) -> dict[str, str]:
-    args = ["git", "-C", str(repo), "worktree", "list", "--porcelain"]
-    try:
-        lines = _command(args, repo, timeout=_timeout_for(args, deadline)).splitlines()
-    except (OSError, ValueError, subprocess.SubprocessError):
+    done = command.run_by(deadline, ["git", "-C", str(repo), "worktree", "list", "--porcelain"], "", cwd=repo)
+    if isinstance(done, Err):
         return {}
     paths, path = {}, ""
-    for line in lines:
+    for line in done.value.stdout.splitlines():
         if line.startswith("worktree "):
             path = line.removeprefix("worktree ")
         elif line.startswith("branch refs/heads/"):
             paths[line.removeprefix("branch refs/heads/")] = path
     return paths
-
-
-def ready_beads(rows):
-    by_id = {row["id"]: row for row in rows}
-
-    def unblocked(row):
-        return not any(
-            d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
-            for d in row.get("dependencies") or []
-        )
-
-    return [
-        row
-        for row in rows
-        if row.get("status") == "open" and "anchor" not in (row.get("labels") or []) and unblocked(row)
-    ]
 
 
 def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tuple[list[str], list[dict[str, str]]]:
@@ -93,10 +55,7 @@ def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tu
             and not row.get("assignee")
             and row.get("status") != "closed"
             and all(child.get("status") == "closed" for child in children[row["id"]])
-            and not any(
-                d.get("type") == "blocks" and by_id.get(d.get("depends_on_id"), {}).get("status") != "closed"
-                for d in row.get("dependencies") or []
-            )
+            and not blockers(row, by_id)
         ]
         if not ready:
             return closed, errors
@@ -110,39 +69,13 @@ def close_parents(rows, profile_root: Path, deadline: float | None = None) -> tu
                 errors.append({"kind": "error", "body": f"skipped {row['id']}: {error.message()}"})
 
 
-def _atm(args, deadline, *, identity=None, team=None):
-    cmd = ["atm", *args]
-    env = None
-    if identity is not None or team is not None:
-        env = os.environ.copy()
-        if identity is not None:
-            env["ATM_IDENTITY"] = identity
-        if team is not None:
-            env["ATM_TEAM"] = team
-    try:
-        timeout = _timeout_for(cmd, deadline)
-        result = _command(cmd, Path.cwd(), timeout=timeout, env=env)
-        return json.loads(result)
-    except (OSError, subprocess.SubprocessError, ValueError) as error:
-        line = shlex.join(cmd)
-        raise CronFailure(
-            Refusal(ErrorId.ATM_UNAVAILABLE, reason=str(error)),
-            formatted=f"atm command failed: {line}: {error}. Run `{line}` in the repo; "
-            "check atm is on PATH and the team is available.",
-        ) from error
-
-
-def _roster(team: str, deadline: float | None = None):
-    return _atm(["members", "--team", team, "--json"], deadline)["members"]
-
-
 def assign_actions(
     envelope, beads, template_root, assigned_by, extra_values=None, deadline: float | None = None, *, tasks=None
 ):
     team = envelope["team"]
 
-    tasks = _atm(["task", "list", "--all", "--team", team, "--json"], deadline) if tasks is None else tasks
-    members = _roster(team, deadline)
+    tasks = json_call(["task", "list", "--all", "--team", team, "--json"], team, deadline) if tasks is None else tasks
+    members = json_call(["members", "--team", team, "--json"], team, deadline)["members"]
     opened = [task for task in tasks if task.get("state", "").lower() in ("assigned", "active")]
     caps, aliases = {}, {}
     for member in members:

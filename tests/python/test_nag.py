@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
-from atm_bd import cron_collect
+from atm_bd import command as run_command
+from atm_bd.command import Ok, Output
 from atm_bd.nag import nag_closed_tasks
 
 
@@ -66,17 +67,17 @@ def test_sends_set_bare_phase_lead_identity_and_team_environment(monkeypatch):
     start = datetime(2026, 1, 1, tzinfo=UTC)
     observed = []
 
-    def command(args, cwd, *, timeout=None, env=None):
+    def command(args, fix, *, env=None, **_):
         if args[1] == "send":
             actor = args[args.index("--as") + 1]
             observed.append((args[1], actor, env["ATM_IDENTITY"], env["ATM_TEAM"]))
             assert "@" not in actor and "@" not in env["ATM_IDENTITY"]
             assert actor == env["ATM_IDENTITY"]
             assert env["ATM_TEAM"] == "team"
-            return "{}"
-        return '{"rows": []}'
+            return Ok(Output(0, "{}"))
+        return Ok(Output(0, '{"rows": []}'))
 
-    monkeypatch.setattr(cron_collect, "_command", command)
+    monkeypatch.setattr(run_command, "run_result", command)
     task = {"task_id": "qa-1", "assignee": "qa@team", "state": "active"}
     bead = {"id": "qa-1", "status": "closed", "closed_at": start.isoformat()}
 

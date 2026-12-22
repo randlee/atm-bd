@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 
-from .cron_collect import _atm
+from .atm import json_call
 
 
 def nag(
@@ -11,12 +11,10 @@ def nag(
     """Remind the holder and escalate once, using ATM mailbox history as the only state."""
     # Temporary bridge: https://github.com/randlee/atm-core/issues/2710
     now = (clock or (lambda: datetime.now(UTC)))()
-    run = runner or (lambda args: _atm(args, None))
+    run = runner or json_call
 
     def send(args):
-        if runner:
-            return runner(args, identity=sender, team=team)
-        return _atm(args, None, identity=sender, team=team)
+        return run(args, identity=sender, team=team)
 
     started = datetime.fromisoformat(since) if isinstance(since, str) else since
     elapsed = now - started

@@ -8,14 +8,12 @@ import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from itertools import takewhile
 from pathlib import Path
 from typing import Any
 
 from . import command
 from . import phase as config
-from .collectors import atm, bd, git, github, host
-from .command import CommandFailed, Err, Timeout
+from .collectors import Failure, atm, bd, git, github, host
 from .ready import edges
 
 SCHEMA = "atm-bd-orchestration/bead-queues/v1"
@@ -43,21 +41,6 @@ ROWLESS = {"in_flight", "task_stalled", "stack_incoherent"}
 STALL_REMINDERS = 3
 KINDS = "sprint:sprint group:sprint dev:dev fix:fix finding:fix qa:qa plan-review:review review:review"
 NOT_READY_KINDS = {k: v for k, _, v in (pair.partition(":") for pair in KINDS.split())}
-
-
-def _say(error: Any) -> str:
-    """One line from a command.Error (phase file, code checkout): "`fix` " then what failed."""
-    fix = " ".join(error.fix.split())
-    prefix = f"`{fix}` " if fix else ""
-    if isinstance(error, CommandFailed):
-        words = " ".join(" ".join(w.split()) for w in takewhile(lambda part: not part.startswith("-"), error.argv))
-        detail = next((" ".join(line.split()) for line in error.stderr.splitlines() if line.strip()), "no stderr")
-        return f"{prefix}{words + ' ' if words else ''}[{error.code}] {detail}"
-    if isinstance(error, Timeout):
-        words = " ".join(" ".join(part.split()) for part in error.argv)
-        return f"{prefix}{words + ' ' if words else ''}timeout after {error.seconds}s"
-    detail = " ".join(error.detail.split())
-    return f"{prefix}{error.kind}" + (f" {detail}" if detail else "")
 
 
 class QueueFailure(Exception):
@@ -102,40 +85,39 @@ def _not_ready_kind(bead: dict[str, Any]) -> str:
     return "other"
 
 
-def _resolve(args, repo_root: Path) -> tuple[str, str | None, Path]:
+def _need(value, what: str):
+    if isinstance(value, Failure):
+        raise QueueFailure(f"{what}: {_failed(value)}")
+    return value
+
+
+def _resolve(args, repo_root: Path) -> tuple[str, str | None, Path, config.Caller]:
     if args.phase:
-        result = config.phase_file(str(repo_root), args.phase)
-        if isinstance(result, Err):
-            raise QueueFailure(f"atm-bd queues --phase {args.phase}: {_say(result.error)}")
-        code_repo = config.code_repository(repo_root, result.value.code_checkout)
-        if isinstance(code_repo, Err):
-            raise QueueFailure(f"atm-bd queues --phase {args.phase}: {_say(code_repo.error)}")
-        return result.value.root_id, result.value.integration_branch, Path(code_repo.value)
+        found = _need(config.phase_file(str(repo_root), args.phase), what := f"atm-bd queues --phase {args.phase}")
+        code_repo = _need(config.code_repository(repo_root, found.code_checkout), what)
+        return found.root_id, found.integration_branch, Path(code_repo), found.caller
     root = args.root
     phase = root.rsplit("-phase-", 1)[-1]
     if not phase or phase == root:
         raise QueueFailure(f"atm-bd queues --root {root}: root must be <prefix>-phase-<phase>: provide a phase root id")
+    # The phase decides the ATM team and identity, as in the console; the caller's ATM_TEAM and ATM_IDENTITY never do.
     # The root row supplies the integration branch when --root bypasses the phase file.
-    return root, None, repo_root
+    return root, None, repo_root, _need(config.phase_caller(repo_root, phase), "atm-bd queues")
 
 
 def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=time.monotonic) -> dict[str, Any]:
     """Read the phase's beads (bd collector) and ATM tasks once each and classify the phase."""
     now = now or datetime.now(UTC)
-    root, integration_branch, code_root = _resolve(args, repo_root)
+    root, integration_branch, code_root, caller = _resolve(args, repo_root)
     phase = root.rsplit("-phase-", 1)[-1]
-    # The phase decides the ATM team and identity, as in the console; the caller's ATM_TEAM and ATM_IDENTITY never do.
-    caller = config.phase_caller(repo_root, phase)
-    if isinstance(caller, Err):
-        raise QueueFailure(f"atm-bd queues: {_say(caller.error)}")
-    team, lead = caller.value.team, caller.value.lead
+    team, lead = caller.team, caller.lead
     timeout = args.timeout
     # Owner: a hook has 2.5 s and a cron 30 s, so the caller sets the deadline from its own context.
     deadline = clock() + timeout
     # #609, owner: collectors in parallel so one slow source never hides the others. git needs the start commit;
     # owner 12-20: "Isn't this in cache after first run": the start never changes once a phase starts, so with a
     # cache file git reads it there and runs beside bd; only with no cache file does the stack task wait for bd.
-    cache = bd._cached(repo_root / ".atm-bd" / "bead-queues" / f"{root}.beads.json")
+    cache = bd.cached(bd.cache_path(repo_root, root))
     pool = ThreadPoolExecutor(4)
     bd_future = pool.submit(bd.collect, phase, root, repo_root, timeout, runner, now, deadline)
     atm_future = pool.submit(atm.collect, phase, team, lead, repo_root, runner=runner)
@@ -333,9 +315,9 @@ def cron(
         if not (min_age > 0 and entered is not None and now - entered < timedelta(minutes=min_age)):
             present.add(identity := f"{row['queue']}:{row['id']}")
             new_rows += [] if identity in seen else [row]
+    if state_file.parent.name == "bead-queues":
+        bd.ensure_ignored(state_file.parent)
     state_file.parent.mkdir(parents=True, exist_ok=True)
-    if state_file.parent.name == "bead-queues" and not (state_file.parent / ".gitignore").exists():
-        (state_file.parent / ".gitignore").write_text("*\n", encoding="utf-8")
     state_file.write_text(json.dumps({"schema": SCHEMA, "reported": sorted(present)}, indent=1) + "\n", "utf-8")
     if not new_rows:
         return None

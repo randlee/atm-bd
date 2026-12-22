@@ -39,7 +39,7 @@ def test_tasks_and_stopped():
 
 def test_timeout():
     result = atm.collect("l", "t", "a", Path("."), runner(Err(Timeout("timeout", ("atm",), 10, "f"))))
-    assert result.data is None and "timeout" in result.failure.error
+    assert result.data is None and "timed out" in result.failure.error
     assert result.failure.fix.startswith("run atm doctor, then rerun")
 
 

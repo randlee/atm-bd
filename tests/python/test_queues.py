@@ -7,7 +7,6 @@ sanity-stage rows are left out because the copy drops that stage.
 from __future__ import annotations
 
 import json
-import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -27,7 +26,7 @@ READY = {"dev-ready", "plan-review", "qa-ready", "fix-ready", "finding-minor", "
 @pytest.fixture(autouse=True)
 def phase_caller(monkeypatch):
     """Fixture repositories have no phase file; the caller tests below read a real one."""
-    monkeypatch.setattr(config, "phase_caller", lambda root, phase: Ok(config.Caller("phase-team", "phase-lead")))
+    monkeypatch.setattr(config, "phase_caller", lambda root, phase: config.Caller("phase-team", "phase-lead"))
 
 
 HOST = {"load": 1.0, "cores": 8, "load_pct": 12, "disks": []}
@@ -37,7 +36,7 @@ HOST_LINE = "host: load 1.0 on 8 cores (12%)"
 @pytest.fixture(autouse=True)
 def fixed_host(monkeypatch):
     """The host collector reads this machine in-process; tests give it fixed values."""
-    monkeypatch.setattr(queues.host, "collect", lambda paths: Result("host", HOST))
+    monkeypatch.setattr(queues.host, "collect", lambda paths: Result(HOST))
 
 
 def bead(ident: str, stage: str, *, status: str = "open", parent: str | None = None, **extra):
@@ -351,32 +350,25 @@ def test_start_comes_from_root_base_metadata():
 
 
 def test_cached_start_runs_git_without_waiting_for_bd(tmp_path):
-    # Owner 12-20 ("Isn't this in cache after first run"): with a cache file git takes the cached start and runs
-    # beside bd. bd list blocks until the test has seen git's call, so a git that waited for bd would never run.
+    # Owner 12-20 ("Isn't this in cache after first run"): with a cache file git takes the cached start S0, never the
+    # start B1 in bd's fresh rows, so git does not depend on (or wait for) bd's answer.
     cache = tmp_path / ".atm-bd" / "bead-queues" / f"{ROOT}.beads.json"
     cache.parent.mkdir(parents=True)
     cached_rows = [bead(ROOT, "root", metadata={"integration_branch": "integrate/phase-bj", "base": "S0"})]
     cache.write_text(json.dumps({"rows": cached_rows, "read_at": "earlier"}), encoding="utf-8")
     runner, calls = git_runner({"rev-parse": Ok(Output(0, "T\nD\n")), "rev-list": Ok(Output(0, "L\n"))})
-    git_seen, release = threading.Event(), threading.Event()
 
     def run(argv, fix, **kw):
-        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
-            release.wait()
         out = runner(argv, fix, **kw)
-        if argv[:2] == ["git", "rev-list"]:
-            git_seen.set()
+        if argv[:4] == ["bd", "--readonly", "list", "--all"]:
+            rows = json.loads(out.value.stdout)
+            rows[0]["metadata"]["base"] = "B1"
+            return Ok(Output(0, json.dumps(rows)))
         return out
 
-    args = SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30)
-    worker = threading.Thread(target=queues.build, args=(args, tmp_path), kwargs={"now": NOW, "runner": run})
-    worker.start()
-    try:
-        assert git_seen.wait(60), "git never ran while bd list was held"
-        assert ["git", "rev-list", "--first-parent", "S0..T"] in [argv for argv, _ in calls]
-    finally:
-        release.set()
-        worker.join()
+    queues.build(SimpleNamespace(phase=None, root=ROOT, stack=False, timeout=30), tmp_path, now=NOW, runner=run)
+    revs = [argv[-1] for argv, _ in calls if argv[:2] == ["git", "rev-list"]]
+    assert "S0..T" in revs and not any(rev.startswith("B1..") for rev in revs)
 
 
 def test_no_cache_git_takes_the_start_from_bds_rows(tmp_path):
@@ -436,7 +428,7 @@ def test_host_line_on_every_run(tmp_path, capsys):
 
 def test_host_failure_is_a_line_under_the_host_line_and_the_report_still_prints(monkeypatch, tmp_path, capsys):
     # #609: a host failure prints "host read failed: <error>; <fix>" and nothing stops.
-    failed = Result("host", HOST, Failure("host", "/x: denied", "check that /x exists and is readable"))
+    failed = Result(HOST, Failure("host", "/x: denied", "check that /x exists and is readable"))
     monkeypatch.setattr(queues.host, "collect", lambda paths: failed)
     out = main_lines(tmp_path, capsys, lambda argv, fix: None, code=queues.PARTIAL)
     assert out[1:3] == [HOST_LINE, "host read failed: /x: denied; check that /x exists and is readable"]

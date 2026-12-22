@@ -116,7 +116,7 @@ def test_no_time_left_is_not_run_and_counts_as_timed_out(tmp_path):
     run, seen = recording({})
     data = bd.collect("x", "p", tmp_path, runner=run, now=NOW, deadline=5.0, clock=lambda: 5.0).data
     assert seen == {} and data["rows"] is None and data["root"] == "undetermined"
-    assert all("timeout" in failure.error for failure in data["failures"])
+    assert all("timed out after 0s" in failure.error for failure in data["failures"])
 
 
 def root_state(tmp_path, listed, shown):

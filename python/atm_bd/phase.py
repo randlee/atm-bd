@@ -12,7 +12,8 @@ from atm_bd_types import ErrorId, PhaseConfig, Refusal
 from atm_bd_types._native import load_phase_config
 
 from . import command
-from .command import Err, Ok, Problem, Result
+from .collectors import Failure, failed
+from .command import Err
 
 
 def _path(repo: Path, phase_name: str) -> Path | Refusal:
@@ -25,7 +26,7 @@ def _raw(path: Path) -> dict[str, Any] | Refusal:
     try:
         with path.open("rb") as stream:
             return tomllib.load(stream)
-    except (OSError, tomllib.TOMLDecodeError) as error:
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         return Refusal(
             ErrorId.PHASE_CONFIG_INVALID,
             cause=f"cannot read {path}: {error}. Fix or restore the phase file, then retry",
@@ -81,76 +82,8 @@ def main_repo(config: Any, registration_cwd: Path) -> Path:
 
 # Phase m, owner: "There shouldn't be a folder called 'orchestration'". Below: queues' phase-file read and team/lead
 # lookup, copied from orchestration/atm_bd.py and config.py (atm-bd-orchestration @9ab8be433). load() above returns
-# no code_checkout and refuses with other wording, so queues keeps these. Layer 9 (owner: "clean the collectors"):
-# one TOML read (_toml) and one lead check (_lead) for both; integration_branch comes with the phase file.
+# no code_checkout and refuses with other wording, so queues keeps these; both read the file with _raw, once per run.
 CODE_REPO_FIX = "set code_checkout to that repository's primary checkout"
-
-
-@dataclass(frozen=True)
-class PhaseFile:
-    root_id: str
-    integration_branch: str
-    code_checkout: str | None = None
-
-
-def _bad(kind: str, detail: str, fix: str) -> Err:
-    return Err(Problem(kind, detail, fix))
-
-
-def _toml(path: Path, missing_fix: str) -> Result[dict[str, Any]]:
-    """The one phase-file read and its one lead check: the parsed TOML or the error naming its fix."""
-    try:
-        raw = tomllib.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return _bad("not_found", str(path), missing_fix)
-    except (OSError, UnicodeDecodeError) as error:
-        return _bad("io_failed", str(error), f"make {path} readable")
-    except tomllib.TOMLDecodeError as error:
-        return _bad("parse_failed", f"{path}: {error}", f"repair the TOML in {path}")
-    if not isinstance(lead := raw.get("phase-lead"), str) or not lead.strip():
-        return _bad("config_invalid", "phase-lead", f"set phase-lead in {path} to a nonempty ATM identity")
-    return Ok(raw)
-
-
-def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
-    """Read the phase identity, dispatch settings, and its named plan file."""
-    if not re.fullmatch(r"[a-z0-9]+", x):
-        return _bad("config_invalid", "phase", "name the phase as lowercase a-z0-9, e.g. bh")
-    path = Path(repo_root) / ".atm-bd" / f"phase-{x}.toml"
-    raw = _toml(path, f"commit .atm-bd/phase-{x}.toml with the plan, or pass the right phase")
-    if isinstance(raw, Err):
-        return raw
-    raw, fix = raw.value, f"set code_checkout in {path} to a repository-relative path of the code repository"
-    checkout = raw.get("code_checkout")
-    if checkout is not None and (not isinstance(checkout, str) or not checkout.strip() or Path(checkout).is_absolute()):
-        return _bad("config_invalid", "code_checkout", fix)
-    for key in ("plan", "root", "integration_branch"):
-        if key not in raw:
-            return _bad("not_found", f"{path}: key {key}", f'add {key} = "..." to {path}')
-        if not isinstance(raw[key], str) or not raw[key]:
-            return _bad("config_invalid", key, f"set {key} in {path} to a nonempty string")
-    if not raw["root"].endswith(f"-phase-{x}") or raw["root"] == f"-phase-{x}":
-        return _bad("config_invalid", "root", f"set root in {path} to <prefix>-phase-{x}")
-    return Ok(PhaseFile(raw["root"], raw["integration_branch"], checkout))
-
-
-def code_repository(root: Path, checkout: str | None) -> Result[str]:
-    """Resolve the optional code checkout. Owner 12-20 ("option" changes): any origin is accepted; the github
-    collector reports a non-GitHub origin itself."""
-    try:
-        code_root = (root / checkout).resolve() if checkout is not None else root.resolve()
-    except (OSError, RuntimeError, ValueError) as error:
-        return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}: {error}")
-    top = command.run_result(("git", "rev-parse", "--show-toplevel"), CODE_REPO_FIX, cwd=code_root)
-    if isinstance(top, Err):
-        return top
-    try:
-        actual_top = Path(top.value.stdout.strip()).resolve()
-    except (OSError, RuntimeError, ValueError) as error:
-        return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}; could not resolve git toplevel: {error}")
-    if actual_top != code_root:
-        return _bad("config_invalid", "code_checkout", f"{CODE_REPO_FIX}; use the primary checkout at {actual_top}")
-    return Ok(str(code_root))
 
 
 @dataclass(frozen=True)
@@ -159,24 +92,87 @@ class Caller:
     lead: str
 
 
-def phase_caller(root: Path, phase: str) -> Result[Caller]:
-    """The ATM team and identity internal calls use for a phase: the phase file's `team`, else .atm.toml
-    `[atm] default_team`, and its `lead`. The caller's ATM_TEAM and ATM_IDENTITY never apply."""
+@dataclass(frozen=True)
+class PhaseFile:
+    root_id: str
+    integration_branch: str
+    code_checkout: str | None
+    caller: Caller
+
+
+def _bad(what: str, fix: str) -> Failure:
+    return Failure("phase", what, fix)
+
+
+def _read(root: Path, phase: str, missing_fix: str) -> tuple[Path, dict[str, Any]] | Failure:
     path = root / ".atm-bd" / f"phase-{phase}.toml"
-    raw = _toml(path, f"commit {path} with phase-lead and team for phase {phase}")
-    if isinstance(raw, Err):
-        return raw
-    team = raw.value.get("team")
+    raw = _raw(path)
+    if isinstance(raw, Refusal):
+        return _bad(raw.message(), missing_fix if not path.exists() else f"repair the TOML in {path}")
+    return path, raw
+
+
+def phase_file(repo_root: str, x: str) -> PhaseFile | Failure:
+    """Read the phase identity, dispatch settings, its named plan file and its caller."""
+    if not re.fullmatch(r"[a-z0-9]+", x):
+        return _bad("phase", "name the phase as lowercase a-z0-9, e.g. bh")
+    read = _read(Path(repo_root), x, f"commit .atm-bd/phase-{x}.toml with the plan, or pass the right phase")
+    if isinstance(read, Failure):
+        return read
+    (path, raw), fix = read, f"set code_checkout in {read[0]} to a repository-relative path of the code repository"
+    checkout = raw.get("code_checkout")
+    if checkout is not None and (not isinstance(checkout, str) or not checkout.strip() or Path(checkout).is_absolute()):
+        return _bad("code_checkout", fix)
+    for key in ("plan", "root", "integration_branch"):
+        if not isinstance(raw.get(key), str) or not raw[key]:
+            return _bad(f"{path}: key {key}", f'set {key} = "..." in {path} to a nonempty string')
+    if not raw["root"].endswith(f"-phase-{x}") or raw["root"] == f"-phase-{x}":
+        return _bad("root", f"set root in {path} to <prefix>-phase-{x}")
+    caller = _caller(Path(repo_root), path, raw)
+    return (
+        caller if isinstance(caller, Failure) else PhaseFile(raw["root"], raw["integration_branch"], checkout, caller)
+    )
+
+
+def code_repository(root: Path, checkout: str | None) -> str | Failure:
+    """Resolve the optional code checkout. Owner 12-20 ("option" changes): any origin is accepted; the github
+    collector reports a non-GitHub origin itself."""
+    try:
+        code_root = (root / checkout).resolve() if checkout is not None else root.resolve()
+    except (OSError, RuntimeError, ValueError) as error:
+        return _bad("code_checkout", f"{CODE_REPO_FIX}: {error}")
+    top = command.run_result(("git", "rev-parse", "--show-toplevel"), CODE_REPO_FIX, cwd=code_root)
+    if isinstance(top, Err):
+        return failed("phase", "git rev-parse", top.error, CODE_REPO_FIX)
+    try:
+        actual_top = Path(top.value.stdout.strip()).resolve()
+    except (OSError, RuntimeError, ValueError) as error:
+        return _bad("code_checkout", f"{CODE_REPO_FIX}; could not resolve git toplevel: {error}")
+    if actual_top != code_root:
+        return _bad("code_checkout", f"{CODE_REPO_FIX}; use the primary checkout at {actual_top}")
+    return str(code_root)
+
+
+def phase_caller(root: Path, phase: str) -> Caller | Failure:
+    """The ATM team and identity internal calls use for a phase: the phase file's `team`, else .atm.toml
+    `[atm] default_team`, and its `phase-lead`. The caller's ATM_TEAM and ATM_IDENTITY never apply."""
+    read = _read(root, phase, f"commit .atm-bd/phase-{phase}.toml with phase-lead and team for phase {phase}")
+    return read if isinstance(read, Failure) else _caller(root, *read)
+
+
+def _caller(root: Path, path: Path, raw: dict[str, Any]) -> Caller | Failure:
+    if not isinstance(lead := raw.get("phase-lead"), str) or not lead.strip():
+        return _bad("phase-lead", f"set phase-lead in {path} to a nonempty ATM identity")
+    team = raw.get("team")
     if team is None:
         try:
             atm = tomllib.loads((root / ".atm.toml").read_text(encoding="utf-8")).get("atm")
         except (OSError, UnicodeDecodeError):
             atm = None
         except tomllib.TOMLDecodeError:
-            return _bad("config_invalid", str(root / ".atm.toml"), "correct the repository .atm.toml syntax")
+            return _bad(str(root / ".atm.toml"), "correct the repository .atm.toml syntax")
         if not isinstance(team := atm.get("default_team") if isinstance(atm, dict) else None, str) or not team:
-            fix = f'add team = "<ATM team>" to {path}, or set atm.default_team in {root / ".atm.toml"}'
-            return _bad("config_invalid", "team", fix)
+            return _bad("team", f'add team = "<ATM team>" to {path}, or set atm.default_team in {root / ".atm.toml"}')
     if not isinstance(team, str) or not team.strip():
-        return _bad("config_invalid", "team", f"set team in {path} to a nonempty ATM team")
-    return Ok(Caller(team, raw.value["phase-lead"]))
+        return _bad("team", f"set team in {path} to a nonempty ATM team")
+    return Caller(team, lead)

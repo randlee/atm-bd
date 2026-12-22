@@ -37,11 +37,7 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     def reasons(row: dict[str, Any]) -> list[str]:
         # A bead's own blocking edges (blocked_consistency.go:1745-1756, legs 1, 2 and 5 of :1456-1503):
         # blocks and conditional-blocks onto a target that is not closed or pinned; a waits-for gate that holds.
-        return [
-            d["depends_on_id"]
-            for d in edges(row, by_id, "blocks", "conditional-blocks")
-            if by_id[d["depends_on_id"]].get("status") not in CLEARED
-        ] + [d["depends_on_id"] for d in edges(row, by_id, "waits-for") if gate_holds(d)]
+        return blockers(row, by_id) + [d["depends_on_id"] for d in edges(row, by_id, "waits-for") if gate_holds(d)]
 
     def inside(target: str, root: str) -> bool:
         for _ in range(SUBTREE_DEPTH):
@@ -87,6 +83,12 @@ def ready_ids(rows: list[dict[str, Any]], now: datetime) -> set[str]:
     return ready
 
 
+def blockers(row: dict[str, Any], by_id: dict[str, Any]) -> list[str]:
+    """The ids a row's blocks and conditional-blocks edges point at that are not closed or pinned; cron uses it too."""
+    targets = (d["depends_on_id"] for d in edges(row, by_id, "blocks", "conditional-blocks"))
+    return [target for target in targets if by_id[target].get("status") not in CLEARED]
+
+
 def edges(row: dict[str, Any], by_id: dict[str, Any], *kinds: str) -> list[dict[str, Any]]:
     """A row's own dependency edges of `kinds` onto a bead in `by_id`; queues' blocker line uses it too."""
     return [
@@ -95,6 +97,7 @@ def edges(row: dict[str, Any], by_id: dict[str, Any], *kinds: str) -> list[dict[
         if isinstance(d, dict)
         and d.get("type") in kinds
         and d.get("issue_id", row["id"]) == row["id"]
+        # OWNER-DECISION: unseen blocker - a target not in the rows never blocks (bd claim still refuses it).
         and d.get("depends_on_id") in by_id
     ]
 
@@ -125,6 +128,8 @@ def _meta(edge: dict[str, Any]) -> dict[str, Any]:
 
 
 def _future(stamp: Any, now: datetime) -> bool:
-    if not isinstance(stamp, str) or not stamp:
+    """Whether `stamp` is after `now`; a missing, malformed or naive stamp is not in the future (#609)."""
+    try:
+        return datetime.fromisoformat(stamp) > now
+    except (TypeError, ValueError):
         return False
-    return datetime.fromisoformat(stamp) > now
