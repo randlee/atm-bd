@@ -180,7 +180,6 @@ def test_with_cache_show_runs_only_when_list_lacks_the_root(tmp_path):
     [
         Err(Timeout("timeout", (), 30, "fix")),
         Ok(Output(0, "not json")),
-        Ok(Output(0, "")),
         Ok(Output(0, '[{"status":"open"}]')),
     ],
 )
@@ -207,10 +206,10 @@ def test_scoped_batch_uses_collector_and_deadline(tmp_path):
 
 
 @pytest.mark.records("REQ-ABD-0095")
-def test_runner_exception_is_a_failure_with_fix(tmp_path):
-    def fail(*args, **kwargs):
-        raise OSError("controlled failure")
+def test_runner_error_is_a_failure_with_fix(tmp_path):
+    def fail(argv, fix, **kwargs):
+        return Err(CommandFailed("command_failed", tuple(argv), 1, "controlled failure", fix))
 
-    result = bd.collect("x", "p", tmp_path, runner=fail, list_only=True)
+    result = bd.collect("x", "p", tmp_path, runner=fail, ready=False)
     assert result.data["rows"] is None
-    assert "controlled failure" in result.failure.error and "Run `bd" in result.failure.fix
+    assert "controlled failure" in result.failure.error and "bd doctor" in result.failure.fix

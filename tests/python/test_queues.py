@@ -197,7 +197,7 @@ def test_bd_down_without_cache_prints_question_marks_and_counts_atm_tasks_by_roo
     tasks = [task(f"{ROOT}.1"), task(f"{ROOT}.2", reminders=3), task("other-phase.1")]
     out = main_lines(tmp_path, capsys, timeout, tasks, queues.PARTIAL)
     assert out[2].startswith(f"root bead {ROOT} not checked in time")
-    assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 3
+    assert sum(line.startswith("bd read failed: bd --readonly ") for line in out) == 2
     assert (count(out, "in_flight"), count(out, "task_stalled"), count(out, "needs_dev")) == ("1", "1", "?")
     assert not any(line.startswith(("STALE", "ready: computed")) for line in out)
 

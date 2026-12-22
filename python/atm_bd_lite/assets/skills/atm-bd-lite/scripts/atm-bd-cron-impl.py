@@ -30,23 +30,18 @@ def run(envelope):
     )  # ADR-ABD-0001: route_hook runs cron in the owner's primary checkout
     try:
         config = _raw(repo / ".atm-bd" / f"phase-{envelope['phase']}.toml")
-        root = config.get("root") if isinstance(config, dict) else None
-        if not isinstance(root, str) or not root:
-            return {
-                "result": "pass-through",
-                "cron-output": [
-                    {"kind": "error", "body": "Set root in the phase file, then retry"}
-                ],
-            }
         result = bd.collect(
-            envelope["phase"], root, repo, deadline=deadline, list_only=True
+            envelope["phase"], config["root"], repo, deadline=deadline, ready=False
         )
         rows = result.data["rows"]
-        skips = (
-            [{"kind": "error", "body": f"{result.failure.error}. {result.failure.fix}"}]
-            if result.failure
-            else []
-        )
+        skips = []
+        if result.failure:
+            error = result.failure.error
+            fix = result.failure.fix
+            if error.startswith("bd "):
+                cmd = error.partition(":")[0]
+                fix = f"Run `{cmd}` in the repo; check bd is on PATH and the phase beads db opens."
+            skips.append({"kind": "error", "body": f"{error}. {fix}"})
         if rows is None:
             return {"result": "pass-through", "cron-output": skips}
         _, close_skips = close_parents(rows, ROOT, deadline=deadline)

@@ -61,7 +61,7 @@ def _write(path: Path, rows: list[dict[str, Any]], read_at: str) -> Failure | No
         with os.fdopen(fd, "w", encoding="utf-8") as out:
             json.dump({"rows": rows, "read_at": read_at}, out)
         os.replace(tmp, path)
-    except (OSError, TypeError, ValueError) as error:
+    except OSError as error:
         return Failure(SOURCE, f"{path}: {error}", f"make {path.parent} writable, then rerun")
     return None
 
@@ -74,22 +74,11 @@ def cached(path: Path) -> dict[str, Any] | None:
         return None
     if not isinstance(data, dict) or not isinstance(data.get("rows"), list):
         return None
-    return data if all(isinstance(row, dict) and row.get("id") for row in data["rows"]) else None
+    return data | {"rows": [row for row in data["rows"] if isinstance(row, dict) and row.get("id")]}
 
 
-def collect(
-    phase,
-    root,
-    repo: Path,
-    timeout_s=30,
-    runner=None,
-    now=None,
-    deadline=None,
-    clock=time.monotonic,
-    *,
-    list_only=False,
-    ids=None,
-):
+# fmt: off
+def collect(phase, root, repo: Path, timeout_s=30, runner=None, now=None, deadline=None, clock=time.monotonic, *, ready=True, ids=None):
     """data = {rows, ready, read_at, stale, ready_source, root, root_row}; failures go in data["failures"]
     (Result.failure holds the first, for callers that only check one)."""
     now = now or datetime.now(UTC)
@@ -100,28 +89,21 @@ def collect(
 
     # REQ-ABD-0094: each bd call is bounded by min(time left, timeout_s) through command.run_by
     def call(argv: list[str]) -> Any:
-        try:
-            return command.run_by(
-                deadline, argv, _FIX, runner=runner, clock=clock, timeout_s=timeout_s, cwd=repo, env=command.repo_env()
-            )
-        except Exception as error:  # noqa: BLE001 - collector failures must be values
-            return Err(CommandFailed("command_failed", tuple(argv), 1, str(error), _FIX))
+        return command.run_by(
+            deadline, argv, _FIX, runner=runner, clock=clock, timeout_s=timeout_s, cwd=repo, env=command.repo_env()
+        )
 
     def read(argv: list[str]) -> list[dict[str, Any]] | Failure:
-        what = " ".join(argv)
-        fix = f"Run `{what}` in the repo; check bd is on PATH and the phase beads db opens. Check bd doctor."
-        done = call(argv)
+        what, done = " ".join(argv), call(argv)
         if isinstance(done, Err):
-            return failed(SOURCE, what, done.error, fix)
+            return failed(SOURCE, what, done.error, _FIX)
         try:
-            rows = json.loads(done.value.stdout)
+            rows = json.loads(done.value.stdout or "[]")
         except ValueError as error:
-            return Failure(SOURCE, f"{what}: invalid JSON ({error})", fix)
+            return Failure(SOURCE, f"{what}: invalid JSON ({error})", _FIX)
         if not isinstance(rows, list) or any(not isinstance(row, dict) or not row.get("id") for row in rows):
-            return Failure(SOURCE, f"{what}: expected a JSON array of beads with ids", fix)
+            return Failure(SOURCE, f"{what}: expected a JSON array of beads with ids", _FIX)
         return rows
-
-    show_failures: list[Failure] = []
 
     def show() -> tuple[str, dict[str, Any] | None]:
         """(missing | found | undetermined, the row when bd answered with exactly the root)."""
@@ -130,13 +112,10 @@ def collect(
         if isinstance(done, Err):
             error = done.error
             replied = isinstance(error, CommandFailed) and any(w in error.stderr for w in ("not found", "ambiguous"))
-            if not replied:
-                show_failures.append(failed(SOURCE, f"bd --readonly show {root} --json", error, _FIX))
             return ("missing" if replied else "undetermined"), None
         try:
             value = json.loads(done.value.stdout or "[]")
-        except ValueError as error:
-            show_failures.append(Failure(SOURCE, f"bd show {root}: invalid JSON ({error})", _FIX))
+        except ValueError:
             return "undetermined", None
         rows = value if isinstance(value, list) else [value]
         row = next((r for r in rows if isinstance(r, dict) and r.get("id") == root), None)
@@ -145,20 +124,17 @@ def collect(
     if ids is not None:
         rows = read(["bd", "show", *ids, "--json"])
         return Result(None, rows) if isinstance(rows, Failure) else Result({"rows": rows})
-    if list_only:
-        rows = read(["bd", "--readonly", "list", "--all", *scope])
-        failure = rows if isinstance(rows, Failure) else _write(path, rows, now.isoformat(timespec="seconds"))
-        if isinstance(rows, Failure):
-            rows = (cached(path) or {}).get("rows")
-        return Result({"rows": rows}, failure)
+    want_ready = ready
     # REQ-ABD-0092: bd ready runs on every collect; its answer is the readiness
     with ThreadPoolExecutor(3) as pool:
         listed = pool.submit(read, ["bd", "--readonly", "list", "--all", *scope])
-        readied = pool.submit(read, ["bd", "--readonly", "ready", *scope])
-        shown = None if has_cache else pool.submit(show)
-    rows, ready = listed.result(), readied.result()
+        readied = pool.submit(read, ["bd", "--readonly", "ready", *scope]) if want_ready else None
+        shown = None if has_cache or not want_ready else pool.submit(show)
+    rows, ready = listed.result(), readied.result() if readied else None
     failures = [value for value in (rows, ready) if isinstance(value, Failure)]
-    if isinstance(rows, list) and any(row["id"] == root for row in rows):
+    if not want_ready:
+        found, root_row = "undetermined", None
+    elif isinstance(rows, list) and any(row["id"] == root for row in rows):
         found, root_row = "ok", None
     elif shown is not None:
         found, root_row = shown.result()
@@ -185,7 +161,7 @@ def collect(
     else:
         ids, source = None, "computed"
         try:  # #609: a malformed row is a Failure at this boundary, never a traceback in queues
-            ids = ready_ids(rows, now) if rows is not None else None
+            ids = ready_ids(rows, now) if want_ready and rows is not None else None
         except (KeyError, TypeError, ValueError, AttributeError) as error:
             failures.append(Failure(SOURCE, f"computed readiness: {error!r}", "repair or delete the malformed bead"))
     if found == "found":
@@ -194,7 +170,8 @@ def collect(
         found = "unlabeled" if unlabeled else "ok"
     elif found == "cached":
         found = "ok" if rows is not None and any(row["id"] == root for row in rows) else "undetermined"
-    failures.extend(show_failures)
     data = {"rows": rows, "ready": ids, "read_at": read_at, "stale": stale, "ready_source": source}
     data |= {"failures": failures, "root": found, "root_row": root_row}
     return Result(data, failures[0] if failures else None)
+
+# fmt: on
