@@ -157,7 +157,9 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
         # Owner, rule 13: closed phases show the same information, e.g. to check one was not closed prematurely.
         header += [f"phase {phase} is closed (closed {root_row.get('closed_at')})", f"title: {root_row.get('title')}"]
         header.append(f"close reason: {root_row.get('close_reason')}")
-    notes = [f"STALE: bead rows as of {data['read_at']} (bd list failed)"] if data["stale"] else []
+    if isinstance(stale := data["stale"], int):  # REQ-ABD-0093: compact age, integer floor
+        stale = f"{stale}s" if stale < 60 else f"{stale // 60}m" if stale < 3600 else f"{stale // 3600}h"
+    notes = [f"STALE {stale}: bead rows as of {data['read_at']} (bd list failed)"] if stale is not None else []
     if data["ready_source"] == "computed" and data["ready"] is not None:
         notes.append("ready: computed (bd ready timed out or failed)")
     notes += [_failed(failure) for failure in data["failures"]]
@@ -251,7 +253,7 @@ def build(args, repo_root: Path, *, now=None, runner=command.run_result, clock=t
     hosted = host_future.result()
     host_lines = [_host_line(hosted.data), *([_failed(hosted.failure)] if hosted.failure else [])]
     # Owner, phase m: partial on any collector failure, STALE rows, computed readiness, or a root that is not ok.
-    partial = data["failures"] or data["stale"] or data["ready_source"] == "computed" or data["root"] != "ok"
+    partial = data["failures"] or stale is not None or data["ready_source"] == "computed" or data["root"] != "ok"
     partial = partial or tasks.failure or hosted.failure or stack_failed
     status = FAILED if rows is None and tasks.failure else PARTIAL if partial else COMPLETE
     for queue_rows in queues.values():

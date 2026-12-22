@@ -40,7 +40,7 @@ def seed(tmp_path, rows):
 
 def test_list_ok_ready_ok(tmp_path):
     data = collect(tmp_path, ROWS, [ROWS[1]]).data
-    assert (data["ready"], data["ready_source"], data["stale"]) == ({"p.1"}, "bd", False)
+    assert (data["ready"], data["ready_source"], data["stale"]) == ({"p.1"}, "bd", None)
     assert json.loads(cache(tmp_path).read_text())["rows"] == ROWS
 
 
@@ -54,15 +54,22 @@ def test_list_ok_ready_timeout(tmp_path):
 def test_list_timeout_ready_ok(tmp_path):
     seed(tmp_path, ROWS)
     data = collect(tmp_path, None, [ROWS[0]]).data
-    assert (data["rows"], data["stale"], data["ready"], data["ready_source"]) == (ROWS, True, {"p"}, "bd")
+    assert (data["rows"], data["stale"], data["ready"], data["ready_source"]) == (ROWS, 3600, {"p"}, "bd")
     assert data["read_at"] == "2026-12-20T17:00:00+00:00"
 
 
 def test_both_timeout_uses_cached_rows(tmp_path):
     seed(tmp_path, ROWS)
     data = collect(tmp_path, None, None).data
-    assert data["stale"] and data["ready_source"] == "computed" and len(data["failures"]) == 2
+    assert data["stale"] == 3600 and data["ready_source"] == "computed" and len(data["failures"]) == 2
     assert json.loads(cache(tmp_path).read_text())["read_at"] == "2026-12-20T17:00:00+00:00"
+
+
+def test_stale_is_cache_age_and_none_when_fresh(tmp_path):
+    cache(tmp_path).parent.mkdir(parents=True)
+    cache(tmp_path).write_text(json.dumps({"rows": ROWS}))
+    assert collect(tmp_path, None, None).data["stale"] == "?"
+    assert collect(tmp_path, ROWS, None).data["stale"] is None
 
 
 def test_no_cache_and_list_timeout(tmp_path):

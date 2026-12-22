@@ -15,7 +15,7 @@ d:bd-collector-abd-0093 a jj:Definition ; jj:term "bd collector" ;
     jj:text "The bd collector is the one atm-bd component through which every automated bd read (queues, cron, hooks) is made." ;
     jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:bd-collector-abd-0093 .
 a:bd-collector-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
-d:stale-abd-0093 a jj:Definition ; jj:term "stale" ;
-    jj:text "Rows are marked stale when the bd collector returns them from the phase bead cache file instead of a fresh bd list, with a flag saying so." ;
+d:stale-abd-0093 a jj:Definition ; jj:term "stale age" ;
+    jj:text "The stale age of rows the bd collector returns from the phase bead cache file is their age in seconds (now minus the file's `read_at`); it is absent when the phase-scoped bd list succeeded, and it is never written to the file." ;
     jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:stale-abd-0093 .
 a:stale-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
