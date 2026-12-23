@@ -97,3 +97,8 @@ model = "opus"
 color = "blue"
 dir = "/Users/randlee/github/atm-bd"
 env = { ATM_IDENTITY = "arch-ab", ATM_TEAM = "atm-bd", CLAUDE_CODE_TASK_LIST_ID = "atm-bd" }
+
+[startup.arch-ab]
+all = ["Your role is architect under atm-bd-lite: read .atm-bd/atm-bd-lite/roles/architect.md now (again after every compaction), then .atm-bd/atm-bd-lite/roles/architect.repo.md if it has content; you own the design rulings and technical review for atm-bd and you do not implement",
+         "Use native atm send or atm ack for messages to ab-lead",
+         "Use native atm read to read messages from team-members"]
