@@ -68,10 +68,6 @@ def build_graph(root: str, stage: str, beads: list[dict]) -> dict:
     }
 
 
-def index_text(graph: dict) -> str:
-    return "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in graph["index"])
-
-
 def dag_html(graph: dict) -> str:
     """Render a self-contained SVG with parent and blocking edges."""
     positions = {node["id"]: 35 + index * 55 for index, node in enumerate(graph["nodes"])}
@@ -113,7 +109,10 @@ def export_graph(repo: Path, phase: str, plan: str, graph: dict) -> tuple[Path, 
     if any(bead != f"{prefix}-{name}" for name, bead in graph["containers"].items()):
         raise ValueError("container IDs must match <prefix>-<sprint>; run `bd rename <old-id> <new-id>`.")
     index.parent.mkdir(parents=True, exist_ok=True)
-    index.write_text(index_text(graph), encoding="utf-8")
+    index.write_text(
+        "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in graph["index"]),
+        encoding="utf-8",
+    )
     dag = index.with_name(f"phase-{phase}-dag.html")
     dag.write_text(dag_html(graph), encoding="utf-8")
     return index, dag

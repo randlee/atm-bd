@@ -5,3 +5,5 @@
 # Shared terms REQ-ABL-0045 uses (arch-ai's ruling of 11 Dec 2026, option b).
 a:use-lite-cron-abl-0045 a jj:Attachment ; jj:definition d:lite-cron ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0045> .
 a:use-tick-abl-0045 a jj:Attachment ; jj:definition <urn:judge-jev:definition:tick> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0045> .
+a:use-phase-scoped-bd-list-abl-0045 a jj:Attachment ; jj:definition d:phase-scoped-bd-list-abd-0093 ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0045> .
+a:use-phase-bead-cache-file-abl-0045 a jj:Attachment ; jj:definition d:phase-bead-cache-file-abd-0093 ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0045> .

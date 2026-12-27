@@ -384,8 +384,8 @@ def test_missing_sc_compose_is_an_actionable_issue(tmp_path, monkeypatch, capsys
     assert "SC-COMPOSE MISSING" in capsys.readouterr().err
 
 
+@pytest.mark.records("REQ-ABD-0047")
 def test_compile_reads_the_installed_profile_and_ignores_source_poison(tmp_path, monkeypatch):
-    """REQ-ABD-0047: load the selected runtime manifest without a harness manifest copy."""
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("ATM_HOME", str(tmp_path / "atm-home"))
     repo = tmp_path / "repo"

@@ -1,9 +1,7 @@
 {
  "candidate": "REQ-ABL-0044",
- "index": ".sc/judge-jev/author/index.json",
- "index_generated": "2026-12-18T21:03:40.324042+00:00",
- "pairs": 356,
- "skipped": [],
+ "index": ".sc/judge-jev/author/REQ-ABL-0044/index.json",
+ "crosscheck": ".sc/judge-jev/author/REQ-ABL-0044/crosscheck.json",
  "compared_records": [
   "ADR-ABD-0001",
   "ADR-ABD-0002",
@@ -15,6 +13,7 @@
   "ADR-ABD-0008",
   "ADR-ABD-0009",
   "ADR-ABD-0010",
+  "ADR-ABD-0011",
   "NFR-ABD-0001",
   "REQ-ABD-0001",
   "REQ-ABD-0002",
@@ -103,6 +102,17 @@
   "REQ-ABD-0087",
   "REQ-ABD-0088",
   "REQ-ABD-0089",
+  "REQ-ABD-0090",
+  "REQ-ABD-0091",
+  "REQ-ABD-0092",
+  "REQ-ABD-0093",
+  "REQ-ABD-0094",
+  "REQ-ABD-0095",
+  "REQ-ABD-0096",
+  "REQ-ABD-0097",
+  "REQ-ABD-0098",
+  "REQ-ABD-0099",
+  "REQ-ABD-0100",
   "REQ-ABL-0001",
   "REQ-ABL-0002",
   "REQ-ABL-0003",
@@ -170,14 +180,37 @@
   "REQ-ABT-0025",
   "REQ-ABT-0026"
  ],
- "leads_read": [
-  "REQ-ABD-0008 (Deprecated)",
-  "REQ-ABL-0028 (Deprecated)",
-  "REQ-ABL-0041 (Deprecated)",
-  "REQ-ABL-0033 (Deprecated)",
-  "REQ-ABL-0045",
-  "REQ-ABD-0030"
+ "complete": true,
+ "findings": [
+  {
+   "kind": "conflict",
+   "pair": [
+    "REQ-ABL-0044",
+    "REQ-ABL-0041"
+   ],
+   "concern": "number of bd list calls per lite cron tick",
+   "evidence": "REQ-ABL-0044 s1: 'Each tick of the lite cron MUST read its phase's beads with at most one `bd list` call, made through the bd collector.' vs REQ-ABL-0041: 'For each lite finished parent, the lite cron MUST read its children with `bd list -l phase-<phase> --exclude-label anchor --parent <id> --all -n 0 --json` before it closes it.' Source: Rand 2026-12-22 change ('at most one `bd list` per tick').",
+   "status": "unresolved",
+   "resolution": "Proposed: either scope REQ-ABL-0044 s1 to 'at most one phase-scoped bd list' (children reads of REQ-ABL-0041 stay separate, also through the bd collector), or revise REQ-ABL-0041 to take children from the tick's rows. Owner decision needed. Pre-existing: version 0.2.0 ('only with one bd list call') had the same conflict."
+  },
+  {
+   "kind": "overlap",
+   "pair": [
+    "REQ-ABL-0044",
+    "REQ-ABD-0092"
+   ],
+   "concern": "source of ready beads",
+   "evidence": "REQ-ABL-0044 s2 uses ready_ids; REQ-ABD-0092 s1 reports bd ready's beads when bd ready answers. The cron runs no bd ready, so that condition never arises; REQ-ABD-0092 s4 (no calculation outside ready.py) is refined, not duplicated.",
+   "status": "resolved",
+   "resolution": "Compatible refinement, owner ruling 2026-12-22 ('switch cron readiness to ready.py')."
+  }
  ],
- "findings": [],
- "note": "Every lead with an incompatible obligation is Deprecated; active leads are compatible refinements. The four amended records agree: one bd list per tick (0044), its failure refused (0045), close_parents works on those rows and skips a failed bd close (0060, 0045 rationale), certify in the profile close script (0085, consistent with REQ-ABD-0084 s4 and ADR-ABD-0010)."
+ "other_leads_reviewed": {
+  "REQ-ABL-0029": "compatible (assignment pass)",
+  "REQ-ABL-0033": "different subject (close hook)",
+  "REQ-ABL-0045": "compatible (cache fallback via collector)",
+  "REQ-ABD-0093": "compatible (cache refresh)",
+  "REQ-ABD-0097": "compatible (collector routing)"
+ },
+ "note_definitions": "Term 'bd collector' has two definitions (REQ-ABD-0093.definitions.ttl d:bd-collector-abd-0093 and definitions.ttl abd-0097-bd-collector); REQ-ABL-0044 attaches the abd-0097 one. Not changed here."
 }

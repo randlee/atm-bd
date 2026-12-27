@@ -102,9 +102,6 @@ class Bead(Group):
         return [d.depends_on_id for d in self.dependencies or [] if d.type == "blocks" and d.depends_on_id is not None]
 
 
-# Compatibility names retain the shared contract for existing consumers.
-FamilyMetadata = DevMetadata = FixMetadata = SprintMetadata = QaMetadata = FindingMetadata = RootMetadata = Metadata
-SprintBead = DevBead = FixBead = QaBead = FindingBead = RootBead = Bead
 MODELS = {f"{kind}-bead": Bead for kind in ("sprint", "dev", "qa", "fix", "finding", "stack", "root", "gate")}
 
 

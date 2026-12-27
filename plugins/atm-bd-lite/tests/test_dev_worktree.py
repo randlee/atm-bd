@@ -13,8 +13,8 @@ TEMPLATE = ROOT / "templates/dev.xml.j2"
 
 
 @pytest.mark.records("ADR-ABD-0001", "ADR-ABD-0007")
+@pytest.mark.records("ADR-ABD-0001", "ADR-ABD-0007")
 def test_task_start_uses_primary_checkout_template(tmp_path):
-    """ADR-ABD-0001, ADR-ABD-0007: resolve task-start from the primary checkout."""
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")

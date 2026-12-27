@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from atm_bd import queues
 from atm_bd.collectors import git
 from atm_bd.command import CommandFailed, Err, Ok, Output
@@ -80,6 +81,7 @@ def run(refs, graph=GRAPH, tips=TIPS, worktrees="", start=None):
     return git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start=start), calls
 
 
+@pytest.mark.records("REQ-ABD-0100")
 def test_line_of_three():
     # Layer 9 (owner: "clean the collectors"): worktree paths and fork rows were never printed, so git no longer
     # reads them; the stack line is formatted in queues.
@@ -91,6 +93,7 @@ def test_line_of_three():
     assert queues._stack_line(TRUNK, result.data) == f"3 layers on {TRUNK} (open, git) · 0 merged · 0 issues"
 
 
+@pytest.mark.records("REQ-ABD-0100")
 def test_fork_needs_rebase():
     result, _ = run(heads(s__1="A", s__2="B", s__x="X"))
     data = result.data
@@ -99,6 +102,7 @@ def test_fork_needs_rebase():
     assert "s/x needs rebase onto s/1 (fork off s/1)" in data["issues"]
 
 
+@pytest.mark.records("REQ-ABD-0100")
 def test_remote_states():
     refs = {
         "refs/heads/a": ("A", "", ""),
@@ -174,6 +178,7 @@ STACKED = {"E1": "D", "EA": "E1", "E2": "E1 EA", "F1": "E2", "A": "F1", "F2": "F
 STACKED_TIPS = {TRUNK: "F2", BASE: "L"}
 
 
+@pytest.mark.records("REQ-ABD-0100")
 def test_start_limits_phase_to_its_own_commits():
     runner, calls = fake(heads(e__1="EA", s__1="A", e__2="W"), STACKED, STACKED_TIPS)
     result = git.collect(TRUNK, BASE, Path("/repo"), runner=runner, start="E2")

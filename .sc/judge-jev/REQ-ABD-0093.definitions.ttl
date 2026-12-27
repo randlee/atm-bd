@@ -4,7 +4,7 @@
 @prefix r: <urn:raptor:repo:atm-bd#> .
 
 d:phase-bead-cache-file-abd-0093 a jj:Definition ; jj:term "phase bead cache file" ;
-    jj:text "The phase bead cache file of a phase is the file `.atm-bd/bead-queues/<root>.beads.json`, where `<root>` is the phase's root bead; there is one per phase." ;
+    jj:text "The phase bead cache file of a phase is the file `.atm-bd/bead-queues/phase-<phase>.beads.json`, where `<phase>` is the phase name; there is one per phase." ;
     jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:phase-bead-cache-file-abd-0093 .
 a:phase-bead-cache-file-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
 d:phase-scoped-bd-list-abd-0093 a jj:Definition ; jj:term "phase-scoped bd list" ;
@@ -19,3 +19,10 @@ d:stale-abd-0093 a jj:Definition ; jj:term "stale age" ;
     jj:text "The stale age of rows the bd collector returns from the phase bead cache file is their age in seconds (now minus the file's `read_at`); it is absent when the phase-scoped bd list succeeded, and it is never written to the file." ;
     jj:source "docs/plans/phase-m/requirements.md" ; jj:attachedTo a:stale-abd-0093 .
 a:stale-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
+d:outside-blocker-abd-0093 a jj:Definition ; jj:term "outside blocker" ;
+    jj:text "An outside blocker is a non-anchor bead outside the rows of the phase-scoped bd list that a phase bead depends on by a blocking edge; an anchor bead is never a blocking dependency." ;
+    jj:source "docs/atm-bd/requirements/REQ-ABD-0093.md" ; jj:attachedTo a:outside-blocker-abd-0093 .
+a:outside-blocker-abd-0093 a jj:Attachment ; jj:record r:REQ-ABD-0093 .
+a:bd-ready-abd-0093 a jj:Attachment ; jj:definition d:bd-ready-abd-0092 ; jj:record r:REQ-ABD-0093 .
+a:phase-bead-cache-file-abd-0097 a jj:Attachment ; jj:definition d:phase-bead-cache-file-abd-0093 ; jj:record r:REQ-ABD-0097 .
+a:phase-scoped-bd-list-abd-0097 a jj:Attachment ; jj:definition d:phase-scoped-bd-list-abd-0093 ; jj:record r:REQ-ABD-0097 .

@@ -12,7 +12,6 @@ PROFILE = ROOT
 
 
 def render(tmp_path, name):
-    """REQ-ABL-0037: render lite close guidance with controlled variables."""
     atm = os.environ.get("ATM_TEST_ATM") or shutil.which("atm")
     if not atm:
         pytest.skip("ATM_TEST_ATM or atm on PATH is required")
@@ -44,8 +43,8 @@ def render(tmp_path, name):
 
 
 @pytest.mark.records("REQ-ABL-0037")
+@pytest.mark.records("REQ-ABL-0037")
 def test_return_claim_before_refused_or_cancelled_close(tmp_path):
-    """REQ-ABL-0037: close refuses a claimed bead until its owner returns it."""
     rendered = render(tmp_path, "dev.xml.j2")
     assert rendered.index("bd update <task> --status open") < rendered.index(
         "close the ATM task as `refused` or `cancelled`"

@@ -4,7 +4,8 @@ import ast
 import subprocess
 from pathlib import Path
 
-from atm_bd.command import CommandFailed, Err, Ok, Output
+import pytest
+from atm_bd.command import CommandFailed, Err, Ok, Output, Timeout
 
 
 def test_no_bd_lists_outside_shared_module():
@@ -48,7 +49,7 @@ def test_no_bd_lists_outside_shared_module():
                     raise AssertionError(f"{name}:{node.lineno}: use atm_bd.bd")
 
 
-def test_bd_timeout_and_scoped_variants():
+def test_bd_timeout_and_scoped_variants(tmp_path):
 
     from atm_bd.bd import Bd
 
@@ -58,15 +59,13 @@ def test_bd_timeout_and_scoped_variants():
         calls.append(args)
         return Ok(Output(0, "[]"))
 
-    bd = Bd(runner=run)
+    bd = Bd(tmp_path, runner=run)
     bd.phase("p")
     bd.phase("p", include_closed=True)
-    bd.phase("p", include_closed=True, include_anchors=True)
     bd.ids(["a", "b"])
     assert calls[0] == ["bd", "--readonly", "list", "-l", "phase-p", "--exclude-label", "anchor", "-n", "0", "--json"]
     assert "--all" in calls[1]
-    assert calls[2] == ["bd", "list", "-l", "phase-p", "--all", "-n", "0", "--json"]
-    assert calls[3][3] == "a,b"
+    assert calls[2][3] == "a,b"
 
 
 def test_batched_history_is_id_scoped_and_supplies_fallbacks():
@@ -188,3 +187,134 @@ def test_ids_select_all_statuses_and_preserve_missing():
     bd = Bd(runner=runner)
     assert bd.ids(["h", "p", "missing"]) == rows
     assert bd.ids(["missing"]) == []
+
+
+@pytest.mark.records("REQ-ABD-0097")
+def test_automated_bd_reads_use_collector():
+
+    root = Path(__file__).resolve().parents[2] / "python"
+    allow = {
+        "atm_bd/collectors/bd.py",
+        "atm_bd/bd.py",
+        "atm_bd/cli.py",
+        "atm_bd/profile.py",
+        "atm_bd/phase_report.py",
+        "atm_bd_lite/__init__.py",
+    }
+    reads = {
+        "phase",
+        "show",
+        "list",
+        "ready",
+        "history",
+        "plan_beads",
+        "ids",
+        "query",
+        "search",
+        "sql",
+        "export",
+        "count",
+    }
+    violations = []
+    for path in root.rglob("*.py"):
+        name = path.relative_to(root).as_posix()
+        if name in allow:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=name)
+        aliases = {"Bd"}
+        aliases.update(
+            alias.asname or alias.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ImportFrom)
+            for alias in node.names
+            if alias.name == "Bd"
+        )
+        instances = {
+            target.id
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and isinstance(node.value.func, ast.Name)
+            and node.value.func.id in aliases
+            for target in node.targets
+            if isinstance(target, ast.Name)
+        }
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Attribute) and node.func.attr in reads | {"run"}:
+                owner = node.func.value
+                is_bd = (isinstance(owner, ast.Name) and owner.id in instances) or (
+                    isinstance(owner, ast.Call) and isinstance(owner.func, ast.Name) and owner.func.id in aliases
+                )
+                single_show = (
+                    name.endswith("/route_owner.py")
+                    and node.func.attr == "show"
+                    and any(
+                        isinstance(parent, ast.If)
+                        and ast.unparse(parent.test) == "len(ids) > 1"
+                        and any(node is child for branch in parent.orelse for child in ast.walk(branch))
+                        for parent in ast.walk(tree)
+                    )
+                )
+                invoked_read = node.func.attr in reads or any(
+                    isinstance(arg, (ast.List, ast.Tuple))
+                    and any(isinstance(item, ast.Constant) and item.value in reads for item in arg.elts)
+                    for arg in node.args
+                )
+                if is_bd and invoked_read and not single_show:
+                    violations.append(f"{name}:{node.lineno}")
+            for arg in node.args:
+                if isinstance(arg, (ast.List, ast.Tuple)):
+                    words = [
+                        item.value
+                        for item in arg.elts
+                        if isinstance(item, ast.Constant) and isinstance(item.value, str)
+                    ]
+                    if words[:1] == ["bd"] and any(word in reads for word in words[1:]):
+                        violations.append(f"{name}:{node.lineno}")
+    assert not violations
+
+
+@pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
+def test_bd_phase_full_list_updates_phase_cache_preserving_clearance(tmp_path):
+    import json
+
+    from atm_bd.bd import Bd
+    from atm_bd.collectors.bd import cache_path
+
+    path = cache_path(tmp_path, "p")
+    assert path == tmp_path / ".atm-bd/bead-queues/phase-p.beads.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"rows": [], "cleared": ["outside"], "read_at": "old"}))
+    rows = [{"id": "p", "status": "open"}]
+    result = Bd(tmp_path, runner=lambda *a, **k: Ok(Output(0, json.dumps(rows)))).phase("p", include_closed=True)
+    cached = json.loads(path.read_text())
+    assert result == rows and cached["rows"] == rows and cached["cleared"] == ["outside"]
+    assert cached["read_at"] != "old"
+
+
+@pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
+def test_bd_phase_failed_list_keeps_cache_bytes(tmp_path):
+    from atm_bd.bd import Bd, BdError
+    from atm_bd.collectors.bd import cache_path
+
+    path = cache_path(tmp_path, "p")
+    path.parent.mkdir(parents=True)
+    before = b'{"rows": [], "cleared": ["outside"], "read_at": "old"}\n'
+    path.write_bytes(before)
+    with pytest.raises(BdError):
+        Bd(tmp_path, runner=lambda *a, **k: Err(Timeout("timeout", ("bd",), 1, "fix"))).phase("p", include_closed=True)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.records("REQ-ABD-0093", "REQ-ABD-0097")
+def test_bd_phase_cache_write_failure_does_not_fail_read(tmp_path, monkeypatch):
+    import json
+
+    from atm_bd.bd import Bd
+    from atm_bd.collectors import Failure, bd
+
+    rows = [{"id": "p"}]
+    monkeypatch.setattr(bd, "save", lambda *a, **k: Failure("bd", "cache unavailable", "repair cache"))
+    assert Bd(tmp_path, runner=lambda *a, **k: Ok(Output(0, json.dumps(rows)))).phase("p", include_closed=True) == rows

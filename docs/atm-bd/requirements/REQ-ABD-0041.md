@@ -1,18 +1,18 @@
 # Requirement: The queues command is the phase's status report, with the verify check's errors first
 
-**Status:** Draft  
-**Version:** 0.3.0  
+**Status:** Superseded  
+**Version:** 0.4.0  
 **Created:** 2026-12-08  
-**Last Updated:** 2026-12-08  
+**Last Updated:** 2026-12-22  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-ABD-0041: The queues command is the phase's status report, with the verify check's errors first
 
-**Status:** Draft  
+**Status:** Superseded  
 
-> **Superseded (17 Dec 2026):** every statement of this record is superseded. ADR-ABD-0011 covers running the verify check and the `must_fix`, `warnings`, `report`, `running` and `idle_agents` keys; REQ-ABD-0090 covers the output; REQ-ABD-0091 covers the remedies chosen by `ATM_IDENTITY`. `atm-bd queues` is the copied orchestration command.
+> **Superseded (17 Dec 2026):** every statement of this record is superseded. ADR-ABD-0011 covers running the verify check and the `must_fix`, `warnings`, `report`, `running` and `idle_agents` keys; REQ-ABD-0090 covers the output; REQ-ABD-0091 covers the remedies chosen by `ATM_IDENTITY`. REQ-ABD-0095 (22 Dec 2026) covers source failures and the exit codes. `atm-bd queues` is the copied orchestration command.
 
 ### Requirement Statement
 
@@ -32,11 +32,11 @@
 - When `must_fix` is not empty, `report` MUST start with `INCOMPLETE: `.
 - `idle_agents` MUST list the team members with no assigned or active atm task.
 - When `idle_agents` cannot be computed, `idle_agents` MUST be null.
-- When `idle_agents` cannot be computed, that error MUST be a `must_fix` entry.
+- ~~When `idle_agents` cannot be computed, that error MUST be a `must_fix` entry.~~ Superseded by REQ-ABD-0095 (22 Dec 2026): a source failure prints a failure line with its fix.
 - When `atm hook list` has no active row for the phase, `running` MUST be false.
 - When `atm cron list` has no active row for the phase, `running` MUST be false.
 - When `running` is false, stderr MUST hold a `PHASE NOT RUNNING` line.
-- `atm-bd queues --phase <x>` MUST exit 0 when `must_fix` is not empty.
+- ~~`atm-bd queues --phase <x>` MUST exit 0 when `must_fix` is not empty.~~ Superseded by REQ-ABD-0095 (22 Dec 2026): exit 0 complete, 3 partial, 2 nothing usable.
 
 **MUST NOT statements:**
 
@@ -69,6 +69,7 @@ Rand Lee: the phase check must be "called by atm-bd queues (and any errors repor
 
 **Related:**
 
+- REQ-ABD-0095
 - REQ-ABD-0039
 - REQ-ABD-0036
 

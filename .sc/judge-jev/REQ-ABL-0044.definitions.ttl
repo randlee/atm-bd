@@ -8,3 +8,10 @@ a:use-tick-abl-0044 a jj:Attachment ; jj:definition <urn:judge-jev:definition:ti
 a:use-ready-bead-abl-0044 a jj:Attachment ; jj:definition d:ready-bead ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
 a:use-task-assign-action-abl-0044 a jj:Attachment ; jj:definition d:task-assign-action ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
 a:use-assignee-abl-0044 a jj:Attachment ; jj:definition d:assignee ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+# Added 2026-12-22 for the bd collector / ready_ids amendment.
+a:use-bd-collector-abl-0044 a jj:Attachment ; jj:definition <urn:judge-jev:definition:abd-0097-bd-collector> ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+a:use-ready-ids-abl-0044 a jj:Attachment ; jj:definition d:ready-ids-abd-0092 ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .
+d:anchor-bead-abl-0044 a jj:Definition ; jj:term "anchor bead" ;
+    jj:text "An anchor bead is a bead labelled `anchor`." ;
+    jj:source "docs/atm-bd-lite/requirements/REQ-ABL-0044.md" ; jj:attachedTo a:anchor-bead-abl-0044 .
+a:anchor-bead-abl-0044 a jj:Attachment ; jj:record <urn:raptor:repo:atm-bd#REQ-ABL-0044> .

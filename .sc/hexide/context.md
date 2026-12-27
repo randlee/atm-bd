@@ -14,7 +14,8 @@ atm-bd is a neutral profile dev kit: the Rust types crate `crates/atm-bd-types` 
 ## Phase m design (queues, collectors, readiness) — findings on any drift
 - One process runner: `command.run_result` (process-group kill on timeout). No other `subprocess.run` with a timeout.
 - One bd read path: `collectors/bd.py` `collect()`, phase-scoped (`-l phase-<x>`), never all beads (REQ-ABD-0097). Cron and hooks use it, so they refresh the cache.
-- One cache file per phase, `.atm-bd/bead-queues/<root>.beads.json` = {rows, read_at}, rewritten whole after a successful list; `bd ready` never cached (REQ-ABD-0093).
+- One cache file per phase, `.atm-bd/bead-queues/phase-<x>.beads.json` = {rows, cleared, read_at}, rewritten whole after a successful list; `cleared` = outside blockers a successful `bd ready` cleared, kept when `bd ready` fails (REQ-ABD-0093).
+- Anchor beads are information only and never block: every bd read excludes them (`--exclude-label anchor`); nothing dispatches, closes or waits on an anchor (Rand 2026-12-22).
 - One readiness calculation: `ready.py` `ready_ids`, used only when `bd ready` fails, marked computed (REQ-ABD-0092). Any other readiness test is a duplicate.
 - The caller sets one deadline; each call gets the time left; no call outlives it (REQ-ABD-0094).
 - Collectors return `Result(data, failure)` and never raise; queues prints what it knows, one line per failure with its fix; exit 0/3/2 (REQ-ABD-0095).
@@ -25,7 +26,7 @@ atm-bd is a neutral profile dev kit: the Rust types crate `crates/atm-bd-types` 
 hexide-bd and atm-bd-orchestration. Search both before proposing to delete an export. Deliberate shared exports used by hexide-bd: `atm_bd.bd.Bd`, `profile.CoreProfile`, `relations`, `plugins`, `cron_collect.assign_actions`, `cron_collect.worktrees_by_branch`, `Bd(deadline=)` (`show`, `ready`), `venvs.environment`, `atm`, `cli`, `atm_bd_types`.
 
 ## Budget
-Production Python only, counted by `.github/scripts/line_budget.py --budget 8603 python`; blank, comment-only and test lines are exempt. CI tests `tests/python` and `plugins/atm-bd-lite/tests`. Each sprint, dev and fix bead carries `line_budget` (signed net delta, frozen at pour).
+Production Python only, counted by `.github/scripts/line_budget.py --budget 8642 python`; blank, comment-only and test lines are exempt. CI tests `tests/python` and `plugins/atm-bd-lite/tests`. Each sprint, dev and fix bead carries `line_budget` (signed net delta, frozen at pour).
 
 ## Hands off
 Session-start hooks (`atm_bd/session_start/*`).

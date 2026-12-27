@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from atm_bd.collectors import Result
 from atm_bd.models.beads import Bead
 from atm_bd.models.route_contract import load_model, load_script
 from atm_bd_types import Hook, HookReply, HookRequest, Refusal
@@ -63,9 +64,9 @@ def cron(scripts: Path, scenario: dict) -> dict:
 
     module.__dict__.update(
         close_parents=lambda *_a, **_k: ([], []),
-        Bd=lambda *_a, **_k: SimpleNamespace(phase=lambda *_a, **_k: rows),
+        bd=SimpleNamespace(collect=lambda *_a, **_k: Result({"rows": rows})),
         json_call=atm_call,
-        _raw=lambda *_a: {"phase-lead": "lead"},
+        _raw=lambda *_a: {"phase-lead": "lead", "root": "abd-phase-lite"},
         nag_closed_tasks=lambda *_a, **_k: [],
         assign_actions=lambda _env, beads, *_a, **_k: ([{"command": "task.assign"}] if beads else [], []),
     )

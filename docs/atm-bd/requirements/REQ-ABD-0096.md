@@ -16,12 +16,12 @@
 
 **MUST statements:**
 
-- `atm-bd queues` MUST set the root state of the phase root from the result of `bd show <root>`.
+- `atm-bd queues` MUST set the root state of the phase root to ok when the phase-scoped bd list holds the phase root; otherwise, when that list succeeded or no phase bead cache file exists, from one `bd show <root>`; otherwise to ok when the cached rows hold the phase root and to undetermined when they do not.
 - When the root state is missing or unlabeled, `atm-bd queues` MUST report that root state with its root fix.
 
 ### Rationale
 
-Rule 19 of `docs/plans/phase-m/requirements.md` requires the phase root to be checked with `bd show <root>` and a missing or unlabeled root to be reported with its fix, so the reader can repair the root. An undetermined root is not reported as missing or unlabeled because the check did not answer.
+Rule 19 of `docs/plans/phase-m/requirements.md` requires the phase root to be checked with `bd show <root>` and a missing or unlabeled root to be reported with its fix, so the reader can repair the root. When no phase bead cache file exists, `bd show <root>` runs beside the list so it costs no extra time; with a cache file it runs only when the list succeeded without the root, in the time left. An undetermined root is not reported as missing or unlabeled because the check did not answer.
 
 ### Success Criteria
 

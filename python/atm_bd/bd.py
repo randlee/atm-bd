@@ -3,13 +3,14 @@
 import json
 import shlex
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from atm_bd_types import ErrorId, Refusal, Status
 
 from . import command
+from .collectors import bd as collector
 from .command import Err, Timeout
 from .cron_errors import CronFailure
 
@@ -54,13 +55,17 @@ class Bd:
             f"bd command failed: {line}: {reason}. Run `{line}` in the repo; check bd is on PATH and the phase beads db opens."
         )
 
-    def phase(self, phase: str, *, include_closed: bool = False, include_anchors: bool = False) -> list[dict[str, Any]]:
-        args = (
-            ["list", "-l", f"phase-{phase}"]
-            if include_anchors
-            else ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
-        )
-        return self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
+    # REQ-ABD-0099: phase filter (-l phase-<x>); ids, show and history below carry bead filters
+    def phase(self, phase: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
+        args = ["--readonly", "list", "-l", f"phase-{phase}", "--exclude-label", "anchor"]
+        rows = self.run([*args, *(["--all"] if include_closed else []), "-n", "0", "--json"])
+        if include_closed:
+            collector.save(
+                collector.cache_path(self.cwd or Path.cwd(), phase),
+                rows,
+                datetime.now(UTC).isoformat(timespec="seconds"),
+            )
+        return rows
 
     def plan_beads(self, phase: str, initial: list[dict] | None = None, root: str = "") -> list[dict]:
         """Read phase beads and the specific external IDs referenced by the plan."""

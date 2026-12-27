@@ -22,7 +22,7 @@ Callers: queues, cron dispatch (`cron_collect.ready_beads` is deleted), `close_p
 | github | `gh api` pulls (GitHub mode only) | 20 s |
 | host | `os.getloadavg`, `shutil.disk_usage` (in process) | none |
 
-**bd cache:** `.atm-bd/bead-queues/<root>.beads.json` holds the rows plus `read_at`. It is rewritten whole (temp file, then rename) after each successful read and never read from in that case. It is used only when the bd read fails.
+**bd cache:** `.atm-bd/bead-queues/phase-<phase>.beads.json` holds the rows plus `read_at`. It is rewritten whole (temp file, then rename) after each successful read and never read from in that case. It is used only when the bd read fails.
 
 **Failure table** (every case prints the host line; every alert has its remedy):
 | condition | output | exit |

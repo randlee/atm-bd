@@ -76,6 +76,7 @@ def run_result(
     try:
         stdout, stderr = child.communicate(timeout=timeout_s)
     except subprocess.TimeoutExpired:
+        # REQ-ABD-0094: at the time limit the call's whole process group is killed
         os.killpg(child.pid, signal.SIGKILL)
         child.wait()  # reap only: reading the pipes would block on a grandchild that still holds them
         for pipe in (child.stdout, child.stderr):
@@ -97,6 +98,7 @@ def run_result(
 def run_by(deadline: float | None, argv: Sequence[str], fix: str, *, runner=None, clock=None, timeout_s=None, **kw):
     """run_result bounded by `deadline` (a time.monotonic value) and `timeout_s`; the one rule for a call with no
     time left before the deadline: it is not run and is a Timeout."""
+    # REQ-ABD-0094: limit = min(time left, timeout_s); no time left = Timeout without running
     if deadline is not None:
         left = deadline - (clock or time.monotonic)()
         timeout_s = left if timeout_s is None else min(timeout_s, left)
